@@ -84,7 +84,7 @@ namespace D365FO.SmartDiff
 			}).FireAndForget();
 
 			await JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
-			UiStrings.SyncFromVisualStudio();
+			await UiStrings.SyncFromVisualStudioAsync();
 			InitializeSettings();
 		}
 
