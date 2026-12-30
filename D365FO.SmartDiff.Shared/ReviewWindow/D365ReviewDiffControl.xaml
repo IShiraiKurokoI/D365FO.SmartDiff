@@ -169,6 +169,42 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- Clean read-only RichTextBox style for mouse-drag code selection inside PR diff hunks -->
+        <Style x:Key="SelectableCodeHunkStyle" TargetType="RichTextBox">
+            <Setter Property="IsReadOnly" Value="True" />
+            <Setter Property="IsReadOnlyCaretVisible" Value="False" />
+            <Setter Property="IsUndoEnabled" Value="False" />
+            <Setter Property="UndoLimit" Value="0" />
+            <Setter Property="AutoWordSelection" Value="False" />
+            <Setter Property="IsDocumentEnabled" Value="False" />
+            <Setter Property="AcceptsReturn" Value="False" />
+            <Setter Property="AcceptsTab" Value="False" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static vsshell:VsBrushes.WindowTextKey}}" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="SelectionBrush" Value="#0078D4" />
+            <Setter Property="SelectionOpacity" Value="0.35" />
+            <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RichTextBox">
+                        <ScrollViewer x:Name="PART_ContentHost"
+                                      Focusable="False"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      VerticalScrollBarVisibility="Disabled"
+                                      Padding="0"
+                                      Margin="0"
+                                      Background="Transparent" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
 
     <Grid>
@@ -763,148 +799,70 @@
                                                             </DockPanel>
                                                         </Border>
 
-                                                        <!-- UNIFIED VIEW -->
-                                                        <ItemsControl ItemsSource="{Binding Lines}"
-                                                                      Visibility="{Binding ShowUnifiedLines, Converter={StaticResource BoolToVis}}">
-                                                            <ItemsControl.ItemTemplate>
-                                                                <DataTemplate>
-                                                                    <Grid>
-                                                                        <Grid.ContextMenu>
-                                                                            <ContextMenu>
-                                                                                <MenuItem Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=MenuCopyLine}" Tag="{Binding}" Click="mnuCopyLine_Click" />
-                                                                                <MenuItem Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=MenuCopyLineWithPrefix}" Tag="{Binding}" Click="mnuCopyLineWithPrefix_Click" />
-                                                                            </ContextMenu>
-                                                                        </Grid.ContextMenu>
-                                                                        <Grid.Style>
-                                                                            <Style TargetType="Grid">
-                                                                                <Setter Property="Background" Value="Transparent" />
-                                                                                <Style.Triggers>
-                                                                                    <DataTrigger Binding="{Binding IsAdded}" Value="True">
-                                                                                        <Setter Property="Background" Value="{StaticResource DiffAddedBgBrush}" />
-                                                                                    </DataTrigger>
-                                                                                    <DataTrigger Binding="{Binding IsRemoved}" Value="True">
-                                                                                        <Setter Property="Background" Value="{StaticResource DiffRemovedBgBrush}" />
-                                                                                    </DataTrigger>
-                                                                                </Style.Triggers>
-                                                                            </Style>
-                                                                        </Grid.Style>
-                                                                        <Grid.ColumnDefinitions>
-                                                                            <ColumnDefinition Width="46" />
-                                                                            <ColumnDefinition Width="46" />
-                                                                            <ColumnDefinition Width="20" />
-                                                                            <ColumnDefinition Width="*" />
-                                                                        </Grid.ColumnDefinitions>
+                                                        <!-- UNIFIED VIEW (Mouse-drag selectable code with smart Ctrl+C copy) -->
+                                                        <RichTextBox Style="{StaticResource SelectableCodeHunkStyle}"
+                                                                     local:XppInlineDiffFormatter.UnifiedHunk="{Binding}"
+                                                                     Visibility="{Binding ShowUnifiedLines, Converter={StaticResource BoolToVis}}"
+                                                                     ContextMenuOpening="rtbCodeHunk_ContextMenuOpening">
+                                                            <RichTextBox.ContextMenu>
+                                                                <ContextMenu>
+                                                                    <MenuItem Tag="CopySelection"
+                                                                              Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=MenuCopySelection}"
+                                                                              InputGestureText="Ctrl+C"
+                                                                              Click="mnuCopySelectedCode_Click" />
+                                                                    <MenuItem Tag="CopyLine"
+                                                                              Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=MenuCopyLine}"
+                                                                              Click="mnuCopyLine_Click" />
+                                                                    <MenuItem Tag="CopyLinePrefix"
+                                                                              Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=MenuCopyLineWithPrefix}"
+                                                                              Click="mnuCopyLineWithPrefix_Click" />
+                                                                    <Separator />
+                                                                    <MenuItem Tag="SelectAll"
+                                                                              Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=MenuSelectAllHunk}"
+                                                                              InputGestureText="Ctrl+A"
+                                                                              Click="mnuSelectAllHunk_Click" />
+                                                                </ContextMenu>
+                                                            </RichTextBox.ContextMenu>
+                                                        </RichTextBox>
 
-                                                                        <TextBlock Grid.Column="0" Text="{Binding OldLineNumberText}" HorizontalAlignment="Right" Padding="0,1,6,1" Foreground="{StaticResource SubtleMutedBrush}" FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="11.5" />
-                                                                        <TextBlock Grid.Column="1" Text="{Binding NewLineNumberText}" HorizontalAlignment="Right" Padding="0,1,6,1" Foreground="{StaticResource SubtleMutedBrush}" FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="11.5" />
-                                                                        <TextBlock Grid.Column="2" Text="{Binding PrefixChar}" HorizontalAlignment="Center" Padding="0,1" FontFamily="Cascadia Mono, Consolas, Courier New" FontWeight="Bold" FontSize="12">
-                                                                            <TextBlock.Style>
-                                                                                <Style TargetType="TextBlock">
-                                                                                    <Setter Property="Foreground" Value="{StaticResource SubtleMutedBrush}" />
-                                                                                    <Style.Triggers>
-                                                                                        <DataTrigger Binding="{Binding IsAdded}" Value="True">
-                                                                                            <Setter Property="Foreground" Value="{StaticResource DiffAddedTextBrush}" />
-                                                                                        </DataTrigger>
-                                                                                        <DataTrigger Binding="{Binding IsRemoved}" Value="True">
-                                                                                            <Setter Property="Foreground" Value="{StaticResource DiffRemovedTextBrush}" />
-                                                                                        </DataTrigger>
-                                                                                    </Style.Triggers>
-                                                                                </Style>
-                                                                            </TextBlock.Style>
-                                                                        </TextBlock>
-                                                                        <TextBlock Grid.Column="3"
-                                                                                   local:XppInlineDiffFormatter.LineModel="{Binding}"
-                                                                                   Padding="4,1,8,1"
-                                                                                   FontFamily="Cascadia Mono, Consolas, Courier New"
-                                                                                   FontSize="12"
-                                                                                   TextWrapping="Wrap" />
-                                                                    </Grid>
-                                                                </DataTemplate>
-                                                            </ItemsControl.ItemTemplate>
-                                                        </ItemsControl>
-
-                                                        <!-- SPLIT (SIDE-BY-SIDE) VIEW -->
-                                                        <ItemsControl ItemsSource="{Binding SplitRows}"
-                                                                      Visibility="{Binding ShowSplitLines, Converter={StaticResource BoolToVis}}">
-                                                            <ItemsControl.ItemTemplate>
-                                                                <DataTemplate>
-                                                                    <Grid>
-                                                                        <Grid.ColumnDefinitions>
-                                                                            <ColumnDefinition Width="*" />
-                                                                            <ColumnDefinition Width="1" />
-                                                                            <ColumnDefinition Width="*" />
-                                                                        </Grid.ColumnDefinitions>
-
-                                                                        <!-- Left Side (Old / Base) -->
-                                                                        <Grid Grid.Column="0" DataContext="{Binding Left}">
-                                                                            <Grid.ContextMenu>
-                                                                                <ContextMenu>
-                                                                                    <MenuItem Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=MenuCopyLeftLine}" Tag="{Binding}" Click="mnuCopyLine_Click" />
-                                                                                </ContextMenu>
-                                                                            </Grid.ContextMenu>
-                                                                            <Grid.Style>
-                                                                                <Style TargetType="Grid">
-                                                                                    <Setter Property="Background" Value="Transparent" />
-                                                                                    <Style.Triggers>
-                                                                                        <DataTrigger Binding="{Binding IsRemoved}" Value="True">
-                                                                                            <Setter Property="Background" Value="{StaticResource DiffRemovedBgBrush}" />
-                                                                                        </DataTrigger>
-                                                                                        <DataTrigger Binding="{Binding IsEmptyPadding}" Value="True">
-                                                                                            <Setter Property="Background" Value="{StaticResource DiffEmptyPadBgBrush}" />
-                                                                                        </DataTrigger>
-                                                                                    </Style.Triggers>
-                                                                                </Style>
-                                                                            </Grid.Style>
-                                                                            <Grid.ColumnDefinitions>
-                                                                                <ColumnDefinition Width="42" />
-                                                                                <ColumnDefinition Width="16" />
-                                                                                <ColumnDefinition Width="*" />
-                                                                            </Grid.ColumnDefinitions>
-                                                                            <TextBlock Grid.Column="0" Text="{Binding OldLineNumberText}" HorizontalAlignment="Right" Padding="0,1,5,1" Foreground="{StaticResource SubtleMutedBrush}" FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="11" />
-                                                                            <TextBlock Grid.Column="1" Text="{Binding PrefixChar}" HorizontalAlignment="Center" Padding="0,1" Foreground="{StaticResource DiffRemovedTextBrush}" FontFamily="Cascadia Mono, Consolas, Courier New" FontWeight="Bold" FontSize="11.5" />
-                                                                            <TextBlock Grid.Column="2" local:XppInlineDiffFormatter.LineModel="{Binding}" Padding="3,1,6,1" FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="11.5" TextWrapping="Wrap" />
-                                                                        </Grid>
-
-                                                                        <Border Grid.Column="1" Background="{StaticResource CardBorderBrush}" />
-
-                                                                        <!-- Right Side (New / Local / Shelved) -->
-                                                                        <Grid Grid.Column="2" DataContext="{Binding Right}">
-                                                                            <Grid.ContextMenu>
-                                                                                <ContextMenu>
-                                                                                    <MenuItem Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=MenuCopyRightLine}" Tag="{Binding}" Click="mnuCopyLine_Click" />
-                                                                                </ContextMenu>
-                                                                            </Grid.ContextMenu>
-                                                                            <Grid.Style>
-                                                                                <Style TargetType="Grid">
-                                                                                    <Setter Property="Background" Value="Transparent" />
-                                                                                    <Style.Triggers>
-                                                                                        <DataTrigger Binding="{Binding IsAdded}" Value="True">
-                                                                                            <Setter Property="Background" Value="{StaticResource DiffAddedBgBrush}" />
-                                                                                        </DataTrigger>
-                                                                                        <DataTrigger Binding="{Binding IsEmptyPadding}" Value="True">
-                                                                                            <Setter Property="Background" Value="{StaticResource DiffEmptyPadBgBrush}" />
-                                                                                        </DataTrigger>
-                                                                                    </Style.Triggers>
-                                                                                </Style>
-                                                                            </Grid.Style>
-                                                                            <Grid.ColumnDefinitions>
-                                                                                <ColumnDefinition Width="42" />
-                                                                                <ColumnDefinition Width="16" />
-                                                                                <ColumnDefinition Width="*" />
-                                                                            </Grid.ColumnDefinitions>
-                                                                            <TextBlock Grid.Column="0" Text="{Binding NewLineNumberText}" HorizontalAlignment="Right" Padding="0,1,5,1" Foreground="{StaticResource SubtleMutedBrush}" FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="11" />
-                                                                            <TextBlock Grid.Column="1" Text="{Binding PrefixChar}" HorizontalAlignment="Center" Padding="0,1" Foreground="{StaticResource DiffAddedTextBrush}" FontFamily="Cascadia Mono, Consolas, Courier New" FontWeight="Bold" FontSize="11.5" />
-                                                                            <TextBlock Grid.Column="2" local:XppInlineDiffFormatter.LineModel="{Binding}" Padding="3,1,6,1" FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="11.5" TextWrapping="Wrap" />
-                                                                        </Grid>
-                                                                    </Grid>
-                                                                </DataTemplate>
-                                                            </ItemsControl.ItemTemplate>
-                                                        </ItemsControl>
+                                                        <!-- SPLIT (SIDE-BY-SIDE) VIEW (Mouse-drag selectable code per side with smart Ctrl+C copy) -->
+                                                        <RichTextBox Style="{StaticResource SelectableCodeHunkStyle}"
+                                                                     local:XppInlineDiffFormatter.SplitHunk="{Binding}"
+                                                                     Visibility="{Binding ShowSplitLines, Converter={StaticResource BoolToVis}}"
+                                                                     ContextMenuOpening="rtbCodeHunk_ContextMenuOpening">
+                                                            <RichTextBox.ContextMenu>
+                                                                <ContextMenu>
+                                                                    <MenuItem Tag="CopySelection"
+                                                                              Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=MenuCopySelection}"
+                                                                              InputGestureText="Ctrl+C"
+                                                                              Click="mnuCopySelectedCode_Click" />
+                                                                    <MenuItem Tag="CopySideLine"
+                                                                              Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=MenuCopyLine}"
+                                                                              Click="mnuCopyLine_Click" />
+                                                                    <Separator />
+                                                                    <MenuItem Tag="SelectAll"
+                                                                              Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=MenuSelectAllHunk}"
+                                                                              InputGestureText="Ctrl+A"
+                                                                              Click="mnuSelectAllHunk_Click" />
+                                                                </ContextMenu>
+                                                            </RichTextBox.ContextMenu>
+                                                        </RichTextBox>
                                                     </StackPanel>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                     </StackPanel>
+
+                                    <!-- Binary File Protection Notice -->
+                                    <Border Visibility="{Binding ShowBinaryNotice, Converter={StaticResource BoolToVis}}"
+                                            Padding="14,12"
+                                            Background="#0F808080">
+                                        <TextBlock Text="{Binding BinaryNoticeText}"
+                                                   Foreground="{StaticResource SubtleMutedBrush}"
+                                                   FontStyle="Italic"
+                                                   FontSize="11.5"
+                                                   TextWrapping="Wrap" />
+                                    </Border>
 
                                     <!-- Empty Code Changes Notice -->
                                     <Border Visibility="{Binding ShowNoCodeChangesNotice, Converter={StaticResource BoolToVis}}" Padding="14,10">

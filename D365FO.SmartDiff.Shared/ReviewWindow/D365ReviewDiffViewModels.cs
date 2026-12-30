@@ -327,8 +327,20 @@ namespace D365FO.SmartDiff.ReviewWindow
 			}
 		}
 
+		public bool IsBinaryFile { get { return Model.IsBinaryFile; } }
+		public bool ShowBinaryNotice { get { return Model.IsBinaryFile; } }
+		public string BinaryNoticeText
+		{
+			get
+			{
+				return string.IsNullOrWhiteSpace(Model.BinarySizeSummary)
+					? D365Localization.Get("BinaryFileNoticeSimple")
+					: D365Localization.Format("BinaryFileNoticeFormat", Model.BinarySizeSummary);
+			}
+		}
+
 		public bool HasCodeChanges { get { return CodeHunks.Count > 0; } }
-		public bool ShowNoCodeChangesNotice { get { return !HasCodeChanges; } }
+		public bool ShowNoCodeChangesNotice { get { return !HasCodeChanges && !IsBinaryFile; } }
 
 		public string ModeChipText { get { return IsRawXmlMode ? D365Localization.Get("RawXmlLabel") : ObjectType; } }
 		public string OpenDiffButtonText { get { return IsRawXmlMode ? D365Localization.Get("OpenSingleDiffRawXml") : D365Localization.Get("OpenSingleDiffSmart"); } }
@@ -467,6 +479,11 @@ namespace D365FO.SmartDiff.ReviewWindow
 
 		private void RecomputeActiveDiff()
 		{
+			if (Model.IsBinaryFile)
+			{
+				return;
+			}
+
 			string leftText = IsRawXmlMode ? (Model.RawLeftXml ?? string.Empty) : (Model.PureLeftCode ?? string.Empty);
 			string rightText = IsRawXmlMode ? (Model.RawRightXml ?? string.Empty) : (Model.PureRightCode ?? string.Empty);
 

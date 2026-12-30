@@ -139,6 +139,8 @@ namespace D365FO.SmartDiff
 		public string BtnCopyNewCodeTooltip { get { return D365Localization.Get("BtnCopyNewCodeTooltip"); } }
 		public string BtnCopyDiff { get { return D365Localization.Get("BtnCopyDiff"); } }
 		public string BtnCopyDiffTooltip { get { return D365Localization.Get("BtnCopyDiffTooltip"); } }
+		public string MenuCopySelection { get { return D365Localization.Get("MenuCopySelection"); } }
+		public string MenuSelectAllHunk { get { return D365Localization.Get("MenuSelectAllHunk"); } }
 		public string MenuCopyLine { get { return D365Localization.Get("MenuCopyLine"); } }
 		public string MenuCopyLineWithPrefix { get { return D365Localization.Get("MenuCopyLineWithPrefix"); } }
 		public string MenuCopyLeftLine { get { return D365Localization.Get("MenuCopyLeftLine"); } }

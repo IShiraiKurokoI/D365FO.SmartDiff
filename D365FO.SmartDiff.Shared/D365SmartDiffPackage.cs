@@ -28,9 +28,6 @@ namespace D365FO.SmartDiff
 	/// </summary>
 	// This attribute is used to register the information needed to show this package in the Help/About dialog of Visual Studio.
 	[InstalledProductRegistration("#110", "#112", "1.0", IconResourceID = 400)]
-	// Add our Diff All Files section to the Tools -> Options menu.
-	[ProvideOptionPage(typeof(DiffAllFilesSettings), "D365FO SmartDiff", "General", 0, 0, true)]
-	[ProvideOptionPage(typeof(ConfigureDiffToolSettingsPage), "D365FO SmartDiff", "Diff Tool", 0, 0, true)]
 	// Register the GitHub PR-style Multi-File D365 F&O Code Review window as a multi-instance MDI document-tab ToolWindow.
 	[ProvideToolWindow(typeof(D365ReviewDiffToolWindow), Style = VsDockStyle.MDI, Transient = true, MultiInstances = true)]
 	// Include other assemblies in the same directory as this package that this package depends on (e.g. WPF Extended Toolkit, QuickConverter, etc.).
@@ -86,6 +83,16 @@ namespace D365FO.SmartDiff
 			await JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
 			await UiStrings.SyncFromVisualStudioAsync();
 			InitializeSettings();
+			await UnifiedSettingsBridge.InitializeAsync(this, cancellationToken);
+		}
+
+		protected override void Dispose(bool disposing)
+		{
+			if (disposing)
+			{
+				UnifiedSettingsBridge.Dispose();
+			}
+			base.Dispose(disposing);
 		}
 
 		private void InitializeSettings()

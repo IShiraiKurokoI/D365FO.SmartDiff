@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="110" xml:space="preserve">
+    <value>D365FO SmartDiff (VS 2026)</value>
+  </data>
+  <data name="112" xml:space="preserve">
+    <value>Visual Studio 2026 向け Dynamics 365 Finance &amp; Operations スマート TFVC 比較・GitHub PR 風コードレビュー拡張機能。</value>
+  </data>
+  <data name="Setting_Category_Root" xml:space="preserve">
+    <value>D365FO SmartDiff</value>
+  </data>
+  <data name="Setting_Category_Root_Desc" xml:space="preserve">
+    <value>Dynamics 365 Finance &amp; Operations 向けスマート TFVC 比較、X++ 抽出、メタデータ比較、および GitHub PR 風レビューの設定です。</value>
+  </data>
+  <data name="Setting_Category_General" xml:space="preserve">
+    <value>全般</value>
+  </data>
+  <data name="Setting_Category_General_Desc" xml:space="preserve">
+    <value>D365 F&amp;O スマート XML 解析、メタデータ フィルタリング、ベスト プラクティス チェック、比較モード、およびファイル フィルターを構成します。</value>
+  </data>
+  <data name="Setting_EnableD365SmartDiff_Title" xml:space="preserve">
+    <value>D365 F&amp;O スマート XML 解析を有効にする</value>
+  </data>
+  <data name="Setting_EnableD365SmartDiff_Desc" xml:space="preserve">
+    <value>D365 F&amp;O の AOT XML オブジェクト（AxClass、AxTable、AxForm など）を X++ コードとフラット化されたメタデータに解析します。非 D365 ファイルはそのまま通過します。</value>
+  </data>
+  <data name="Setting_OnlyShowChangedMetadata_Title" xml:space="preserve">
+    <value>変更されたメタデータ プロパティのみ表示する</value>
+  </data>
+  <data name="Setting_OnlyShowChangedMetadata_Desc" xml:space="preserve">
+    <value>左右で追加・削除・変更された D365 メタデータ プロパティのみを表示し、XML 順序ノイズを除外します。</value>
+  </data>
+  <data name="Setting_EnableD365BpCheck_Title" xml:space="preserve">
+    <value>ベスト プラクティス (BP) チェックを自動実行する</value>
+  </data>
+  <data name="Setting_EnableD365BpCheck_Desc" xml:space="preserve">
+    <value>比較時に非同期キャッシュ付き BP チェック（BPCheck.xml / xppbp.exe + 静的ルール）を自動実行します。速度優先のため既定ではオフで、PR レビュー画面からオンデマンド実行も可能です。</value>
+  </data>
+  <data name="Setting_CompareModesAvailable_Title" xml:space="preserve">
+    <value>複数ファイルの比較モード</value>
+  </data>
+  <data name="Setting_CompareModesAvailable_Desc" xml:space="preserve">
+    <value>複数ファイルの比較時に GitHub 風 PR レビュー表示、個別ファイル比較、または Team Explorer 上での切り替えのいずれを使用するか選択します。</value>
+  </data>
+  <data name="Setting_CompareMode_AllowUser" xml:space="preserve">
+    <value>Team Explorer UI で切り替え可能にする（既定）</value>
+  </data>
+  <data name="Setting_CompareMode_Combined" xml:space="preserve">
+    <value>常に GitHub 風 PR レビュー表示で開く</value>
+  </data>
+  <data name="Setting_CompareMode_Individual" xml:space="preserve">
+    <value>常にファイルを個別に比較する</value>
+  </data>
+  <data name="Setting_MaxIndividualFiles_Title" xml:space="preserve">
+    <value>一度に個別比較する最大ファイル数</value>
+  </data>
+  <data name="Setting_MaxIndividualFiles_Desc" xml:space="preserve">
+    <value>個別比較モードで 1 バッチあたりに同時に開く Visual Studio 比較ウィンドウの最大数です。</value>
+  </data>
+  <data name="Setting_UseSameHeaders_Title" xml:space="preserve">
+    <value>レガシー結合テキスト比較時に同一ヘッダーを使用</value>
+  </data>
+  <data name="Setting_UseSameHeaders_Desc" xml:space="preserve">
+    <value>結合テキスト比較へフォールバックした場合のみ、左右のセクション ヘッダーを同一に保ちます。</value>
+  </data>
+  <data name="Setting_CompareNewFiles_Title" xml:space="preserve">
+    <value>新規追加ファイルを比較する</value>
+  </data>
+  <data name="Setting_CompareNewFiles_Desc" xml:space="preserve">
+    <value>複数ファイルまたは PR 比較の実行時に、新規追加ファイルを含めます。</value>
+  </data>
+  <data name="Setting_CompareDeletedFiles_Title" xml:space="preserve">
+    <value>削除されたファイルを比較する</value>
+  </data>
+  <data name="Setting_CompareDeletedFiles_Desc" xml:space="preserve">
+    <value>複数ファイルまたは PR 比較の実行時に、削除ファイルを含めます。</value>
+  </data>
+  <data name="Setting_ExtensionsToIgnore_Title" xml:space="preserve">
+    <value>無視するファイル拡張子</value>
+  </data>
+  <data name="Setting_ExtensionsToIgnore_Desc" xml:space="preserve">
+    <value>複数ファイルの比較時にスキップする拡張子（カンマ区切り、例: dll,exe,png,zip）。</value>
+  </data>
+</root>

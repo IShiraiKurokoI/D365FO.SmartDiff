@@ -1110,5 +1110,68 @@ public class BrokenDraftClass
                 D365LabelResolver.ClearAllCaches();
             }
         }
+
+        [Fact]
+        public async Task BuildReviewFileAsync_DetectsBinaryFilesSafely_AndTreatsUtf16XmlAsText()
+        {
+            string tempDir = Path.Combine(Path.GetTempPath(), "D365SmartDiffBinaryTests_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+            try
+            {
+                // 1. Known binary extension (.png) -> detected immediately without garbled diff
+                string oldPng = Path.Combine(tempDir, "old_logo.png");
+                string newPng = Path.Combine(tempDir, "new_logo.png");
+                File.WriteAllBytes(oldPng, new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x01 });
+                File.WriteAllBytes(newPng, new byte[2048]);
+
+                var preprocessor = new D365DiffPreprocessor();
+                var pngModel = await preprocessor.BuildReviewFileAsync(
+                    new D365PreprocessRequest
+                    {
+                        SourceFilePath = oldPng,
+                        TargetFilePath = newPng,
+                        OriginalLogicalPath = @"$/Main/Resources/logo.png",
+                        OutputDirectory = tempDir
+                    },
+                    new D365DiffOptions());
+
+                Assert.True(pngModel.IsBinaryFile);
+                Assert.False(pngModel.IsD365Object);
+                Assert.Equal("PNG", pngModel.ObjectType);
+                Assert.Equal("Modified", pngModel.ChangeStatusLabel);
+                Assert.Equal("10 B -> 2 KB", pngModel.BinarySizeSummary);
+                Assert.Empty(pngModel.CodeDiff.Hunks);
+                Assert.True(pngModel.HasAnyVisualChanges);
+
+                // 2. Unknown extension (.custom) containing NUL byte -> sniffed as binary
+                string unknownBin = Path.Combine(tempDir, "blob.custom");
+                File.WriteAllBytes(unknownBin, new byte[] { 0x41, 0x42, 0x00, 0x43, 0x44 });
+                Assert.True(D365DiffPreprocessor.IsLikelyBinaryFile(unknownBin));
+
+                // 3. UTF-16 LE BOM XML file (contains 0x00 bytes legitimately) -> MUST NOT be misclassified as binary!
+                string utf16Xml = Path.Combine(tempDir, "Utf16Class.xml");
+                File.WriteAllText(utf16Xml, SampleAxClassV1, System.Text.Encoding.Unicode);
+                Assert.False(D365DiffPreprocessor.IsLikelyBinaryFile(utf16Xml, @"$/Main/AxClass/Utf16Class.xml"));
+
+                // 4. UTF-16 BE BOM XML file -> MUST NOT be misclassified as binary!
+                string utf16BeXml = Path.Combine(tempDir, "Utf16BeClass.xml");
+                File.WriteAllText(utf16BeXml, SampleAxClassV1, System.Text.Encoding.BigEndianUnicode);
+                Assert.False(D365DiffPreprocessor.IsLikelyBinaryFile(utf16BeXml, @"$/Main/AxClass/Utf16BeClass.xml"));
+
+                // 5. Non-XML paths in TFVC server format must be excluded by IsEligibleFilePath
+                Assert.False(D365XmlDetector.IsEligibleFilePath(@"$/Main/MyModel/MyProject.rnrproj"));
+                Assert.False(D365XmlDetector.IsEligibleFilePath(@"$/Main/MyModel/Labels/en-US/MyLabel.label.txt"));
+                Assert.True(D365XmlDetector.IsEligibleFilePath(@"$/Main/MyModel/AxClass/SalesCalc.xml"));
+
+                // 6. File size formatting
+                Assert.Equal("512 B", D365DiffPreprocessor.FormatFileSize(512));
+                Assert.Equal("12.4 KB", D365DiffPreprocessor.FormatFileSize(12700));
+                Assert.Equal("1.5 MB", D365DiffPreprocessor.FormatFileSize(1572864));
+            }
+            finally
+            {
+                try { Directory.Delete(tempDir, true); } catch { }
+            }
+        }
     }
 }

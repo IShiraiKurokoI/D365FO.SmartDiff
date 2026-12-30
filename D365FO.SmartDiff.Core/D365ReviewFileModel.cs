@@ -14,6 +14,8 @@ namespace D365FO.SmartDiff.Core
         public string LogicalPath { get; set; }
         public string LocalWorkspaceFilePath { get; set; }
         public bool IsD365Object { get; set; }
+        public bool IsBinaryFile { get; set; }
+        public string BinarySizeSummary { get; set; }
         public string ObjectType { get; set; }
         public string ObjectName { get; set; }
         public string ChangeStatusLabel { get; set; } // Added / Deleted / Modified
@@ -56,7 +58,8 @@ namespace D365FO.SmartDiff.Core
         {
             get
             {
-                return AddedLines > 0 ||
+                return IsBinaryFile ||
+                       AddedLines > 0 ||
                        RemovedLines > 0 ||
                        MetadataChangeCount > 0 ||
                        (BpAddedIssues != null && BpAddedIssues.Count > 0) ||

@@ -49,6 +49,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Settings\DiffAllFilesSettingsPageControl.xaml.cs">
       <DependentUpon>DiffAllFilesSettingsPageControl.xaml</DependentUpon>
     </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)Settings\UnifiedSettingsBridge.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)DiffAllFilesBaseClasses\SupportsIncludedAndExcludedChangesTfsSectionBase.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)StructuresAndEnums\SourceAndTargetFilePathsAndLabels.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)TaskExtensions.cs" />

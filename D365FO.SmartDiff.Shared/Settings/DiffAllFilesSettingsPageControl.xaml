@@ -29,7 +29,7 @@
 		</Style>
 	</UserControl.Resources>
 
-	<Grid>
+	<ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,4,4">
 		<StackPanel Orientation="Vertical" Margin="0">
 			
 			<GroupBox Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptGroupGeneral}">
@@ -101,8 +101,8 @@
 
 			<Button Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptRestoreDefaults}"
 					HorizontalAlignment="Right"
-					Margin="0,10,0,0"
+					Margin="0,10,0,4"
 					Click="btnRestoreDefaultSettings_Click" />
 		</StackPanel>
-	</Grid>
+	</ScrollViewer>
 </UserControl>

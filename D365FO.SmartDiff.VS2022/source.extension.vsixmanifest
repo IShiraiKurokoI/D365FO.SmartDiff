@@ -6,7 +6,7 @@
         <Description xml:space="preserve">Dynamics 365 Finance &amp; Operations smart TFVC diff extension for VS 2022: GitHub PR-style review window, X++ extraction, D365 metadata property diff with XPath, per-file Raw XML toggle, on-demand Best Practice checks, and EN/ZH/JA auto-localization.</Description>
         <MoreInfo>https://github.com/Kurokawa_Nene/D365FO.SmartDiff</MoreInfo>
         <License>LICENSE</License>
-        <Icon>FilesFromShared\Resources\PackageIcon_Small.ico</Icon>
+        <Icon>FilesFromShared\Resources\ExtensionIcon.png</Icon>
         <PreviewImage>FilesFromShared\Resources\PreviewImage.png</PreviewImage>
         <Tags>D365, Dynamics 365, F&amp;O, X++, Diff, Compare, Review, TFVC, Pending Changes, Changeset, Shelveset, Code Review</Tags>
     </Metadata>

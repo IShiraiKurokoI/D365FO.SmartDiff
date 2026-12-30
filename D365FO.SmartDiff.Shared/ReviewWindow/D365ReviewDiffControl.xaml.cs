@@ -277,10 +277,82 @@ namespace D365FO.SmartDiff.ReviewWindow
 			}
 		}
 
+		private void rtbCodeHunk_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+		{
+			var rtb = sender as RichTextBox;
+			var menu = rtb != null ? rtb.ContextMenu : null;
+			if (rtb == null || menu == null)
+			{
+				return;
+			}
+
+			XppInlineDiffFormatter.PrepareContextMenuState(
+				rtb,
+				out bool hasSelection,
+				out ReviewDiffLineVm clickedLine,
+				out bool isSplitView,
+				out bool isRightSide);
+
+			bool hasLine = clickedLine != null && !clickedLine.IsEmptyPadding;
+			menu.Tag = clickedLine;
+
+			foreach (object item in menu.Items)
+			{
+				var mi = item as MenuItem;
+				if (mi == null)
+				{
+					continue;
+				}
+
+				string actionTag = mi.Tag as string;
+				if (string.Equals(actionTag, "CopySelection", StringComparison.Ordinal))
+				{
+					mi.IsEnabled = hasSelection;
+				}
+				else if (string.Equals(actionTag, "CopyLine", StringComparison.Ordinal) ||
+				         string.Equals(actionTag, "CopyLinePrefix", StringComparison.Ordinal))
+				{
+					mi.Visibility = hasLine ? Visibility.Visible : Visibility.Collapsed;
+				}
+				else if (string.Equals(actionTag, "CopySideLine", StringComparison.Ordinal))
+				{
+					mi.Visibility = hasLine ? Visibility.Visible : Visibility.Collapsed;
+					if (isSplitView)
+					{
+						mi.Header = isRightSide
+							? D365Localization.Get("MenuCopyRightLine")
+							: D365Localization.Get("MenuCopyLeftLine");
+					}
+				}
+			}
+		}
+
+		private void mnuCopySelectedCode_Click(object sender, RoutedEventArgs e)
+		{
+			var rtb = GetContextMenuTargetRichTextBox(sender as MenuItem);
+			if (rtb != null && rtb.Selection != null && !rtb.Selection.IsEmpty)
+			{
+				string cleanCode = XppInlineDiffFormatter.GetSelectedCodeText(rtb);
+				if (!string.IsNullOrEmpty(cleanCode))
+				{
+					SafeSetClipboard(cleanCode);
+				}
+			}
+		}
+
+		private void mnuSelectAllHunk_Click(object sender, RoutedEventArgs e)
+		{
+			var rtb = GetContextMenuTargetRichTextBox(sender as MenuItem);
+			if (rtb != null)
+			{
+				rtb.Focus();
+				rtb.SelectAll();
+			}
+		}
+
 		private void mnuCopyLine_Click(object sender, RoutedEventArgs e)
 		{
-			var mi = sender as MenuItem;
-			var line = mi != null ? mi.Tag as ReviewDiffLineVm : null;
+			var line = ResolveContextMenuLine(sender as MenuItem);
 			if (line != null && !line.IsEmptyPadding)
 			{
 				SafeSetClipboard(line.Text ?? string.Empty);
@@ -289,12 +361,34 @@ namespace D365FO.SmartDiff.ReviewWindow
 
 		private void mnuCopyLineWithPrefix_Click(object sender, RoutedEventArgs e)
 		{
-			var mi = sender as MenuItem;
-			var line = mi != null ? mi.Tag as ReviewDiffLineVm : null;
+			var line = ResolveContextMenuLine(sender as MenuItem);
 			if (line != null && !line.IsEmptyPadding)
 			{
 				SafeSetClipboard((line.PrefixChar ?? string.Empty) + (line.Text ?? string.Empty));
 			}
+		}
+
+		private static RichTextBox GetContextMenuTargetRichTextBox(MenuItem mi)
+		{
+			var menu = mi != null ? mi.Parent as ContextMenu : null;
+			return menu != null ? menu.PlacementTarget as RichTextBox : null;
+		}
+
+		private static ReviewDiffLineVm ResolveContextMenuLine(MenuItem mi)
+		{
+			if (mi == null)
+			{
+				return null;
+			}
+
+			var direct = mi.Tag as ReviewDiffLineVm;
+			if (direct != null)
+			{
+				return direct;
+			}
+
+			var menu = mi.Parent as ContextMenu;
+			return menu != null ? menu.Tag as ReviewDiffLineVm : null;
 		}
 
 		private void mnuCopyXPath_Click(object sender, RoutedEventArgs e)

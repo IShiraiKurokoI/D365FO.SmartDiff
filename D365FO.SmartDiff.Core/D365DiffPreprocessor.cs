@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Threading;
@@ -278,6 +280,73 @@ namespace D365FO.SmartDiff.Core
                 : (!string.IsNullOrWhiteSpace(request.TargetFilePath) ? request.TargetFilePath : request.SourceFilePath);
 
             string displayFileName = Path.GetFileName(logicalPath ?? string.Empty);
+
+            // Binary file protection: detect binary extensions or NUL bytes (excluding UTF-16/UTF-32 BOMs)
+            // before reading as text so PR Review never renders garbled binary output or stalls the diff engine.
+            bool isBinary = IsLikelyBinaryFile(request.SourceFilePath, logicalPath) ||
+                            IsLikelyBinaryFile(request.TargetFilePath, logicalPath);
+            if (isBinary)
+            {
+                long sourceLen = SafeGetFileLength(request.SourceFilePath);
+                long targetLen = SafeGetFileLength(request.TargetFilePath);
+                string binaryChangeStatus = "Modified";
+                string sizeSummary;
+
+                if (sourceLen <= 0 && targetLen > 0)
+                {
+                    binaryChangeStatus = "Added";
+                    sizeSummary = FormatFileSize(targetLen);
+                }
+                else if (sourceLen > 0 && targetLen <= 0)
+                {
+                    binaryChangeStatus = "Deleted";
+                    sizeSummary = FormatFileSize(sourceLen);
+                }
+                else if (sourceLen >= 0 && targetLen >= 0)
+                {
+                    sizeSummary = string.Format("{0} -> {1}", FormatFileSize(sourceLen), FormatFileSize(targetLen));
+                }
+                else if (targetLen >= 0)
+                {
+                    sizeSummary = FormatFileSize(targetLen);
+                }
+                else if (sourceLen >= 0)
+                {
+                    sizeSummary = FormatFileSize(sourceLen);
+                }
+                else
+                {
+                    sizeSummary = string.Empty;
+                }
+
+                string binaryExt = SafeGetExtension(displayFileName).TrimStart('.').ToUpperInvariant();
+                if (string.IsNullOrWhiteSpace(binaryExt))
+                {
+                    binaryExt = "BINARY";
+                }
+
+                return new D365ReviewFileModel
+                {
+                    DisplayFileName = displayFileName,
+                    LogicalPath = logicalPath,
+                    LocalWorkspaceFilePath = request.LocalWorkspaceFilePath,
+                    IsD365Object = false,
+                    IsBinaryFile = true,
+                    BinarySizeSummary = sizeSummary,
+                    ObjectType = binaryExt,
+                    ObjectName = displayFileName,
+                    ChangeStatusLabel = binaryChangeStatus,
+                    OnlyShowChangedMetadataProperties = options.OnlyShowChangedMetadataProperties,
+                    SourceFilePath = request.SourceFilePath,
+                    TargetFilePath = request.TargetFilePath,
+                    RawSourceFilePath = request.SourceFilePath,
+                    RawTargetFilePath = request.TargetFilePath,
+                    TempDirectory = request.OutputDirectory,
+                    BpCheckEnabled = false,
+                    CodeDiff = new UnifiedDiffResult()
+                };
+            }
+
             string rawSource = ReadFileTextIfExists(request.SourceFilePath);
             string rawTarget = ReadFileTextIfExists(request.TargetFilePath);
 
@@ -627,6 +696,147 @@ namespace D365FO.SmartDiff.Core
             sb.AppendLine(xppSection);
 
             return sb.ToString();
+        }
+
+        private static readonly HashSet<string> KnownBinaryExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ".dll", ".exe", ".pdb", ".lib", ".obj", ".so", ".dylib",
+            ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".ico", ".webp", ".tif", ".tiff", ".psd",
+            ".pdf", ".zip", ".7z", ".rar", ".gz", ".tar", ".tgz", ".bz2", ".xz",
+            ".vsix", ".nupkg", ".snk", ".pfx", ".cer", ".der", ".p12",
+            ".xlsx", ".xls", ".xlsm", ".docx", ".doc", ".docm", ".pptx", ".ppt",
+            ".bin", ".dat", ".cab", ".msi", ".msu", ".axpp", ".rsrc",
+            ".woff", ".woff2", ".ttf", ".otf", ".eot",
+            ".mp3", ".mp4", ".wav", ".avi", ".mov", ".wmv", ".mkv", ".flv",
+            ".sqlite", ".db", ".mdf", ".ldf"
+        };
+
+        /// <summary>
+        /// Determines whether a file is likely binary based on known binary extensions or NUL-byte sniffing
+        /// within the first 8 KB (UTF-16 / UTF-32 BOM-encoded text files are explicitly treated as text).
+        /// </summary>
+        public static bool IsLikelyBinaryFile(string filePath, string logicalPathHint = null)
+        {
+            string hintExt = SafeGetExtension(logicalPathHint);
+            if (!string.IsNullOrEmpty(hintExt) && KnownBinaryExtensions.Contains(hintExt))
+            {
+                return true;
+            }
+
+            string pathExt = SafeGetExtension(filePath);
+            if (!string.IsNullOrEmpty(pathExt) && KnownBinaryExtensions.Contains(pathExt))
+            {
+                return true;
+            }
+
+            if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+            {
+                return false;
+            }
+
+            try
+            {
+                byte[] buffer = new byte[8192];
+                int bytesRead;
+                using (var fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                {
+                    bytesRead = fs.Read(buffer, 0, buffer.Length);
+                }
+
+                if (bytesRead <= 0)
+                {
+                    return false;
+                }
+
+                // UTF-16 LE / BE and UTF-32 LE / BE text files legitimately contain 0x00 bytes
+                if ((bytesRead >= 2 && buffer[0] == 0xFF && buffer[1] == 0xFE) ||
+                    (bytesRead >= 2 && buffer[0] == 0xFE && buffer[1] == 0xFF) ||
+                    (bytesRead >= 4 && buffer[0] == 0x00 && buffer[1] == 0x00 && buffer[2] == 0xFE && buffer[3] == 0xFF))
+                {
+                    return false;
+                }
+
+                for (int i = 0; i < bytesRead; i++)
+                {
+                    if (buffer[i] == 0x00)
+                    {
+                        return true;
+                    }
+                }
+            }
+            catch
+            {
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Formats a byte count into a compact human-readable size string (e.g. "12.4 KB", "1.85 MB").
+        /// </summary>
+        public static string FormatFileSize(long bytes)
+        {
+            if (bytes < 0)
+            {
+                return "0 B";
+            }
+
+            if (bytes < 1024)
+            {
+                return string.Format(CultureInfo.InvariantCulture, "{0} B", bytes);
+            }
+
+            double kb = bytes / 1024.0;
+            if (kb < 1024.0)
+            {
+                return string.Format(CultureInfo.InvariantCulture, "{0:0.#} KB", kb);
+            }
+
+            double mb = kb / 1024.0;
+            if (mb < 1024.0)
+            {
+                return string.Format(CultureInfo.InvariantCulture, "{0:0.##} MB", mb);
+            }
+
+            double gb = mb / 1024.0;
+            return string.Format(CultureInfo.InvariantCulture, "{0:0.##} GB", gb);
+        }
+
+        private static long SafeGetFileLength(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return -1;
+            }
+
+            try
+            {
+                var info = new FileInfo(path);
+                return info.Exists ? info.Length : -1;
+            }
+            catch
+            {
+                return -1;
+            }
+        }
+
+        private static string SafeGetExtension(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return string.Empty;
+            }
+
+            try
+            {
+                return Path.GetExtension(path) ?? string.Empty;
+            }
+            catch (ArgumentException)
+            {
+                int dot = path.LastIndexOf('.');
+                int slash = Math.Max(path.LastIndexOf('/'), path.LastIndexOf('\\'));
+                return dot > slash && dot >= 0 ? path.Substring(dot) : string.Empty;
+            }
         }
 
         private static string ReadFileTextIfExists(string path)

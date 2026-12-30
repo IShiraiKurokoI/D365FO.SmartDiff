@@ -203,7 +203,16 @@ namespace D365FO.SmartDiff.Core
                 return false;
             }
 
-            string ext = Path.GetExtension(filePath);
+            string ext;
+            try
+            {
+                ext = Path.GetExtension(filePath);
+            }
+            catch (ArgumentException)
+            {
+                return filePath.TrimEnd().EndsWith(".xml", StringComparison.OrdinalIgnoreCase);
+            }
+
             if (string.IsNullOrWhiteSpace(ext) || ExplicitlyExcludedExtensions.Contains(ext))
             {
                 return false;

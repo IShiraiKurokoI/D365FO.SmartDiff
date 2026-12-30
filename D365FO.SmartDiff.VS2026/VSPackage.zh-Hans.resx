@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="110" xml:space="preserve">
+    <value>D365FO SmartDiff (VS 2026)</value>
+  </data>
+  <data name="112" xml:space="preserve">
+    <value>适用于 Visual Studio 2026 的 Dynamics 365 Finance &amp; Operations 智能 TFVC 对比与 GitHub PR 风格代码评审扩展。</value>
+  </data>
+  <data name="Setting_Category_Root" xml:space="preserve">
+    <value>D365FO SmartDiff</value>
+  </data>
+  <data name="Setting_Category_Root_Desc" xml:space="preserve">
+    <value>Dynamics 365 Finance &amp; Operations 智能 TFVC 对比、X++ 源码提取、元数据属性对比与 GitHub PR 评审视图设置。</value>
+  </data>
+  <data name="Setting_Category_General" xml:space="preserve">
+    <value>常规</value>
+  </data>
+  <data name="Setting_Category_General_Desc" xml:space="preserve">
+    <value>配置 D365 F&amp;O 智能 XML 解析、元数据属性过滤、Best Practice 检查、对比模式与文件过滤选项。</value>
+  </data>
+  <data name="Setting_EnableD365SmartDiff_Title" xml:space="preserve">
+    <value>启用 D365 F&amp;O 智能 XML 解析</value>
+  </data>
+  <data name="Setting_EnableD365SmartDiff_Desc" xml:space="preserve">
+    <value>自动解析 D365 F&amp;O AOT XML 对象（AxClass、AxTable、AxForm 等）为纯净 X++ 代码与扁平化元数据视图；非 D365 文件原样透传。</value>
+  </data>
+  <data name="Setting_OnlyShowChangedMetadata_Title" xml:space="preserve">
+    <value>仅显示发生变动的元数据属性</value>
+  </data>
+  <data name="Setting_OnlyShowChangedMetadata_Desc" xml:space="preserve">
+    <value>仅展示左右两侧新增、删除或修改的 D365 元数据属性，过滤未变动内容与 XML 节点顺序噪音。</value>
+  </data>
+  <data name="Setting_EnableD365BpCheck_Title" xml:space="preserve">
+    <value>自动执行 Best Practice (BP) 检查</value>
+  </data>
+  <data name="Setting_EnableD365BpCheck_Desc" xml:space="preserve">
+    <value>对比时自动异步执行带缓存的 BP 检查（BPCheck.xml / xppbp.exe + 静态规则）。默认关闭以保证流畅速度，也可在 PR 评审视图中按需一键触发。</value>
+  </data>
+  <data name="Setting_CompareModesAvailable_Title" xml:space="preserve">
+    <value>多文件对比模式</value>
+  </data>
+  <data name="Setting_CompareModesAvailable_Desc" xml:space="preserve">
+    <value>选择多文件对比时打开 GitHub 风格 PR 汇总视图、逐文件独立对比，或在 Team Explorer 面板上随时切换。</value>
+  </data>
+  <data name="Setting_CompareMode_AllowUser" xml:space="preserve">
+    <value>在 Team Explorer 界面随时切换（默认）</value>
+  </data>
+  <data name="Setting_CompareMode_Combined" xml:space="preserve">
+    <value>始终在 GitHub 风格 PR 汇总视图中打开</value>
+  </data>
+  <data name="Setting_CompareMode_Individual" xml:space="preserve">
+    <value>始终逐个文件独立对比</value>
+  </data>
+  <data name="Setting_MaxIndividualFiles_Title" xml:space="preserve">
+    <value>每批次最多同时对比的文件数</value>
+  </data>
+  <data name="Setting_MaxIndividualFiles_Desc" xml:space="preserve">
+    <value>逐文件独立对比模式下，每个批次最多同时打开的 Visual Studio Diff 窗口数量。</value>
+  </data>
+  <data name="Setting_UseSameHeaders_Title" xml:space="preserve">
+    <value>传统文本合并回退模式下使用相同文件头</value>
+  </data>
+  <data name="Setting_UseSameHeaders_Desc" xml:space="preserve">
+    <value>仅在回退到传统合并文本 Diff 时生效，保持左右文件头一致以避免误报差异。</value>
+  </data>
+  <data name="Setting_CompareNewFiles_Title" xml:space="preserve">
+    <value>对比新增文件</value>
+  </data>
+  <data name="Setting_CompareNewFiles_Desc" xml:space="preserve">
+    <value>执行多文件或 PR 对比时包含新添加到源码管理的文件。</value>
+  </data>
+  <data name="Setting_CompareDeletedFiles_Title" xml:space="preserve">
+    <value>对比已删除文件</value>
+  </data>
+  <data name="Setting_CompareDeletedFiles_Desc" xml:space="preserve">
+    <value>执行多文件或 PR 对比时包含已从源码管理删除的文件。</value>
+  </data>
+  <data name="Setting_ExtensionsToIgnore_Title" xml:space="preserve">
+    <value>忽略的文件扩展名</value>
+  </data>
+  <data name="Setting_ExtensionsToIgnore_Desc" xml:space="preserve">
+    <value>多文件对比时自动跳过的文件扩展名（逗号分隔，例如：dll,exe,png,zip）。</value>
+  </data>
+</root>

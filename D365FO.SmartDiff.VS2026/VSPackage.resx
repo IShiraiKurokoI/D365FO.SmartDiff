@@ -123,6 +123,81 @@
   <data name="112" xml:space="preserve">
     <value>Dynamics 365 Finance &amp; Operations smart TFVC diff and GitHub PR-style code review extension for Visual Studio 2026.</value>
   </data>
+  <data name="Setting_Category_Root" xml:space="preserve">
+    <value>D365FO SmartDiff</value>
+  </data>
+  <data name="Setting_Category_Root_Desc" xml:space="preserve">
+    <value>Dynamics 365 Finance &amp; Operations smart TFVC diff, X++ extraction, metadata comparison, and GitHub PR-style review settings.</value>
+  </data>
+  <data name="Setting_Category_General" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="Setting_Category_General_Desc" xml:space="preserve">
+    <value>Configure D365 F&amp;O smart XML parsing, metadata filtering, Best Practice checks, comparison modes, and file filters.</value>
+  </data>
+  <data name="Setting_EnableD365SmartDiff_Title" xml:space="preserve">
+    <value>Enable D365 F&amp;O smart XML parsing</value>
+  </data>
+  <data name="Setting_EnableD365SmartDiff_Desc" xml:space="preserve">
+    <value>Parse D365 F&amp;O AOT XML objects (AxClass, AxTable, AxForm, etc.) into clean X++ code and flattened metadata views. Non-D365 files pass through untouched.</value>
+  </data>
+  <data name="Setting_OnlyShowChangedMetadata_Title" xml:space="preserve">
+    <value>Only show changed metadata properties</value>
+  </data>
+  <data name="Setting_OnlyShowChangedMetadata_Desc" xml:space="preserve">
+    <value>Display only added, removed, or modified D365 metadata properties, filtering out XML node ordering and formatting noise.</value>
+  </data>
+  <data name="Setting_EnableD365BpCheck_Title" xml:space="preserve">
+    <value>Run Best Practice (BP) check automatically</value>
+  </data>
+  <data name="Setting_EnableD365BpCheck_Desc" xml:space="preserve">
+    <value>Automatically run asynchronous cached Best Practice checks (BPCheck.xml / xppbp.exe + static rules) during diffing. Disabled by default for speed; can also be triggered on demand in the PR Review view.</value>
+  </data>
+  <data name="Setting_CompareModesAvailable_Title" xml:space="preserve">
+    <value>File comparison mode</value>
+  </data>
+  <data name="Setting_CompareModesAvailable_Desc" xml:space="preserve">
+    <value>Choose whether multi-file diffs open in the GitHub-style PR Review view, open each file independently, or let you switch on the Team Explorer panel.</value>
+  </data>
+  <data name="Setting_CompareMode_AllowUser" xml:space="preserve">
+    <value>Allow switching in Team Explorer UI (Default)</value>
+  </data>
+  <data name="Setting_CompareMode_Combined" xml:space="preserve">
+    <value>Always open in GitHub-style PR Review view</value>
+  </data>
+  <data name="Setting_CompareMode_Individual" xml:space="preserve">
+    <value>Always compare each file independently</value>
+  </data>
+  <data name="Setting_MaxIndividualFiles_Title" xml:space="preserve">
+    <value>Maximum individual files to compare at a time</value>
+  </data>
+  <data name="Setting_MaxIndividualFiles_Desc" xml:space="preserve">
+    <value>Maximum number of separate Visual Studio Diff windows opened per batch in Individual Files mode.</value>
+  </data>
+  <data name="Setting_UseSameHeaders_Title" xml:space="preserve">
+    <value>Use identical file headers in legacy text-combined fallback</value>
+  </data>
+  <data name="Setting_UseSameHeaders_Desc" xml:space="preserve">
+    <value>Keep source and target section headers identical when falling back to legacy combined text diff.</value>
+  </data>
+  <data name="Setting_CompareNewFiles_Title" xml:space="preserve">
+    <value>Compare newly added files</value>
+  </data>
+  <data name="Setting_CompareNewFiles_Desc" xml:space="preserve">
+    <value>Include newly added files when running multi-file or PR comparisons.</value>
+  </data>
+  <data name="Setting_CompareDeletedFiles_Title" xml:space="preserve">
+    <value>Compare deleted files</value>
+  </data>
+  <data name="Setting_CompareDeletedFiles_Desc" xml:space="preserve">
+    <value>Include deleted files when running multi-file or PR comparisons.</value>
+  </data>
+  <data name="Setting_ExtensionsToIgnore_Title" xml:space="preserve">
+    <value>File extensions to ignore</value>
+  </data>
+  <data name="Setting_ExtensionsToIgnore_Desc" xml:space="preserve">
+    <value>Comma-separated list of file extensions to skip during multi-file comparisons (for example: dll,exe,png,zip).</value>
+  </data>
   <assembly alias="System.Windows.Forms" name="System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" />
   <data name="400" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\D365FO.SmartDiff.Shared\Resources\PackageIcon_Small.ico;System.Drawing.Icon, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>

@@ -64,6 +64,12 @@
       <ManifestResourceName>VSPackage</ManifestResourceName>
       <SubType>Designer</SubType>
     </EmbeddedResource>
+    <EmbeddedResource Include="VSPackage.zh-Hans.resx">
+      <ManifestResourceName>VSPackage.zh-Hans</ManifestResourceName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="VSPackage.ja.resx">
+      <ManifestResourceName>VSPackage.ja</ManifestResourceName>
+    </EmbeddedResource>
   </ItemGroup>
   <ItemGroup>
     <Reference Include="System" />
@@ -116,8 +122,17 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
+    <Content Include="UnifiedSettings\registration.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <IncludeInVSIX>true</IncludeInVSIX>
+    </Content>
     <Content Include="..\LICENSE">
       <Link>LICENSE</Link>
+      <IncludeInVSIX>true</IncludeInVSIX>
+    </Content>
+    <Content Include="..\D365FO.SmartDiff.Shared\Resources\ExtensionIcon.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>FilesFromShared\Resources\ExtensionIcon.png</Link>
       <IncludeInVSIX>true</IncludeInVSIX>
     </Content>
     <Content Include="..\D365FO.SmartDiff.Shared\Resources\PackageIcon_Small.ico">

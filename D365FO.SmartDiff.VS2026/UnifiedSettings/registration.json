@@ -1,0 +1,179 @@
+{
+  "categories": {
+    "d365foSmartDiff": {
+      "title": "@Setting_Category_Root;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_Category_Root_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "additionalKeywords": [
+        "D365",
+        "D365FO",
+        "Dynamics 365",
+        "SmartDiff",
+        "TFVC",
+        "X++",
+        "Diff",
+        "PR Review"
+      ]
+    },
+    "d365foSmartDiff.general": {
+      "title": "@Setting_Category_General;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_Category_General_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "additionalKeywords": [
+        "D365",
+        "SmartDiff",
+        "Metadata",
+        "Best Practice",
+        "BP",
+        "Compare"
+      ]
+    }
+  },
+  "properties": {
+    "d365foSmartDiff.general.enableD365SmartDiff": {
+      "type": "boolean",
+      "default": true,
+      "title": "@Setting_EnableD365SmartDiff_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_EnableD365SmartDiff_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 10,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "D365",
+        "X++",
+        "XML",
+        "Smart Diff"
+      ]
+    },
+    "d365foSmartDiff.general.onlyShowChangedMetadataProperties": {
+      "type": "boolean",
+      "default": true,
+      "title": "@Setting_OnlyShowChangedMetadata_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_OnlyShowChangedMetadata_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 20,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Metadata",
+        "Properties",
+        "XPath",
+        "D365"
+      ]
+    },
+    "d365foSmartDiff.general.enableD365BpCheck": {
+      "type": "boolean",
+      "default": false,
+      "title": "@Setting_EnableD365BpCheck_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_EnableD365BpCheck_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 30,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "BP",
+        "Best Practice",
+        "xppbp"
+      ]
+    },
+    "d365foSmartDiff.general.compareModesAvailable": {
+      "type": "string",
+      "enum": [
+        "allowUserToChoose",
+        "combinedIntoSingleFile",
+        "individualFiles"
+      ],
+      "enumItemLabels": [
+        "@Setting_CompareMode_AllowUser;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+        "@Setting_CompareMode_Combined;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+        "@Setting_CompareMode_Individual;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}"
+      ],
+      "default": "allowUserToChoose",
+      "title": "@Setting_CompareModesAvailable_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_CompareModesAvailable_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 40,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "PR Review",
+        "Combined",
+        "Individual",
+        "Compare Mode"
+      ]
+    },
+    "d365foSmartDiff.general.numberOfIndividualFilesToCompareAtATime": {
+      "type": "integer",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 9999,
+      "title": "@Setting_MaxIndividualFiles_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_MaxIndividualFiles_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 50,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Batch",
+        "Max Files",
+        "Individual"
+      ]
+    },
+    "d365foSmartDiff.general.useSameHeadersForCombinedFiles": {
+      "type": "boolean",
+      "default": false,
+      "title": "@Setting_UseSameHeaders_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_UseSameHeaders_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 60,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Combined",
+        "Headers"
+      ]
+    },
+    "d365foSmartDiff.general.compareNewFiles": {
+      "type": "boolean",
+      "default": true,
+      "title": "@Setting_CompareNewFiles_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_CompareNewFiles_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 70,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "New Files",
+        "Added"
+      ]
+    },
+    "d365foSmartDiff.general.compareDeletedFiles": {
+      "type": "boolean",
+      "default": true,
+      "title": "@Setting_CompareDeletedFiles_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_CompareDeletedFiles_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 80,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Deleted Files",
+        "Removed"
+      ]
+    },
+    "d365foSmartDiff.general.fileExtensionsToIgnore": {
+      "type": "string",
+      "default": "dll,exe,pdb,pfx,snk,bmp,gif,jpg,jpeg,png,raw,tif,tiff,7z,bin,cab,gz,img,iso,jar,nupkg,rar,tar,zip",
+      "title": "@Setting_ExtensionsToIgnore_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_ExtensionsToIgnore_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 90,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Extensions",
+        "Ignore",
+        "Filter"
+      ]
+    }
+  }
+}

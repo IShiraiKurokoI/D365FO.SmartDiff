@@ -13,6 +13,7 @@ using Microsoft.TeamFoundation.Controls;
 using Microsoft.TeamFoundation.VersionControl.Client;
 using Microsoft.VisualStudio.Shell;
 using D365FO.SmartDiff.Adapters;
+using D365FO.SmartDiff.Core;
 using D365FO.SmartDiff.DiffAllFilesBaseClasses;
 using D365FO.SmartDiff.Settings;
 using D365FO.SmartDiff.StructuresAndEnums;
@@ -348,9 +349,7 @@ namespace D365FO.SmartDiff
 			}
 
 			var selected = ExtractSelectedFileChanges(viewModel, null);
-			bool hasXml = selected.Any(c =>
-				!string.IsNullOrWhiteSpace(c.LocalOrServerFilePath) &&
-				c.LocalOrServerFilePath.EndsWith(".xml", StringComparison.OrdinalIgnoreCase));
+			bool hasXml = selected.Any(c => D365XmlDetector.IsEligibleFilePath(c.LocalOrServerFilePath));
 
 			if (!hasXml)
 			{
@@ -362,13 +361,13 @@ namespace D365FO.SmartDiff
 			var sep = new Separator { Tag = CustomMenuItemTag };
 			var smartItem = new MenuItem
 			{
-				Header = D365FO.SmartDiff.Core.D365Localization.Get("CtxMenuSmartDiff"),
+				Header = D365Localization.Get("CtxMenuSmartDiff"),
 				Tag = CustomMenuItemTag,
 				Command = new ExplicitModeCompareCommand(viewModel, defaultVer, ownerSection, forceSmartDiff: true)
 			};
 			var rawXmlItem = new MenuItem
 			{
-				Header = D365FO.SmartDiff.Core.D365Localization.Get("CtxMenuRawXmlDiff"),
+				Header = D365Localization.Get("CtxMenuRawXmlDiff"),
 				Tag = CustomMenuItemTag,
 				Command = new ExplicitModeCompareCommand(viewModel, defaultVer, ownerSection, forceSmartDiff: false)
 			};
@@ -594,8 +593,17 @@ namespace D365FO.SmartDiff
 					return;
 				}
 
+				// If none of the selected files are XML files (e.g. .rnrproj, .cs, .txt, .png, .dll),
+				// delegate straight back to Visual Studio's native TFVC Compare command with zero overhead.
+				bool hasAnyEligibleXml = selectedChanges.Any(c => D365XmlDetector.IsEligibleFilePath(c.LocalOrServerFilePath));
+				if (!hasAnyEligibleXml)
+				{
+					_originalCommand.Execute(parameter);
+					return;
+				}
+
 				// Route right-click Compare through our D365 Smart Diff pipeline in single/individual VS Diff mode.
-				// Non-D365 files pass through D365DiffPreprocessor 100% untouched.
+				// Non-D365 XML files pass through D365DiffPreprocessor 100% untouched.
 				ownerSection.PerformCustomItemDiffsAsync(selectedChanges, _compareVersion, forceIndividualMode: true).FireAndForget();
 			}
 		}

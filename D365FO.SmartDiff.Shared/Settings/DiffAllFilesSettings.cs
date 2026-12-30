@@ -200,7 +200,16 @@ namespace D365FO.SmartDiff.Settings
 		/// Get / Set the available Compare Modes that may be used compare files.
 		/// <para>This should not be used to decide which compare mode to use; instead use the CompareModeToUse property.</para>
 		/// </summary>
-		public CompareModes CompareModesAvailable { get { return _compareModesAvailable; } set { _compareModesAvailable = value; NotifyPropertyChanged(nameof(CompareModesAvailable)); } }
+		public CompareModes CompareModesAvailable
+		{
+			get { return _compareModesAvailable; }
+			set
+			{
+				_compareModesAvailable = value;
+				NotifyPropertyChanged(nameof(CompareModesAvailable));
+				NotifyPropertyChanged(nameof(CompareModeToUse));
+			}
+		}
 		private CompareModes _compareModesAvailable = CompareModes.AllowUserToChoose;
 
 		/// <summary>
