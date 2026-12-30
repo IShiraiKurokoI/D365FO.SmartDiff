@@ -1,0 +1,109 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.TeamFoundation.VersionControl.Controls.Extensibility;
+
+namespace D365FO.SmartDiff.Adapters
+{
+	public class TfsPendingChangesService : ITfsPendingChangesService
+	{
+		/// <summary>
+		/// Handle to the Pending Changes Extensibility service.
+		/// </summary>
+		protected IPendingChangesExt _pendingChangesService = null;
+
+		/// <summary>
+		/// Initializes a new instance of the <see cref="TfsPendingChangesService"/> class.
+		/// </summary>
+		/// <param name="pendingChangesService">The pending changes service.</param>
+		/// <exception cref="System.ArgumentNullException">pendingChangesService;The Tfs Pending Changes Service provided cannot be null.</exception>
+		public TfsPendingChangesService(IPendingChangesExt pendingChangesService)
+		{
+			if (pendingChangesService == null)
+				throw new ArgumentNullException("pendingChangesService", "The TFS Pending Changes Service provided cannot be null.");
+
+			// Save a handle to the service and hookup the Property Changed event handler.
+			_pendingChangesService = pendingChangesService;
+			pendingChangesService.PropertyChanged += pendingChangesService_PropertyChanged;
+		}
+
+		/// <summary>
+		/// Handles the PropertyChanged event of the pendingChangesService control.
+		/// </summary>
+		/// <param name="sender">The source of the event.</param>
+		/// <param name="e">The <see cref="System.ComponentModel.PropertyChangedEventArgs"/> instance containing the event data.</param>
+		void pendingChangesService_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+		{
+			PropertyChanged(sender, e);
+		}
+
+		#region ITfsPendingChangesService Implementation.
+
+		/// <summary>
+		/// Occurs when [property changed].
+		/// </summary>
+		public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged = delegate { };
+
+		/// <summary>
+		/// Gets the included changes.
+		/// </summary>
+		public IReadOnlyList<IFileChange> IncludedChanges
+		{
+			get
+			{
+				// FilteredIncludedChanges returns all currently filtered pending changes, whereas SelectedIncludedItems
+				// only returns user-highlighted items (already exposed via SelectedIncludedChanges). Keep FilteredIncludedChanges
+				// so "All Files" / "Included" preserves original all-filtered-items behavior.
+#pragma warning disable CS0618
+				var filtered = _pendingChangesService.FilteredIncludedChanges;
+#pragma warning restore CS0618
+				return (filtered != null && filtered.Length > 0)
+					? filtered.Select(pendingChange => new TfsFileChange(pendingChange)).ToList()
+					: _pendingChangesService.IncludedChanges.Select(pendingChange => new TfsFileChange(pendingChange)).ToList();
+			}
+		}
+
+		/// <summary>
+		/// Gets the excluded changes.
+		/// </summary>
+		public IReadOnlyList<IFileChange> ExcludedChanges
+		{
+			get
+			{
+				// FilteredExcludedChanges returns all currently filtered excluded pending changes (different semantics from SelectedExcludedItems).
+#pragma warning disable CS0618
+				var filtered = _pendingChangesService.FilteredExcludedChanges;
+#pragma warning restore CS0618
+				return (filtered != null && filtered.Length > 0)
+					? filtered.Select(pendingChange => new TfsFileChange(pendingChange)).ToList()
+					: _pendingChangesService.ExcludedChanges.Select(pendingChange => new TfsFileChange(pendingChange)).ToList();
+			}
+		}
+
+		/// <summary>
+		/// Gets the selected included changes.
+		/// </summary>
+		public IReadOnlyList<IFileChange> SelectedIncludedChanges
+		{
+			get { return _pendingChangesService.SelectedIncludedItems.Where(i => i.IsPendingChange).Select(i => new TfsFileChange(i.PendingChange)).ToList(); }
+		}
+
+		/// <summary>
+		/// Gets the selected excluded changes.
+		/// </summary>
+		public IReadOnlyList<IFileChange> SelectedExcludedChanges
+		{
+			get { return _pendingChangesService.SelectedExcludedItems.Where(i => i.IsPendingChange).Select(i => new TfsFileChange(i.PendingChange)).ToList(); }
+		}
+
+		/// <summary>
+		/// Gets the workspace.
+		/// </summary>
+		public Microsoft.TeamFoundation.VersionControl.Client.Workspace Workspace
+		{
+			get { return _pendingChangesService.Workspace; }
+		}
+
+#endregion
+	}
+}

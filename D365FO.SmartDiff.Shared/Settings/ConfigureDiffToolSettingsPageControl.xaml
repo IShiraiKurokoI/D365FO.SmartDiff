@@ -1,0 +1,50 @@
+<UserControl x:Class="D365FO.SmartDiff.Settings.ConfigureDiffToolSettingsPageControl"
+						 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+						 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+						 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+						 xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+						 xmlns:local="clr-namespace:D365FO.SmartDiff.Settings"
+						 xmlns:loc="clr-namespace:D365FO.SmartDiff"
+						 mc:Ignorable="d" 
+						 d:DesignHeight="200" d:DesignWidth="400">
+	<UserControl.Resources>
+		<Style TargetType="{x:Type Button}">
+			<Setter Property="Padding" Value="8,4" />
+			<Setter Property="ToolTipService.ShowDuration" Value="60000" />
+		</Style>
+		<Style TargetType="{x:Type CheckBox}">
+			<Setter Property="Margin" Value="0,5,0,0" />
+			<Setter Property="VerticalAlignment" Value="Center" />
+			<Setter Property="ToolTipService.ShowDuration" Value="60000" />
+		</Style>
+		<Style TargetType="{x:Type TextBlock}">
+			<Setter Property="ToolTipService.ShowDuration" Value="60000" />
+		</Style>
+		<Style TargetType="{x:Type TextBox}">
+			<Setter Property="ToolTipService.ShowDuration" Value="60000" />
+		</Style>
+		<Style TargetType="{x:Type GroupBox}">
+			<Setter Property="Padding" Value="4" />
+		</Style>
+	</UserControl.Resources>
+	
+	<Grid>
+		<StackPanel Orientation="Vertical">
+
+			<GroupBox Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptGroupTfvcDiffTool}">
+				<StackPanel Orientation="Horizontal">
+					<Button Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptConfigureTfvcDiffTool}"
+							HorizontalAlignment="Left"
+							Click="btnConfigureDiffTool_Click"
+							ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptConfigureTfvcDiffToolTooltip}" />
+					<TextBlock VerticalAlignment="Center" Margin="8,0,0,0">
+						<Hyperlink NavigateUri="https://learn.microsoft.com/en-us/azure/devops/repos/tfvc/comparison-folder-files" RequestNavigate="Hyperlink_RequestNavigate">
+							<Run Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptViewCommonDiffConfigs, Mode=OneWay}" />
+						</Hyperlink>
+					</TextBlock>
+				</StackPanel>
+			</GroupBox>
+
+		</StackPanel>
+	</Grid>
+</UserControl>

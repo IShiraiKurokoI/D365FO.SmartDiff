@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
+    <Metadata>
+        <Identity Id="09FCC9E4-6C2E-484A-9EFD-099B500B2B00" Version="1.0.0" Language="en-US" Publisher="Kurokawa_Nene" />
+        <DisplayName>D365FO SmartDiff (VS 2022)</DisplayName>
+        <Description xml:space="preserve">Dynamics 365 Finance &amp; Operations smart TFVC diff extension for VS 2022: GitHub PR-style review window, X++ extraction, D365 metadata property diff with XPath, per-file Raw XML toggle, on-demand Best Practice checks, and EN/ZH/JA auto-localization.</Description>
+        <MoreInfo>https://github.com/Kurokawa_Nene/D365FO.SmartDiff</MoreInfo>
+        <License>LICENSE</License>
+        <Icon>FilesFromShared\Resources\PackageIcon_Small.ico</Icon>
+        <PreviewImage>FilesFromShared\Resources\PreviewImage.png</PreviewImage>
+        <Tags>D365, Dynamics 365, F&amp;O, X++, Diff, Compare, Review, TFVC, Pending Changes, Changeset, Shelveset, Code Review</Tags>
+    </Metadata>
+    <Installation>
+        <InstallationTarget Id="Microsoft.VisualStudio.Community" Version="[17.0,18.0)">
+            <ProductArchitecture>amd64</ProductArchitecture>
+        </InstallationTarget>
+        <InstallationTarget Version="[17.0,18.0)" Id="Microsoft.VisualStudio.Community">
+            <ProductArchitecture>arm64</ProductArchitecture>
+        </InstallationTarget>
+    </Installation>
+    <Dependencies>
+    </Dependencies>
+    <Assets>
+        <Asset Type="Microsoft.VisualStudio.VsPackage" d:Source="Project" d:ProjectName="%CurrentProject%" Path="|%CurrentProject%;PkgdefProjectOutputGroup|" />
+        <Asset Type="Microsoft.VisualStudio.MefComponent" d:Source="Project" d:ProjectName="%CurrentProject%" Path="|%CurrentProject%|" />
+    </Assets>
+    <Prerequisites>
+        <Prerequisite Id="Microsoft.VisualStudio.Component.CoreEditor" Version="[17.0,18.0)" DisplayName="Visual Studio core editor" />
+    </Prerequisites>
+</PackageManifest>

@@ -1,0 +1,108 @@
+<UserControl x:Class="D365FO.SmartDiff.Settings.DiffAllFilesSettingsPageControl"
+						 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+						 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+						 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+						 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+						 xmlns:xctk="clr-namespace:Xceed.Wpf.Toolkit;assembly=Xceed.Wpf.Toolkit"
+						 xmlns:QC="clr-namespace:QuickConverter;assembly=QuickConverter"
+						 xmlns:loc="clr-namespace:D365FO.SmartDiff"
+						 mc:Ignorable="d" 
+						 d:DesignHeight="340" d:DesignWidth="420" LostKeyboardFocus="UserControl_LostKeyboardFocus">
+	<UserControl.Resources>
+		<Style TargetType="{x:Type Button}">
+			<Setter Property="Padding" Value="8,4" />
+			<Setter Property="ToolTipService.ShowDuration" Value="60000" />
+		</Style>
+		<Style TargetType="{x:Type CheckBox}">
+			<Setter Property="Margin" Value="0,5,0,0" />
+			<Setter Property="VerticalAlignment" Value="Center" />
+			<Setter Property="ToolTipService.ShowDuration" Value="60000" />
+		</Style>
+		<Style TargetType="{x:Type TextBlock}">
+			<Setter Property="ToolTipService.ShowDuration" Value="60000" />
+		</Style>
+		<Style TargetType="{x:Type TextBox}">
+			<Setter Property="ToolTipService.ShowDuration" Value="60000" />
+		</Style>
+		<Style TargetType="{x:Type GroupBox}">
+			<Setter Property="Padding" Value="4" />
+		</Style>
+	</UserControl.Resources>
+
+	<Grid>
+		<StackPanel Orientation="Vertical" Margin="0">
+			
+			<GroupBox Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptGroupGeneral}">
+				<StackPanel Orientation="Vertical">
+					<CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptCompareNewFiles}"
+							  IsChecked="{Binding Path=CompareNewFiles}"
+							  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptCompareNewFilesTooltip}" />
+					<CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptCompareDeletedFiles}"
+							  IsChecked="{Binding Path=CompareDeletedFiles}"
+							  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptCompareDeletedFilesTooltip}" />
+					<Label Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptExtensionsToIgnore}" Margin="0,5,0,0" />
+					<TextBox Text="{Binding Path=FileExtensionsToIgnore}"
+							 HorizontalAlignment="Stretch"
+							 ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptExtensionsToIgnoreTooltip}" />
+				</StackPanel>
+			</GroupBox>
+
+			<GroupBox Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptGroupCompareMode}" Margin="0,10,0,0">
+				<StackPanel Orientation="Vertical">
+					<RadioButton GroupName="HowToCompareFiles"
+								 Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptModeIndependent}"
+								 IsChecked="{QC:Binding '$P == CompareModes.IndividualFiles', P={Binding Path=CompareModesAvailable, Mode=OneWay}}"
+								 Checked="radioCompareMode_Independent_Checked"
+								 ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptModeIndependentTooltip}" />
+					<StackPanel Orientation="Horizontal" Margin="30,2,0,0">
+						<xctk:IntegerUpDown Minimum="1" Maximum="9999" Increment="1" Value="{Binding Path=NumberOfIndividualFilesToCompareAtATime}" Width="60" />
+						<Label Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptMaxFilesAtATime}"
+							   ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptMaxFilesAtATimeTooltip}" />
+					</StackPanel>
+
+					<RadioButton GroupName="HowToCompareFiles"
+								 Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptModeCombined}"
+								 IsChecked="{QC:Binding '$P == CompareModes.CombinedIntoSingleFile', P={Binding Path=CompareModesAvailable, Mode=OneWay}}"
+								 Checked="radioCompareMode_Combined_Checked"
+								 ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptModeCombinedTooltip}"
+								 Margin="0,10,0,0" />
+					<StackPanel Orientation="Horizontal" Margin="30,0,0,0">
+						<CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptSameCombinedHeaders}"
+								  IsChecked="{Binding Path=UseSameHeadersForCombinedFiles}"
+								  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptSameCombinedHeadersTooltip}" />
+					</StackPanel>
+
+					<RadioButton GroupName="HowToCompareFiles"
+								 Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptModeAllowUser}"
+								 IsChecked="{QC:Binding '$P == CompareModes.AllowUserToChoose', P={Binding Path=CompareModesAvailable, Mode=OneWay}}"
+								 Checked="radioCompareMode_LetUserDecide_Checked"
+								 ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptModeAllowUserTooltip}"
+								 Margin="0,10,0,0" />
+				</StackPanel>
+			</GroupBox>
+
+			<GroupBox Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptGroupD365Smart}" Margin="0,10,0,0">
+				<StackPanel Orientation="Vertical">
+					<CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptEnableD365SmartDiff}"
+							  IsChecked="{Binding Path=EnableD365SmartDiff}"
+							  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptEnableD365SmartDiffTooltip}" />
+					<CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptOnlyChangedMetadata}"
+							  IsChecked="{Binding Path=OnlyShowChangedMetadataProperties}"
+							  IsEnabled="{Binding Path=EnableD365SmartDiff}"
+							  Margin="20,5,0,0"
+							  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptOnlyChangedMetadataTooltip}" />
+					<CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptEnableBpCheck}"
+							  IsChecked="{Binding Path=EnableD365BpCheck}"
+							  IsEnabled="{Binding Path=EnableD365SmartDiff}"
+							  Margin="20,5,0,0"
+							  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptEnableBpCheckTooltip}" />
+				</StackPanel>
+			</GroupBox>
+
+			<Button Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptRestoreDefaults}"
+					HorizontalAlignment="Right"
+					Margin="0,10,0,0"
+					Click="btnRestoreDefaultSettings_Click" />
+		</StackPanel>
+	</Grid>
+</UserControl>

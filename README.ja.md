@@ -1,0 +1,89 @@
+# D365FO.SmartDiff
+
+[English](README.md) | [简体中文](README.zh-CN.md) | **日本語**
+
+**Dynamics 365 Finance & Operations (D365 F&O)** 向けの TFVC 複数ファイル / 単一ファイル / シェルブセット / コードレビュー対応スマート差分比較拡張機能です。**Visual Studio 2022** および **Visual Studio 2026** に対応しています。
+
+冗長な生の D365 AOT XML をそのまま比較する代わりに、クリーンな X++ ソースコード、完全な XPath 付きのグループ化された AOT プロパティ差分、インライン Label 翻訳、およびオンデマンド Best Practice (BP) チェックへ自動変換し、**GitHub PR 風レビューウィンドウ**または単一ファイル VS Diff タブで表示します。
+
+---
+
+## 主な機能
+
+- **GitHub PR 風マルチファイルレビューウィンドウ**
+  - **マルチセッション独立タブ**：保留中の変更、変更セット、シェルブセット、コードレビュー（`ViewCodeReview`）をそれぞれ独立した MDI タブで開くことができ、相互に上書きしません。
+  - **ファイル単位の動的切替（`D365 スマート` | `生 XML`）**：各 D365 XML カード上で、スマート解析表示とネイティブ生 XML 比較を即座に切り替え可能。**「↗ 個別比較」**ボタンもそのカードの現在モードに従って `.xpp` または生 `.xml` の VS 比較タブを開きます。
+  - **充実したレビュー操作**：Unified（統合） / Split（並べて表示）切替、空白を無視、行内ワード単位ハイライト、X++/XML シンタックス色分け、コンテキスト折りたたみ（既定 3 行、クリック展開可）、`確認済 (Viewed)` チェックと進捗表示、クイックフィルター（`すべて` / `コード変更` / `メタデータ` / `BP 指摘` / `未確認`）、コード・Diff・XPath コピー、大規模シェルブセット向けの WPF 仮想化・自動折りたたみに対応。
+- **TFVC ネイティブ右クリックメニューの統合**
+  - チームエクスプローラーの **含まれる変更 / 除外された変更 / 変更セットの詳細 / シェルブセットの詳細 / コードレビューの詳細 / シェルブセットの検索** の比較メニューを自動フック。
+  - `.xml` ファイルの右クリックメニューに **「D365 スマート比較 (X++ & メタデータ)」** と **「ネイティブ XML 比較 (生 XML)」** を直接追加します。
+- **Microsoft 公式 D365 ツール準拠の解析ロジック**
+  - **X++ 抽出**：`<Declaration>`、`<UnparsableSource>`（構文エラー時の未解析ソース）、ソート済み `<Methods>`、Form の `<DataSources>` / `<Fields>` / `<DataControls>` / `<Members>/<Conflict>` / `DeltaMethods`、および `<AxMacroDictionary>`（`<Source>` / `<Macros>`）を網羅。CDATA/XML 実体参照を復元し、文字列リテラル内の `\t` を保持したまま行頭インデントのタブのみを正規化します。
+  - **ノイズ除去メタデータ比較＋完全 XPath 表示**：Microsoft 公式 `Microsoft.Dynamics.AX.Metadata` の `IKeyedObject` 複合キー（`Name`、`DataField`、`MapField`+`MapFieldTo`、リレーション制約、EDT 参照など）で XML 並び順ノイズを排除。セキュリティ権限の `<Methods>`（`AxSecurityDataEntityMethodPermission`）も欠落なく比較し、公式 AOT プロパティ表示名と完全な **XML XPath**（右クリックで **XPath をコピー** 可能）を表示。さらに編集中の `.label.txt` と `%SERVICEDRIVE%\AosService\PackagesLocalDirectory` から `@Model:LabelId` / `@SYS12345` をインライン翻訳します。
+  - **厳格な XML フィルタと安全性**：ホワイトリスト内の有効な D365 AOT XML のみ変換し、`.csproj`、`.rnrproj`、`App.config`、`AxLabelFile`、`AxResource`、一般 XML は 100% そのまま透過します。DTD および外部実体は無効化（XXE 対策済み）。
+- **オンデマンド非同期 Best Practice (BP) チェック**
+  - 日常の比較速度を優先し既定では無効（`false`）。PR レビューウィンドウ上部の **「BP チェック実行」** からいつでも非同期・並列・キャンセル可能で実行できます。
+  - 最新の `BPCheck.xml`、`SERVICEDRIVE` / `DynamicsVSTools` から動的検出する外部プロセス `xppbp.exe`（絶対パスハードコードなし）、および静的ルール（`ttsbegin`/`ttscommit` 不整合、`while select` 内 `ttsbegin`、ハードコード文字列、XML ドキュメント欠落、Public Data Entity 命名、テーブルインデックス/キャッシュ）を組み合わせて判定します。
+- **日・英・中の 3 言語自動ローカライズ**
+  - 起動時に Visual Studio の表示言語（`IUIHostLocale` / `DTE2.LocaleID`）を自動検出し、すべての UI（チームエクスプローラー、右クリックメニュー、PR レビュー画面、進捗ダイアログ、通知、オプション画面）および D365 Label 参照優先言語（未翻訳キーは `en-US` へフォールバック）を自動切替します。
+- **高パフォーマンス・UI 非ブロック設計**
+  - `SemaphoreSlim(4)` 並列ダウンロード/解析とネイティブ `IVsThreadedWaitDialog2` 進捗・キャンセル対応、省メモリ Myers Diff、イベント駆動 `WindowEvents.WindowClosing` タブ管理を採用。
+
+---
+
+## 既定オプション（`ツール -> オプション -> D365FO SmartDiff -> General`）
+
+| オプション | 既定値 | 説明 |
+| --- | :---: | --- |
+| **D365 F&O スマート XML 解析を有効にする** | **オン (`true`)** | 対象 D365 AOT XML を X++ とメタデータ差分ビューへ変換します。 |
+| **変更されたメタデータプロパティのみ表示** | **オン (`true`)** | 追加・削除・変更されたプロパティのみ表示し、XML 順序ノイズを除外します。 |
+| **Best Practice (BP) チェックを自動有効化** | **オフ (`false`)** | 高速化のため既定オフ。オプションで有効化、または PR 画面からオンデマンド実行可能です。 |
+
+---
+
+## ソリューション構成
+
+- `D365FO.SmartDiff.Core` (`netstandard2.0`) — D365 XML 判定、X++ 抽出、XPath 付きメタデータ平坦化、AOT プロパティ名解決、Label 翻訳、Myers Diff、BP チェック、3 言語ローカライズ。
+- `D365FO.SmartDiff.Core.Tests` (`net10.0`, xUnit) — コア解析・XPath・ローカライズ単体テスト。
+- `D365FO.SmartDiff.Shared` (`.shproj`) — 共有 VS UI、チームエクスプローラーセクション、右クリックフック、GitHub PR 風 ToolWindow、進捗ダイアログ、オプション画面。
+- `D365FO.SmartDiff.VS2022` (`.NET Framework 4.8`) — Visual Studio 2022 用 VSIX プロジェクト。
+- `D365FO.SmartDiff.VS2026` (`.NET Framework 4.8`) — Visual Studio 2026 用 VSIX プロジェクト。
+
+---
+
+## Tier 1 Windows 開発環境でのビルド・パッケージ化・デバッグ
+
+### 前提条件
+1. **Visual Studio 2022 (17.x)** または **Visual Studio 2026 (18.x)**（**Visual Studio 拡張機能の開発（VSSDK）** ワークロード導入済み）。
+2. **.NET Framework 4.8 Developer Pack** および **.NET 10.0 SDK (LTS)**（単体テスト実行用）。
+3. Tier 1 環境変数 `SERVICEDRIVE`（および任意で `DynamicsVSTools`）が設定済みであること（ビルド時に公式 D365 DLL への強結合はありません）。
+
+### 1. 単体テストの実行
+```powershell
+dotnet test D365FO.SmartDiff.Core.Tests\D365FO.SmartDiff.Core.Tests.csproj -c Release
+```
+
+### 2. `.vsix` パッケージのビルド
+1. Visual Studio 2022 または VS 2026 で `D365FO.SmartDiff.sln` を開きます。
+2. ソリューションを右クリックして **NuGet パッケージの復元** を実行します。
+3. 構成を **Release | Any CPU** に切り替え、対象プロジェクトをビルドします：
+   - VS 2022：`D365FO.SmartDiff.VS2022` → `D365FO.SmartDiff.VS2022\bin\Release\D365FO.SmartDiff.VS2022.vsix`
+   - VS 2026：`D365FO.SmartDiff.VS2026` → `D365FO.SmartDiff.VS2026\bin\Release\D365FO.SmartDiff.VS2026.vsix`
+
+**Developer Command Prompt for VS** からビルドする場合：
+```powershell
+msbuild D365FO.SmartDiff.VS2022\D365FO.SmartDiff.VS2022.csproj /t:Restore;Build /p:Configuration=Release
+```
+
+### 3. インストールとデバッグ
+- **インストール**：すべての Visual Studio を終了し、生成された `.vsix` をダブルクリックしてインストールします。再起動後、チームエクスプローラーの各画面に **D365FO SmartDiff** が表示されます。
+- **F5 デバッグ**：`D365FO.SmartDiff.VS2022`（または `VS2026`）をスタートアッププロジェクトに設定し、**F5** で実験用インスタンス（`devenv.exe /rootsuffix Exp`）を起動してデバッグできます。
+
+---
+
+## 謝辞とライセンス
+
+- パブリッシャー：**Kurokawa_Nene**
+- チームエクスプローラーホスト基盤、TFVC アダプター、外部差分ツール連携機能は **Daniel Schroeder** 氏のオープンソースプロジェクト [deadlydog/VS.DiffAllFiles](https://github.com/deadlydog/VS.DiffAllFiles)（MIT License）をベースに派生開発しています。
+- `D365FO.SmartDiff` は VSIX Identity、Package / Section / ToolWindow GUID、署名キーをすべて新規発行しているため、オリジナルの `VS.DiffAllFiles` と競合せず独立してインストールできます。
+- 本プロジェクトは [MIT License](LICENSE) の下で公開されています。

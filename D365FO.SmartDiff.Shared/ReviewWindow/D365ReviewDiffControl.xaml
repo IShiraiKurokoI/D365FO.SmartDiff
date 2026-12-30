@@ -1,0 +1,924 @@
+<UserControl x:Class="D365FO.SmartDiff.ReviewWindow.D365ReviewDiffControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:vsshell="clr-namespace:Microsoft.VisualStudio.Shell;assembly=Microsoft.VisualStudio.Shell.15.0"
+             xmlns:local="clr-namespace:D365FO.SmartDiff.ReviewWindow"
+             xmlns:loc="clr-namespace:D365FO.SmartDiff"
+             mc:Ignorable="d"
+             d:DesignHeight="720" d:DesignWidth="1240"
+             Background="{DynamicResource {x:Static vsshell:VsBrushes.WindowKey}}"
+             Foreground="{DynamicResource {x:Static vsshell:VsBrushes.WindowTextKey}}">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+        <!-- Subtle theme-safe semantic brushes (clean across VS Light, Dark, and Blue themes) -->
+        <SolidColorBrush x:Key="DiffAddedBgBrush" Color="#242EA043" />
+        <SolidColorBrush x:Key="DiffRemovedBgBrush" Color="#24F85149" />
+        <SolidColorBrush x:Key="DiffEmptyPadBgBrush" Color="#0E808080" />
+        <SolidColorBrush x:Key="DiffAddedTextBrush" Color="#2DA44E" />
+        <SolidColorBrush x:Key="DiffRemovedTextBrush" Color="#F85149" />
+        <SolidColorBrush x:Key="DiffHunkHeaderBgBrush" Color="#1F388BFD" />
+        <SolidColorBrush x:Key="DiffHunkHeaderTextBrush" Color="#4493F8" />
+        <SolidColorBrush x:Key="DiffGapBgBrush" Color="#14808080" />
+        <SolidColorBrush x:Key="CardBorderBrush" Color="#33808080" />
+        <SolidColorBrush x:Key="CardHeaderBgBrush" Color="#12808080" />
+        <SolidColorBrush x:Key="GroupHeaderBgBrush" Color="#17808080" />
+        <SolidColorBrush x:Key="MetaBadgeBgBrush" Color="#24D29922" />
+        <SolidColorBrush x:Key="MetaBadgeTextBrush" Color="#D29922" />
+        <SolidColorBrush x:Key="TypeChipBgBrush" Color="#22388BFD" />
+        <SolidColorBrush x:Key="TypeChipTextBrush" Color="#4493F8" />
+        <SolidColorBrush x:Key="AccentSolidBrush" Color="#0078D4" />
+        <SolidColorBrush x:Key="SubtleMutedBrush" Color="#99808080" />
+
+        <Style x:Key="ToolbarButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource {x:Static vsshell:VsBrushes.CommandBarGradientBeginKey}}" />
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static vsshell:VsBrushes.WindowTextKey}}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="9,3" />
+            <Setter Property="Height" Value="25" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="3"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#24388BFD" />
+                                <Setter TargetName="border" Property="BorderBrush" Value="#66388BFD" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#3A388BFD" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="border" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="OpenDiffButtonStyle" TargetType="Button" BasedOn="{StaticResource ToolbarButtonStyle}">
+            <Setter Property="Background" Value="#20388BFD" />
+            <Setter Property="BorderBrush" Value="#55388BFD" />
+            <Setter Property="Foreground" Value="{StaticResource TypeChipTextBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Height" Value="23" />
+            <Setter Property="Padding" Value="8,2" />
+        </Style>
+
+        <Style x:Key="MiniCopyButtonStyle" TargetType="Button" BasedOn="{StaticResource ToolbarButtonStyle}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource DiffHunkHeaderTextBrush}" />
+            <Setter Property="FontSize" Value="10.5" />
+            <Setter Property="Height" Value="20" />
+            <Setter Property="Padding" Value="6,1" />
+        </Style>
+
+        <!-- Segmented Toggle Button (used for Unified/Split, Filter Chips, and Per-File Smart/Raw XML toggle) -->
+        <Style x:Key="SegmentToggleStyle" TargetType="ToggleButton">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static vsshell:VsBrushes.WindowTextKey}}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Height" Value="21" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="segBd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="2.5"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="segBd" Property="Background" Value="{StaticResource AccentSolidBrush}" />
+                                <Setter Property="Foreground" Value="#FFFFFF" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                    <Condition Property="IsChecked" Value="False" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="segBd" Property="Background" Value="#24388BFD" />
+                            </MultiTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ExpandGapButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource DiffGapBgBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource DiffHunkHeaderTextBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,1,0,1" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="gapBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="gapBorder" Property="Background" Value="#26388BFD" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Non-selectable container style for virtualized Card ListBox -->
+        <Style x:Key="ReviewCardListItemStyle" TargetType="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Visibility" Value="{Binding IsVisible, Converter={StaticResource BoolToVis}}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <ContentPresenter />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Top GitHub PR Summary, View Controls & Filter Toolbar -->
+        <Border Grid.Row="0"
+                Background="{StaticResource CardHeaderBgBrush}"
+                BorderBrush="{StaticResource CardBorderBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="12,8">
+            <StackPanel>
+                <!-- Row 1: Title, Stats & Diff Mode Controls -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding SessionTitle}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <TextBlock Text="{Binding SummaryText}" VerticalAlignment="Center" Foreground="{StaticResource SubtleMutedBrush}" FontSize="11.5" Margin="0,0,10,0" />
+                        <Border Background="{StaticResource DiffAddedBgBrush}" CornerRadius="3" Padding="5,1.5" Margin="0,0,4,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding TotalAddedText}" Foreground="{StaticResource DiffAddedTextBrush}" FontWeight="Bold" FontFamily="Consolas" FontSize="11.5" />
+                        </Border>
+                        <Border Background="{StaticResource DiffRemovedBgBrush}" CornerRadius="3" Padding="5,1.5" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding TotalRemovedText}" Foreground="{StaticResource DiffRemovedTextBrush}" FontWeight="Bold" FontFamily="Consolas" FontSize="11.5" />
+                        </Border>
+                    </WrapPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <!-- Unified vs Split View Segmented Control -->
+                        <Border BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="3.5" Padding="1" Margin="0,0,8,0">
+                            <StackPanel Orientation="Horizontal">
+                                <ToggleButton Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ViewModeUnified}"
+                                              IsChecked="{Binding IsUnifiedView, Mode=OneWay}"
+                                              Click="btnSetUnifiedView_Click"
+                                              Style="{StaticResource SegmentToggleStyle}"
+                                              ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ViewModeUnifiedTooltip}" />
+                                <ToggleButton Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ViewModeSplit}"
+                                              IsChecked="{Binding IsSplitView, Mode=OneWay}"
+                                              Click="btnSetSplitView_Click"
+                                              Style="{StaticResource SegmentToggleStyle}"
+                                              ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ViewModeSplitTooltip}" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Ignore Whitespace Toggle -->
+                        <CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChkIgnoreWhitespace}"
+                                  IsChecked="{Binding IgnoreWhitespace}"
+                                  Foreground="{DynamicResource {x:Static vsshell:VsBrushes.WindowTextKey}}"
+                                  VerticalAlignment="Center"
+                                  VerticalContentAlignment="Center"
+                                  FontSize="11.5"
+                                  Margin="0,0,10,0"
+                                  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChkIgnoreWhitespaceTooltip}" />
+
+                        <!-- Context Lines Selector -->
+                        <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=LabelContextLines}" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="{StaticResource SubtleMutedBrush}" FontSize="11.5" />
+                        <ComboBox x:Name="cmbContextLines"
+                                  Width="108"
+                                  Height="25"
+                                  Margin="0,0,8,0"
+                                  FontSize="11.5"
+                                  SelectedIndex="0"
+                                  SelectionChanged="cmbContextLines_SelectionChanged"
+                                  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ComboContextLinesTooltip}">
+                            <ComboBoxItem Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=Context3Default}" Tag="3" />
+                            <ComboBoxItem Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=Context5}" Tag="5" />
+                            <ComboBoxItem Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=Context10}" Tag="10" />
+                            <ComboBoxItem Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ContextAll}" Tag="-1" />
+                        </ComboBox>
+
+                        <!-- On-Demand BP Check Button -->
+                        <Button x:Name="btnRunBpCheck"
+                                Content="{Binding BpRunButtonText}"
+                                Style="{StaticResource OpenDiffButtonStyle}"
+                                Height="25"
+                                Margin="0,0,6,0"
+                                Click="btnRunBpCheck_Click"
+                                ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnRunBpCheckTooltip}" />
+
+                        <Button Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnExpandAll}" Style="{StaticResource ToolbarButtonStyle}" Margin="0,0,5,0" Click="btnExpandAll_Click" />
+                        <Button Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnCollapseAll}" Style="{StaticResource ToolbarButtonStyle}" Click="btnCollapseAll_Click" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- Row 2: Search Box + Quick Filter Chips -->
+                <Grid Margin="0,7,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0"
+                            BorderBrush="{StaticResource CardBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="3"
+                            Padding="5,0"
+                            Margin="0,0,10,0"
+                            Height="24"
+                            Background="{DynamicResource {x:Static vsshell:VsBrushes.WindowKey}}">
+                        <Grid Width="220">
+                            <TextBox x:Name="txtFilter"
+                                     Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}"
+                                     Background="Transparent"
+                                     Foreground="{DynamicResource {x:Static vsshell:VsBrushes.WindowTextKey}}"
+                                     CaretBrush="{DynamicResource {x:Static vsshell:VsBrushes.WindowTextKey}}"
+                                     BorderThickness="0"
+                                     VerticalContentAlignment="Center"
+                                     FontSize="11.5"
+                                     ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=FilterTooltip}" />
+                            <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=FilterPlaceholder}"
+                                       IsHitTestVisible="False"
+                                       VerticalAlignment="Center"
+                                       Margin="4,0,0,0"
+                                       Foreground="{StaticResource SubtleMutedBrush}"
+                                       FontSize="11">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=txtFilter}" Value="">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                    </Border>
+
+                    <!-- Quick Filter Chips -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="3.5" Padding="1">
+                            <StackPanel Orientation="Horizontal">
+                                <ToggleButton Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChipFilterAll}" Tag="All" IsChecked="{Binding IsFilterAll, Mode=OneWay}" Click="btnQuickFilter_Click" Style="{StaticResource SegmentToggleStyle}" />
+                                <ToggleButton Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChipFilterCode}" Tag="Code" IsChecked="{Binding IsFilterCode, Mode=OneWay}" Click="btnQuickFilter_Click" Style="{StaticResource SegmentToggleStyle}" />
+                                <ToggleButton Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChipFilterMetadata}" Tag="Metadata" IsChecked="{Binding IsFilterMetadata, Mode=OneWay}" Click="btnQuickFilter_Click" Style="{StaticResource SegmentToggleStyle}" />
+                                <ToggleButton Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChipFilterBp}" Tag="Bp" IsChecked="{Binding IsFilterBp, Mode=OneWay}" Click="btnQuickFilter_Click" Style="{StaticResource SegmentToggleStyle}" />
+                                <ToggleButton Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChipFilterUnviewed}" Tag="Unviewed" IsChecked="{Binding IsFilterUnviewed, Mode=OneWay}" Click="btnQuickFilter_Click" Style="{StaticResource SegmentToggleStyle}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Main Split Area: Left File Tree + Right Virtualized Stacked PR Cards -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="265" MinWidth="185" MaxWidth="460" />
+                <ColumnDefinition Width="4" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Left File Sidebar -->
+            <Border Grid.Column="0"
+                    BorderBrush="{StaticResource CardBorderBrush}"
+                    BorderThickness="0,0,1,0"
+                    Background="{DynamicResource {x:Static vsshell:VsBrushes.ToolWindowBackgroundKey}}">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Padding="10,7" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="0,0,0,1">
+                        <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=SidebarHeader}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource SubtleMutedBrush}" />
+                    </Border>
+
+                    <ListBox x:Name="lstFileNav"
+                             ItemsSource="{Binding Files}"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             SelectionChanged="lstFileNav_SelectionChanged">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Padding" Value="8,6" />
+                                <Setter Property="Cursor" Value="Hand" />
+                                <Setter Property="Visibility" Value="{Binding IsVisible, Converter={StaticResource BoolToVis}}" />
+                                <Setter Property="BorderBrush" Value="Transparent" />
+                                <Setter Property="BorderThickness" Value="0,0,0,1" />
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid ToolTip="{Binding LogicalPath}">
+                                    <Grid.Style>
+                                        <Style TargetType="Grid">
+                                            <Setter Property="Opacity" Value="1.0" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsViewed}" Value="True">
+                                                    <Setter Property="Opacity" Value="0.58" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Grid.Style>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid Grid.Row="0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" CornerRadius="2" Padding="4,1" Margin="0,0,6,0" VerticalAlignment="Center">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{StaticResource TypeChipBgBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsViewed}" Value="True">
+                                                            <Setter Property="Background" Value="{StaticResource DiffAddedBgBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="{Binding StatusShortBadge}" FontSize="10" FontWeight="Bold">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{StaticResource TypeChipTextBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsViewed}" Value="True">
+                                                                <Setter Property="Foreground" Value="{StaticResource DiffAddedTextBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Border>
+                                        <TextBlock Grid.Column="1" Text="{Binding DisplayFileName}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="5,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding AddedLinesText}" Foreground="{StaticResource DiffAddedTextBrush}" FontFamily="Consolas" FontSize="11" Margin="0,0,4,0" />
+                                            <TextBlock Text="{Binding RemovedLinesText}" Foreground="{StaticResource DiffRemovedTextBrush}" FontFamily="Consolas" FontSize="11" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="20,2,0,0">
+                                        <TextBlock Text="{Binding ModeChipText}" FontSize="10.5" Foreground="{StaticResource SubtleMutedBrush}" Margin="0,0,8,0" />
+                                        <TextBlock Text="{Binding MetadataBadgeText}" FontSize="10.5" Foreground="{StaticResource MetaBadgeTextBrush}" Visibility="{Binding ShowMetadataSection, Converter={StaticResource BoolToVis}}" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+
+            <!-- Splitter -->
+            <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Stretch" Background="Transparent" />
+
+            <!-- Right Virtualized Main Diff Cards Area -->
+            <ListBox Grid.Column="2"
+                     x:Name="lstFileCards"
+                     ItemsSource="{Binding Files}"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     Padding="12,10"
+                     ItemContainerStyle="{StaticResource ReviewCardListItemStyle}"
+                     VirtualizingStackPanel.IsVirtualizing="True"
+                     VirtualizingStackPanel.VirtualizationMode="Standard"
+                     VirtualizingStackPanel.ScrollUnit="Pixel"
+                     ScrollViewer.CanContentScroll="True"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Border BorderBrush="{StaticResource CardBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="5"
+                                Margin="0,0,0,12"
+                                Background="{DynamicResource {x:Static vsshell:VsBrushes.WindowKey}}">
+                            <StackPanel Orientation="Vertical">
+                                <!-- File Card Header (GitHub PR style + Per-File Smart/XML Toggle + Viewed Checkbox) -->
+                                <Border Background="{StaticResource CardHeaderBgBrush}"
+                                        BorderBrush="{StaticResource CardBorderBrush}"
+                                        BorderThickness="0,0,0,1"
+                                        Padding="9,6"
+                                        CornerRadius="5,5,0,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <!-- Collapse/Expand + Type Chip -->
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Content="{Binding ExpandChevron}"
+                                                    Tag="{Binding}"
+                                                    Click="btnToggleCard_Click"
+                                                    Width="22" Height="22"
+                                                    Margin="0,0,5,0"
+                                                    Background="Transparent"
+                                                    BorderThickness="0"
+                                                    Foreground="{DynamicResource {x:Static vsshell:VsBrushes.WindowTextKey}}"
+                                                    FontSize="13"
+                                                    Cursor="Hand"
+                                                    ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=TooltipToggleCard}" />
+
+                                            <Border Background="{StaticResource TypeChipBgBrush}" CornerRadius="3" Padding="6,2" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding ModeChipText}" Foreground="{StaticResource TypeChipTextBrush}" FontSize="10.5" FontWeight="SemiBold" />
+                                            </Border>
+                                        </StackPanel>
+
+                                        <!-- File Name + Path -->
+                                        <StackPanel Grid.Column="1" Orientation="Vertical" VerticalAlignment="Center" Margin="0,0,10,0">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding DisplayFileName}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <Border Visibility="{Binding ShowAutoCollapsedBadge, Converter={StaticResource BoolToVis}}"
+                                                        Background="#1F808080" CornerRadius="3" Padding="5,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BadgeAutoCollapsed}" FontSize="10" Foreground="{StaticResource SubtleMutedBrush}" />
+                                                </Border>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding LogicalPath}" FontSize="10.5" Foreground="{StaticResource SubtleMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+
+                                        <!-- Badges + Per-File Smart/XML Switch + Viewed + Open Single Diff -->
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border Background="{StaticResource DiffAddedBgBrush}" CornerRadius="3" Padding="5,1.5" Margin="0,0,4,0">
+                                                <TextBlock Text="{Binding AddedLinesText}" Foreground="{StaticResource DiffAddedTextBrush}" FontFamily="Consolas" FontWeight="Bold" FontSize="11" />
+                                            </Border>
+                                            <Border Background="{StaticResource DiffRemovedBgBrush}" CornerRadius="3" Padding="5,1.5" Margin="0,0,6,0">
+                                                <TextBlock Text="{Binding RemovedLinesText}" Foreground="{StaticResource DiffRemovedTextBrush}" FontFamily="Consolas" FontWeight="Bold" FontSize="11" />
+                                            </Border>
+
+                                            <Border Background="{StaticResource MetaBadgeBgBrush}" CornerRadius="3" Padding="5,1.5" Margin="0,0,6,0"
+                                                    Visibility="{Binding ShowMetadataSection, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock Text="{Binding MetadataBadgeText}" Foreground="{StaticResource MetaBadgeTextBrush}" FontSize="10.5" FontWeight="SemiBold" />
+                                            </Border>
+
+                                            <Border Background="{StaticResource DiffRemovedBgBrush}" CornerRadius="3" Padding="5,1.5" Margin="0,0,6,0"
+                                                    Visibility="{Binding ShowBpSection, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock Text="{Binding BpBadgeText}" Foreground="{StaticResource DiffRemovedTextBrush}" FontSize="10.5" FontWeight="SemiBold" />
+                                            </Border>
+
+                                            <!-- Per-File Dynamic Toggle: D365 Smart Diff vs Native Raw XML Diff -->
+                                            <Border Visibility="{Binding CanToggleRawXml, Converter={StaticResource BoolToVis}}"
+                                                    BorderBrush="{StaticResource CardBorderBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="3.5"
+                                                    Padding="1"
+                                                    Margin="0,0,8,0"
+                                                    ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=TooltipPerFileModeToggle}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <ToggleButton Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ToggleD365Smart}"
+                                                                  Tag="{Binding}"
+                                                                  IsChecked="{Binding IsSmartMode, Mode=OneWay}"
+                                                                  Click="btnSetCardSmartMode_Click"
+                                                                  Style="{StaticResource SegmentToggleStyle}" />
+                                                    <ToggleButton Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ToggleRawXml}"
+                                                                  Tag="{Binding}"
+                                                                  IsChecked="{Binding IsRawXmlMode, Mode=OneWay}"
+                                                                  Click="btnSetCardRawXmlMode_Click"
+                                                                  Style="{StaticResource SegmentToggleStyle}" />
+                                                </StackPanel>
+                                            </Border>
+
+                                            <!-- Viewed Checkbox (GitHub PR style) -->
+                                            <CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChkViewed}"
+                                                      IsChecked="{Binding IsViewed}"
+                                                      Foreground="{DynamicResource {x:Static vsshell:VsBrushes.WindowTextKey}}"
+                                                      FontSize="11"
+                                                      VerticalAlignment="Center"
+                                                      VerticalContentAlignment="Center"
+                                                      Margin="0,0,8,0"
+                                                      ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChkViewedTooltip}" />
+
+                                            <!-- Open Single File in Dedicated VS Diff Tab -->
+                                            <Button Content="{Binding OpenDiffButtonText}"
+                                                    Tag="{Binding}"
+                                                    Style="{StaticResource OpenDiffButtonStyle}"
+                                                    Click="btnOpenSingleFileDiff_Click"
+                                                    ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=TooltipOpenSingleDiff}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Collapsible Card Body -->
+                                <StackPanel Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVis}}">
+
+                                    <!-- Section 1: Best Practice Diagnostics Delta -->
+                                    <Border Visibility="{Binding ShowBpSection, Converter={StaticResource BoolToVis}}"
+                                            BorderBrush="{StaticResource CardBorderBrush}"
+                                            BorderThickness="0,0,0,1"
+                                            Padding="12,8"
+                                            Background="#0FD29922">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=SectionHeaderBp}" FontWeight="SemiBold" FontSize="11.5" Foreground="{StaticResource MetaBadgeTextBrush}" Margin="0,0,0,5" />
+                                            <ItemsControl ItemsSource="{Binding BpIssues}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <DockPanel Margin="0,2">
+                                                            <TextBlock DockPanel.Dock="Left" Text="{Binding Badge}" FontWeight="SemiBold" FontSize="11" Margin="0,0,8,0">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="Foreground" Value="{StaticResource DiffAddedTextBrush}" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsNewIssue}" Value="True">
+                                                                                <Setter Property="Foreground" Value="{StaticResource DiffRemovedTextBrush}" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                            <TextBlock Text="{Binding FormattedText}" FontFamily="Consolas" FontSize="11.5" TextWrapping="Wrap" />
+                                                        </DockPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Section 2: Grouped D365 Metadata Property Changes -->
+                                    <Border Visibility="{Binding ShowMetadataSection, Converter={StaticResource BoolToVis}}"
+                                            BorderBrush="{StaticResource CardBorderBrush}"
+                                            BorderThickness="0,0,0,1"
+                                            Padding="12,8">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=SectionHeaderMetadata}" FontWeight="SemiBold" FontSize="11.5" Foreground="{StaticResource MetaBadgeTextBrush}" Margin="0,0,0,6" />
+
+                                            <ItemsControl ItemsSource="{Binding MetadataGroups}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="3" Margin="0,0,0,6">
+                                                            <StackPanel>
+                                                                <!-- Element Path + Element XPath Group Header -->
+                                                                <Border Background="{StaticResource GroupHeaderBgBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="0,0,0,1" Padding="8,4">
+                                                                    <Border.ContextMenu>
+                                                                        <ContextMenu>
+                                                                            <MenuItem Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=MenuCopyXPath}"
+                                                                                      Tag="{Binding ElementXPath}"
+                                                                                      Click="mnuCopyXPath_Click" />
+                                                                        </ContextMenu>
+                                                                    </Border.ContextMenu>
+                                                                    <DockPanel>
+                                                                        <Border DockPanel.Dock="Right" CornerRadius="2.5" Padding="6,1" VerticalAlignment="Center">
+                                                                            <Border.Style>
+                                                                                <Style TargetType="Border">
+                                                                                    <Setter Property="Background" Value="{StaticResource MetaBadgeBgBrush}" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding IsAllAdded}" Value="True">
+                                                                                            <Setter Property="Background" Value="{StaticResource DiffAddedBgBrush}" />
+                                                                                        </DataTrigger>
+                                                                                        <DataTrigger Binding="{Binding IsAllRemoved}" Value="True">
+                                                                                            <Setter Property="Background" Value="{StaticResource DiffRemovedBgBrush}" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </Border.Style>
+                                                                            <TextBlock Text="{Binding SummaryBadge}" FontSize="10.5" FontWeight="SemiBold">
+                                                                                <TextBlock.Style>
+                                                                                    <Style TargetType="TextBlock">
+                                                                                        <Setter Property="Foreground" Value="{StaticResource MetaBadgeTextBrush}" />
+                                                                                        <Style.Triggers>
+                                                                                            <DataTrigger Binding="{Binding IsAllAdded}" Value="True">
+                                                                                                <Setter Property="Foreground" Value="{StaticResource DiffAddedTextBrush}" />
+                                                                                            </DataTrigger>
+                                                                                            <DataTrigger Binding="{Binding IsAllRemoved}" Value="True">
+                                                                                                <Setter Property="Foreground" Value="{StaticResource DiffRemovedTextBrush}" />
+                                                                                            </DataTrigger>
+                                                                                        </Style.Triggers>
+                                                                                    </Style>
+                                                                                </TextBlock.Style>
+                                                                            </TextBlock>
+                                                                        </Border>
+                                                                        <StackPanel Orientation="Vertical" Margin="0,0,8,0">
+                                                                            <TextBlock Text="{Binding ElementPath}" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                                            <TextBlock Text="{Binding ElementXPath}" Visibility="{Binding HasElementXPath, Converter={StaticResource BoolToVis}}" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource SubtleMutedBrush}" TextWrapping="Wrap" ToolTip="{Binding ElementXPath}" />
+                                                                        </StackPanel>
+                                                                    </DockPanel>
+                                                                </Border>
+
+                                                                <!-- Property Rows under this Element Path -->
+                                                                <ItemsControl ItemsSource="{Binding Items}">
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate>
+                                                                            <Border BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="0,0,0,1" Padding="8,4">
+                                                                                <Border.ContextMenu>
+                                                                                    <ContextMenu>
+                                                                                        <MenuItem Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=MenuCopyXPath}"
+                                                                                                  Tag="{Binding XPath}"
+                                                                                                  Click="mnuCopyXPath_Click" />
+                                                                                    </ContextMenu>
+                                                                                </Border.ContextMenu>
+                                                                                <Grid>
+                                                                                    <Grid.ColumnDefinitions>
+                                                                                        <ColumnDefinition Width="2.2*" />
+                                                                                        <ColumnDefinition Width="1.6*" />
+                                                                                        <ColumnDefinition Width="1.6*" />
+                                                                                        <ColumnDefinition Width="56" />
+                                                                                    </Grid.ColumnDefinitions>
+
+                                                                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                                                        <TextBlock Text="{Binding PropertyDisplayName}" ToolTip="{Binding PropertyToolTip}" FontWeight="SemiBold" FontSize="11.5" TextWrapping="Wrap" />
+                                                                                        <TextBlock Text="{Binding XPath}" Visibility="{Binding HasXPath, Converter={StaticResource BoolToVis}}" ToolTip="{Binding PropertyToolTip}" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource SubtleMutedBrush}" TextWrapping="Wrap" Margin="0,1,0,0" />
+                                                                                        <TextBlock Text="{Binding SemanticHint}" Visibility="{Binding HasSemanticHint, Converter={StaticResource BoolToVis}}" FontSize="10" Foreground="{StaticResource TypeChipTextBrush}" Margin="0,1,0,0" />
+                                                                                    </StackPanel>
+
+                                                                                    <!-- Old Value + Label Hint -->
+                                                                                    <Border Grid.Column="1" Margin="0,0,6,0" Padding="5,2" CornerRadius="2">
+                                                                                        <Border.Style>
+                                                                                            <Style TargetType="Border">
+                                                                                                <Setter Property="Background" Value="{StaticResource DiffRemovedBgBrush}" />
+                                                                                                <Style.Triggers>
+                                                                                                    <DataTrigger Binding="{Binding IsAdded}" Value="True">
+                                                                                                        <Setter Property="Background" Value="Transparent" />
+                                                                                                    </DataTrigger>
+                                                                                                </Style.Triggers>
+                                                                                            </Style>
+                                                                                        </Border.Style>
+                                                                                        <StackPanel VerticalAlignment="Center">
+                                                                                            <TextBlock Text="{Binding OldValue}" FontFamily="Consolas" FontSize="11.5" TextWrapping="Wrap" />
+                                                                                            <TextBlock Text="{Binding OldLabelHint}" Visibility="{Binding HasOldLabelHint, Converter={StaticResource BoolToVis}}" FontSize="10.5" FontStyle="Italic" Foreground="{StaticResource SubtleMutedBrush}" TextWrapping="Wrap" />
+                                                                                        </StackPanel>
+                                                                                    </Border>
+
+                                                                                    <!-- New Value + Label Hint -->
+                                                                                    <Border Grid.Column="2" Margin="0,0,6,0" Padding="5,2" CornerRadius="2">
+                                                                                        <Border.Style>
+                                                                                            <Style TargetType="Border">
+                                                                                                <Setter Property="Background" Value="{StaticResource DiffAddedBgBrush}" />
+                                                                                                <Style.Triggers>
+                                                                                                    <DataTrigger Binding="{Binding IsRemoved}" Value="True">
+                                                                                                        <Setter Property="Background" Value="Transparent" />
+                                                                                                    </DataTrigger>
+                                                                                                </Style.Triggers>
+                                                                                            </Style>
+                                                                                        </Border.Style>
+                                                                                        <StackPanel VerticalAlignment="Center">
+                                                                                            <TextBlock Text="{Binding NewValue}" FontFamily="Consolas" FontSize="11.5" TextWrapping="Wrap" />
+                                                                                            <TextBlock Text="{Binding NewLabelHint}" Visibility="{Binding HasNewLabelHint, Converter={StaticResource BoolToVis}}" FontSize="10.5" FontStyle="Italic" Foreground="{StaticResource SubtleMutedBrush}" TextWrapping="Wrap" />
+                                                                                        </StackPanel>
+                                                                                    </Border>
+
+                                                                                    <TextBlock Grid.Column="3" Text="{Binding ChangeKindLabel}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                                                        <TextBlock.Style>
+                                                                                            <Style TargetType="TextBlock">
+                                                                                                <Setter Property="Foreground" Value="{StaticResource MetaBadgeTextBrush}" />
+                                                                                                <Style.Triggers>
+                                                                                                    <DataTrigger Binding="{Binding IsAdded}" Value="True">
+                                                                                                        <Setter Property="Foreground" Value="{StaticResource DiffAddedTextBrush}" />
+                                                                                                    </DataTrigger>
+                                                                                                    <DataTrigger Binding="{Binding IsRemoved}" Value="True">
+                                                                                                        <Setter Property="Foreground" Value="{StaticResource DiffRemovedTextBrush}" />
+                                                                                                    </DataTrigger>
+                                                                                                </Style.Triggers>
+                                                                                            </Style>
+                                                                                        </TextBlock.Style>
+                                                                                    </TextBlock>
+                                                                                </Grid>
+                                                                            </Border>
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Section 3: GitHub-Style Code Diff Hunks (Unified + Split, Intra-Line Highlight, X++/XML Syntax, Label Hints & Copy) -->
+                                    <StackPanel Visibility="{Binding HasCodeChanges, Converter={StaticResource BoolToVis}}">
+                                        <ItemsControl ItemsSource="{Binding CodeHunks}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel>
+                                                        <!-- Expandable Gap Bar -->
+                                                        <Button Content="{Binding HeaderText}"
+                                                                Tag="{Binding}"
+                                                                Style="{StaticResource ExpandGapButtonStyle}"
+                                                                Visibility="{Binding ShowExpandBar, Converter={StaticResource BoolToVis}}"
+                                                                Click="btnExpandGap_Click" />
+
+                                                        <!-- Hunk Header + One-Click Copy Buttons -->
+                                                        <Border Background="{StaticResource DiffHunkHeaderBgBrush}"
+                                                                Padding="10,3"
+                                                                Visibility="{Binding ShowHunkHeader, Converter={StaticResource BoolToVis}}">
+                                                            <DockPanel>
+                                                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                                    <Button Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnCopyNewCode}" Tag="{Binding}" Style="{StaticResource MiniCopyButtonStyle}" Click="btnCopyHunkNewCode_Click" ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnCopyNewCodeTooltip}" />
+                                                                    <Button Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnCopyDiff}" Tag="{Binding}" Style="{StaticResource MiniCopyButtonStyle}" Click="btnCopyHunkPatch_Click" ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnCopyDiffTooltip}" />
+                                                                </StackPanel>
+                                                                <TextBlock Text="{Binding HeaderText}"
+                                                                           Foreground="{StaticResource DiffHunkHeaderTextBrush}"
+                                                                           FontFamily="Cascadia Mono, Consolas, Courier New"
+                                                                           FontSize="11.5"
+                                                                           VerticalAlignment="Center" />
+                                                            </DockPanel>
+                                                        </Border>
+
+                                                        <!-- UNIFIED VIEW -->
+                                                        <ItemsControl ItemsSource="{Binding Lines}"
+                                                                      Visibility="{Binding ShowUnifiedLines, Converter={StaticResource BoolToVis}}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <Grid>
+                                                                        <Grid.ContextMenu>
+                                                                            <ContextMenu>
+                                                                                <MenuItem Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=MenuCopyLine}" Tag="{Binding}" Click="mnuCopyLine_Click" />
+                                                                                <MenuItem Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=MenuCopyLineWithPrefix}" Tag="{Binding}" Click="mnuCopyLineWithPrefix_Click" />
+                                                                            </ContextMenu>
+                                                                        </Grid.ContextMenu>
+                                                                        <Grid.Style>
+                                                                            <Style TargetType="Grid">
+                                                                                <Setter Property="Background" Value="Transparent" />
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding IsAdded}" Value="True">
+                                                                                        <Setter Property="Background" Value="{StaticResource DiffAddedBgBrush}" />
+                                                                                    </DataTrigger>
+                                                                                    <DataTrigger Binding="{Binding IsRemoved}" Value="True">
+                                                                                        <Setter Property="Background" Value="{StaticResource DiffRemovedBgBrush}" />
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </Grid.Style>
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="46" />
+                                                                            <ColumnDefinition Width="46" />
+                                                                            <ColumnDefinition Width="20" />
+                                                                            <ColumnDefinition Width="*" />
+                                                                        </Grid.ColumnDefinitions>
+
+                                                                        <TextBlock Grid.Column="0" Text="{Binding OldLineNumberText}" HorizontalAlignment="Right" Padding="0,1,6,1" Foreground="{StaticResource SubtleMutedBrush}" FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="11.5" />
+                                                                        <TextBlock Grid.Column="1" Text="{Binding NewLineNumberText}" HorizontalAlignment="Right" Padding="0,1,6,1" Foreground="{StaticResource SubtleMutedBrush}" FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="11.5" />
+                                                                        <TextBlock Grid.Column="2" Text="{Binding PrefixChar}" HorizontalAlignment="Center" Padding="0,1" FontFamily="Cascadia Mono, Consolas, Courier New" FontWeight="Bold" FontSize="12">
+                                                                            <TextBlock.Style>
+                                                                                <Style TargetType="TextBlock">
+                                                                                    <Setter Property="Foreground" Value="{StaticResource SubtleMutedBrush}" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding IsAdded}" Value="True">
+                                                                                            <Setter Property="Foreground" Value="{StaticResource DiffAddedTextBrush}" />
+                                                                                        </DataTrigger>
+                                                                                        <DataTrigger Binding="{Binding IsRemoved}" Value="True">
+                                                                                            <Setter Property="Foreground" Value="{StaticResource DiffRemovedTextBrush}" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </TextBlock.Style>
+                                                                        </TextBlock>
+                                                                        <TextBlock Grid.Column="3"
+                                                                                   local:XppInlineDiffFormatter.LineModel="{Binding}"
+                                                                                   Padding="4,1,8,1"
+                                                                                   FontFamily="Cascadia Mono, Consolas, Courier New"
+                                                                                   FontSize="12"
+                                                                                   TextWrapping="Wrap" />
+                                                                    </Grid>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+
+                                                        <!-- SPLIT (SIDE-BY-SIDE) VIEW -->
+                                                        <ItemsControl ItemsSource="{Binding SplitRows}"
+                                                                      Visibility="{Binding ShowSplitLines, Converter={StaticResource BoolToVis}}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <Grid>
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="*" />
+                                                                            <ColumnDefinition Width="1" />
+                                                                            <ColumnDefinition Width="*" />
+                                                                        </Grid.ColumnDefinitions>
+
+                                                                        <!-- Left Side (Old / Base) -->
+                                                                        <Grid Grid.Column="0" DataContext="{Binding Left}">
+                                                                            <Grid.ContextMenu>
+                                                                                <ContextMenu>
+                                                                                    <MenuItem Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=MenuCopyLeftLine}" Tag="{Binding}" Click="mnuCopyLine_Click" />
+                                                                                </ContextMenu>
+                                                                            </Grid.ContextMenu>
+                                                                            <Grid.Style>
+                                                                                <Style TargetType="Grid">
+                                                                                    <Setter Property="Background" Value="Transparent" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding IsRemoved}" Value="True">
+                                                                                            <Setter Property="Background" Value="{StaticResource DiffRemovedBgBrush}" />
+                                                                                        </DataTrigger>
+                                                                                        <DataTrigger Binding="{Binding IsEmptyPadding}" Value="True">
+                                                                                            <Setter Property="Background" Value="{StaticResource DiffEmptyPadBgBrush}" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </Grid.Style>
+                                                                            <Grid.ColumnDefinitions>
+                                                                                <ColumnDefinition Width="42" />
+                                                                                <ColumnDefinition Width="16" />
+                                                                                <ColumnDefinition Width="*" />
+                                                                            </Grid.ColumnDefinitions>
+                                                                            <TextBlock Grid.Column="0" Text="{Binding OldLineNumberText}" HorizontalAlignment="Right" Padding="0,1,5,1" Foreground="{StaticResource SubtleMutedBrush}" FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="11" />
+                                                                            <TextBlock Grid.Column="1" Text="{Binding PrefixChar}" HorizontalAlignment="Center" Padding="0,1" Foreground="{StaticResource DiffRemovedTextBrush}" FontFamily="Cascadia Mono, Consolas, Courier New" FontWeight="Bold" FontSize="11.5" />
+                                                                            <TextBlock Grid.Column="2" local:XppInlineDiffFormatter.LineModel="{Binding}" Padding="3,1,6,1" FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="11.5" TextWrapping="Wrap" />
+                                                                        </Grid>
+
+                                                                        <Border Grid.Column="1" Background="{StaticResource CardBorderBrush}" />
+
+                                                                        <!-- Right Side (New / Local / Shelved) -->
+                                                                        <Grid Grid.Column="2" DataContext="{Binding Right}">
+                                                                            <Grid.ContextMenu>
+                                                                                <ContextMenu>
+                                                                                    <MenuItem Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=MenuCopyRightLine}" Tag="{Binding}" Click="mnuCopyLine_Click" />
+                                                                                </ContextMenu>
+                                                                            </Grid.ContextMenu>
+                                                                            <Grid.Style>
+                                                                                <Style TargetType="Grid">
+                                                                                    <Setter Property="Background" Value="Transparent" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding IsAdded}" Value="True">
+                                                                                            <Setter Property="Background" Value="{StaticResource DiffAddedBgBrush}" />
+                                                                                        </DataTrigger>
+                                                                                        <DataTrigger Binding="{Binding IsEmptyPadding}" Value="True">
+                                                                                            <Setter Property="Background" Value="{StaticResource DiffEmptyPadBgBrush}" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </Grid.Style>
+                                                                            <Grid.ColumnDefinitions>
+                                                                                <ColumnDefinition Width="42" />
+                                                                                <ColumnDefinition Width="16" />
+                                                                                <ColumnDefinition Width="*" />
+                                                                            </Grid.ColumnDefinitions>
+                                                                            <TextBlock Grid.Column="0" Text="{Binding NewLineNumberText}" HorizontalAlignment="Right" Padding="0,1,5,1" Foreground="{StaticResource SubtleMutedBrush}" FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="11" />
+                                                                            <TextBlock Grid.Column="1" Text="{Binding PrefixChar}" HorizontalAlignment="Center" Padding="0,1" Foreground="{StaticResource DiffAddedTextBrush}" FontFamily="Cascadia Mono, Consolas, Courier New" FontWeight="Bold" FontSize="11.5" />
+                                                                            <TextBlock Grid.Column="2" local:XppInlineDiffFormatter.LineModel="{Binding}" Padding="3,1,6,1" FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="11.5" TextWrapping="Wrap" />
+                                                                        </Grid>
+                                                                    </Grid>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+
+                                    <!-- Empty Code Changes Notice -->
+                                    <Border Visibility="{Binding ShowNoCodeChangesNotice, Converter={StaticResource BoolToVis}}" Padding="14,10">
+                                        <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=NoCodeChangesNotice}"
+                                                   Foreground="{StaticResource SubtleMutedBrush}"
+                                                   FontStyle="Italic"
+                                                   FontSize="11.5" />
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+    </Grid>
+</UserControl>
