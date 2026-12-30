@@ -2,9 +2,17 @@
 
 **English** | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
-A smart TFVC multi-file, single-file, Shelveset, and Code Review diff extension built specifically for **Dynamics 365 Finance & Operations (D365 F&O)** on **Visual Studio 2022** and **Visual Studio 2026**.
+![X++ code and AOT property changes in Visual Studio](docs/images/SmartDiff-en.png)
 
-Instead of comparing noisy raw D365 AOT XML files, `D365FO.SmartDiff` parses D365 F&O metadata XML into clean X++ source code, grouped AOT property changes with exact XML XPaths, inline D365 label translations, and optional Best Practice (BP) diagnostics—all presented in a **GitHub PR-style review window** or dedicated single-file VS Diff tabs.
+D365FO.SmartDiff is a Visual Studio extension for reviewing Dynamics 365 Finance & Operations changes in TFVC. It supports Visual Studio 2022 and 2026.
+
+A single AOT XML file can contain both X++ methods and metadata. SmartDiff shows code changes by method and groups property changes by AOT element, with the old and new values side by side. You can switch any file back to **Raw XML** to check the source.
+
+## Review a changeset
+
+1. Open **Changeset Details** in Team Explorer and expand **D365FO SmartDiff**.
+2. Set **Baseline** to **Previous Version**, enable **PR Review View**, and select **All Files**.
+3. Choose a file from the list on the left. When you're done reviewing it, check **Viewed** to collapse it.
 
 ---
 

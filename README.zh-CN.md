@@ -2,9 +2,17 @@
 
 [English](README.md) | **简体中文** | [日本語](README.ja.md)
 
-专为 **Dynamics 365 Finance & Operations (D365 F&O)** 打造的 TFVC 多文件 / 单文件 / Shelveset / Code Review 智能对比与评审扩展，支持 **Visual Studio 2022** 与 **Visual Studio 2026**。
+![在 Visual Studio 中查看 X++ 代码和 AOT 属性的差异](docs/images/SmartDiff-zh-CN.png)
 
-相比直接对比冗杂的原生 D365 AOT XML，`D365FO.SmartDiff` 自动将 D365 F&O 元数据 XML 解析为干净的纯 X++ 代码、按节点归组且带完整 XPath 的 AOT 属性变更、内联 Label 翻译以及按需 Best Practice (BP) 诊断，并在 **GitHub PR 风格评审窗口** 或独立单文件 VS Diff 标签页中清晰呈现。
+D365FO.SmartDiff 是一款用于审阅 Dynamics 365 Finance & Operations 代码的 Visual Studio 扩展，支持 Visual Studio 2022 和 2026。
+
+在 TFVC 中，X++ 方法和 AOT 属性往往保存在同一个 XML 文件里。SmartDiff 将两者分开对比，按方法显示代码差异，按 AOT 节点列出属性修改前后的值。需要核对源文件时，可以随时切换到原生 XML 视图。
+
+## 查看变更集
+
+1. 在团队资源管理器中打开变更集详细信息，展开 **D365FO SmartDiff**。
+2. 将对比基准设为“上一版本”，开启“PR 汇总视图”，然后点击“全部文件”。
+3. 从左侧列表选择文件查看差异。看完一个文件后，勾选“已审阅”即可折叠该文件。
 
 ---
 
