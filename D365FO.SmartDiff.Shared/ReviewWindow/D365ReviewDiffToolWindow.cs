@@ -26,7 +26,7 @@ namespace D365FO.SmartDiff.ReviewWindow
 
 		public D365ReviewDiffToolWindow() : base(null)
 		{
-			UiStrings.SyncFromVisualStudio();
+			UiStrings.SyncFromVisualStudioAsync().FireAndForget();
 			this.Caption = D365Localization.Get("ReviewDefaultTitle");
 			_control = new D365ReviewDiffControl();
 			this.Content = _control;

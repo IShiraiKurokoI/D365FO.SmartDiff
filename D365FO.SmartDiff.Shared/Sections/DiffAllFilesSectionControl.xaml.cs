@@ -3,7 +3,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Threading;
 using Microsoft.VisualStudio.Shell;
 using D365FO.SmartDiff.DiffAllFilesBaseClasses;
 using D365FO.SmartDiff.StructuresAndEnums;
@@ -51,13 +50,17 @@ namespace D365FO.SmartDiff.Sections
 				return;
 			}
 
-			Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+			ScheduleAttachContextMenuInterceptorsAsync().FireAndForget();
+		}
+
+		private async Task ScheduleAttachContextMenuInterceptorsAsync()
+		{
+			await Task.Yield();
+			await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+			if (_viewModel != null)
 			{
-				if (_viewModel != null)
-				{
-					_viewModel.AttachContextMenuInterceptors();
-				}
-			}));
+				await _viewModel.AttachContextMenuInterceptorsAsync();
+			}
 		}
 
 		/// <summary>

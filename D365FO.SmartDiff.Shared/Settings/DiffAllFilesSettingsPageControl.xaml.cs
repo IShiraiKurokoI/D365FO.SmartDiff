@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -23,7 +24,7 @@ namespace D365FO.SmartDiff.Settings
 		{
 			_settings = settings ?? throw new ArgumentNullException(nameof(settings), $"The settings passed to the '{nameof(DiffAllFilesSettingsPageControl)}' class cannot be null.");
 
-			UiStrings.SyncFromVisualStudio();
+			UiStrings.SyncFromVisualStudioAsync().FireAndForget();
 			InitializeComponent();
 			this.DataContext = _settings;
 		}

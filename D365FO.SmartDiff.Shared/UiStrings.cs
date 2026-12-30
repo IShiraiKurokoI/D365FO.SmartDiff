@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.Globalization;
+using System.Threading.Tasks;
 using D365FO.SmartDiff.Core;
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
@@ -10,7 +11,7 @@ namespace D365FO.SmartDiff
 {
 	/// <summary>
 	/// WPF-bindable localization proxy backed by <see cref="D365Localization"/> (English, Chinese, Japanese).
-	/// Automatically syncs with Visual Studio's active UI language via IUIHostLocale2 / DTE2.LocaleID / CurrentUICulture.
+	/// Automatically syncs with Visual Studio's active UI language via IUIHostLocale / DTE2.LocaleID / CurrentUICulture.
 	/// </summary>
 	public sealed class UiStrings : INotifyPropertyChanged
 	{
@@ -30,10 +31,12 @@ namespace D365FO.SmartDiff
 
 		/// <summary>
 		/// Detects Visual Studio's active UI language (Tools -> Options -> International Settings) and activates
-		/// English, Chinese, or Japanese accordingly. Safe to call multiple times on the UI thread.
+		/// English, Chinese, or Japanese accordingly. Must be called on the UI thread.
 		/// </summary>
 		public static void SyncFromVisualStudio()
 		{
+			ThreadHelper.ThrowIfNotOnUIThread();
+
 			if (_vsLocaleSynced)
 			{
 				return;
@@ -41,27 +44,22 @@ namespace D365FO.SmartDiff
 
 			try
 			{
-				if (ThreadHelper.CheckAccess())
+				// 1. Primary: Visual Studio's SUIHostLocale service
+				var hostLocale = Package.GetGlobalService(typeof(SUIHostLocale)) as IUIHostLocale;
+				if (hostLocale != null && ErrorHandler.Succeeded(hostLocale.GetUILocale(out uint vsLcid)) && vsLcid > 0)
 				{
-					ThreadHelper.ThrowIfNotOnUIThread();
+					D365Localization.SetLanguageFromLcid((int)vsLcid);
+					_vsLocaleSynced = true;
+					return;
+				}
 
-					// 1. Primary: Visual Studio's SUIHostLocale service
-					var hostLocale = Package.GetGlobalService(typeof(SUIHostLocale)) as IUIHostLocale;
-					if (hostLocale != null && ErrorHandler.Succeeded(hostLocale.GetUILocale(out uint vsLcid)) && vsLcid > 0)
-					{
-						D365Localization.SetLanguageFromLcid((int)vsLcid);
-						_vsLocaleSynced = true;
-						return;
-					}
-
-					// 2. Secondary: DTE2.LocaleID
-					var dte2 = PackageHelper.DTE2;
-					if (dte2 != null && dte2.LocaleID > 0)
-					{
-						D365Localization.SetLanguageFromLcid(dte2.LocaleID);
-						_vsLocaleSynced = true;
-						return;
-					}
+				// 2. Secondary: DTE2.LocaleID
+				var dte2 = PackageHelper.DTE2;
+				if (dte2 != null && dte2.LocaleID > 0)
+				{
+					D365Localization.SetLanguageFromLcid(dte2.LocaleID);
+					_vsLocaleSynced = true;
+					return;
 				}
 			}
 			catch
@@ -70,6 +68,21 @@ namespace D365FO.SmartDiff
 
 			// 3. Fallback: current thread UI culture
 			D365Localization.SetLanguageFromCulture(CultureInfo.CurrentUICulture);
+		}
+
+		/// <summary>
+		/// Thread-safe async wrapper for syncing Visual Studio's active UI language.
+		/// Completes synchronously inline when already invoked on the UI thread.
+		/// </summary>
+		public static async Task SyncFromVisualStudioAsync()
+		{
+			if (_vsLocaleSynced)
+			{
+				return;
+			}
+
+			await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+			SyncFromVisualStudio();
 		}
 
 		// Team Explorer Section Control

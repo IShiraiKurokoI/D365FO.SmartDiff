@@ -25,7 +25,7 @@ namespace D365FO.SmartDiff.Settings
 	{
 		public ConfigureDiffToolSettingsPageControl()
 		{
-			UiStrings.SyncFromVisualStudio();
+			UiStrings.SyncFromVisualStudioAsync().FireAndForget();
 			InitializeComponent();
 		}
 

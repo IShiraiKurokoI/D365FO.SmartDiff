@@ -47,9 +47,7 @@ namespace D365FO.SmartDiff
 		/// </summary>
 		public static void TryAttach(DiffAllFilesSectionBase ownerSection, ITeamExplorer teamExplorer)
 		{
-			ThreadHelper.ThrowIfNotOnUIThread();
-
-			if (ownerSection == null)
+			if (ownerSection == null || !ThreadHelper.CheckAccess())
 			{
 				return;
 			}

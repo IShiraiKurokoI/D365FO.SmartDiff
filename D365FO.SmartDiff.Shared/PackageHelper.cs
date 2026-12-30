@@ -17,7 +17,11 @@ namespace D365FO.SmartDiff
 		/// </summary>
 		public static DTE2 DTE2
 		{
-			get { return _dte2 ?? (_dte2 = Microsoft.VisualStudio.Shell.Package.GetGlobalService(typeof (DTE)) as DTE2); }
+			get
+			{
+				ThreadHelper.ThrowIfNotOnUIThread();
+				return _dte2 ?? (_dte2 = Microsoft.VisualStudio.Shell.Package.GetGlobalService(typeof (DTE)) as DTE2);
+			}
 		}
 		private static DTE2 _dte2 = null;
 
@@ -27,6 +31,7 @@ namespace D365FO.SmartDiff
 		/// <param name="commandName">Name of the command.</param>
 		public static bool IsCommandAvailable(string commandName)
 		{
+			ThreadHelper.ThrowIfNotOnUIThread();
 			var commands = DTE2.Commands as EnvDTE80.Commands2;
 			if (commands == null)
 				return false;
@@ -34,7 +39,6 @@ namespace D365FO.SmartDiff
 			var command = commands.Item(commandName, 0);
 			if (command == null)
 				return false;
-			ThreadHelper.ThrowIfNotOnUIThread();
 			return command.IsAvailable;
 		}
 

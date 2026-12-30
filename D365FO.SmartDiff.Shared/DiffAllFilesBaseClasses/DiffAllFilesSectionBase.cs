@@ -35,8 +35,8 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 		private EnvDTE.WindowEvents _dteWindowEvents;
 		private bool _windowEventsAttached;
 		private readonly Dictionary<string, TrackedVsDiffTabInfo> _trackedVsDiffTabs = new Dictionary<string, TrackedVsDiffTabInfo>(StringComparer.Ordinal);
-		private TaskCompletionSource<bool> _vsDiffTabsInSetClosedTcs;
-		private TaskCompletionSource<bool> _nextSetOrCancelTcs;
+		private readonly AsyncManualResetEvent _vsDiffTabsInSetClosedEvent = new AsyncManualResetEvent(initialState: false, allowInliningAwaiters: false);
+		private readonly AsyncManualResetEvent _nextSetOrCancelEvent = new AsyncManualResetEvent(initialState: false, allowInliningAwaiters: false);
 
 		/// <summary>
 		/// List of process IDs hosting any external diff tools that we launched and are still open.
@@ -90,7 +90,7 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 			SectionType = sectionType;
 
 			// Sync localization with Visual Studio's active UI language before instantiating WPF controls.
-			UiStrings.SyncFromVisualStudio();
+			UiStrings.SyncFromVisualStudioAsync().FireAndForget();
 
 			// Set the section's properties.
 			this.Title = "D365FO SmartDiff";
@@ -115,18 +115,30 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 
 			if (_windowEventsAttached && _dteWindowEvents != null)
 			{
-				try
-				{
-					_dteWindowEvents.WindowClosing -= DteWindowEvents_WindowClosing;
-				}
-				catch
-				{
-				}
+				var windowEventsToDetach = _dteWindowEvents;
 				_dteWindowEvents = null;
 				_windowEventsAttached = false;
+				DetachWindowEventsAsync(windowEventsToDetach).FireAndForget();
 			}
 
 			base.Dispose();
+		}
+
+		private async Task DetachWindowEventsAsync(EnvDTE.WindowEvents windowEvents)
+		{
+			if (windowEvents == null)
+			{
+				return;
+			}
+
+			await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+			try
+			{
+				windowEvents.WindowClosing -= DteWindowEvents_WindowClosing;
+			}
+			catch
+			{
+			}
 		}
 
 		#region Event Handlers
@@ -464,31 +476,31 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 		public override void Refresh()
 		{
 			base.Refresh();
-			ThreadHelper.JoinableTaskFactory.Run(async delegate
-			{
-				// Make sure we can still connect to the version control before refreshing any other child controls.
-				IsVersionControlServiceAvailable = await GetIfVersionControlServiceIsAvailableAsync();
+			RefreshAsync().FireAndForget();
+		}
 
-				// Refresh the commands common to all sections.
-				NotifyPropertyChanged("IsCompareAllFilesEnabled");
-				NotifyPropertyChanged("IsCompareSelectedFilesEnabled");
+		private async Task RefreshAsync()
+		{
+			// Make sure we can still connect to the version control before refreshing any other child controls.
+			IsVersionControlServiceAvailable = await GetIfVersionControlServiceIsAvailableAsync();
 
-				await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-				AttachContextMenuInterceptors();
-			});
+			await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+
+			// Refresh the commands common to all sections.
+			NotifyPropertyChanged("IsCompareAllFilesEnabled");
+			NotifyPropertyChanged("IsCompareSelectedFilesEnabled");
+
+			await AttachContextMenuInterceptorsAsync();
 		}
 
 		/// <summary>
 		/// Hooks Visual Studio's native TFVC Included Changes / Excluded Changes / Shelveset / Changeset right-click Compare menus
 		/// so they automatically pass D365 F&amp;O XML files through D365DiffPreprocessor.
 		/// </summary>
-		public void AttachContextMenuInterceptors()
+		public async Task AttachContextMenuInterceptorsAsync()
 		{
-			ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
-			{
-				await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-				TfsContextMenuInterceptor.TryAttach(this, this.GetService<ITeamExplorer>());
-			}).FireAndForget();
+			await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+			TfsContextMenuInterceptor.TryAttach(this, this.GetService<ITeamExplorer>());
 		}
 
 		/// <summary>
@@ -511,7 +523,7 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 		{
 			base.Cancel();
 			IsCompareOperationsCancelled = true;
-			_nextSetOrCancelTcs?.TrySetResult(true);
+			_nextSetOrCancelEvent.Set();
 			try
 			{
 				_activeCompareCancellationTokenSource?.Cancel();
@@ -537,7 +549,7 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 		public void CompareNextSetOfFiles()
 		{
 			_compareNextSetOfFiles = true;
-			_nextSetOrCancelTcs?.TrySetResult(true);
+			_nextSetOrCancelEvent.Set();
 		}
 		private bool _compareNextSetOfFiles = false;
 
@@ -766,6 +778,8 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 			bool forceIndividualMode = false,
 			bool? smartDiffOverride = null)
 		{
+			await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+
 			// If there are no files to diff, display a message about it and exit without doing anything.
 			if (itemsToCompare == null || !itemsToCompare.Any())
 			{
@@ -1304,57 +1318,59 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 				return;
 			}
 
-			ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
+			OpenReviewModelInSingleFileDiffAsync(model, openRawXml).FireAndForget();
+		}
+
+		private async Task OpenReviewModelInSingleFileDiffAsync(D365ReviewFileModel model, bool openRawXml)
+		{
+			await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+
+			var dte2 = PackageHelper.DTE2;
+			if (dte2 == null)
 			{
-				await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+				ShowNotification("Could not get a handle to DTE2 to open single-file diff.", NotificationType.Error);
+				return;
+			}
 
-				var dte2 = PackageHelper.DTE2;
-				if (dte2 == null)
-				{
-					ShowNotification("Could not get a handle to DTE2 to open single-file diff.", NotificationType.Error);
-					return;
-				}
+			string srcPath = (openRawXml && !string.IsNullOrWhiteSpace(model.RawSourceFilePath)) ? model.RawSourceFilePath : model.SourceFilePath;
+			string tgtPath = (openRawXml && !string.IsNullOrWhiteSpace(model.RawTargetFilePath)) ? model.RawTargetFilePath : model.TargetFilePath;
 
-				string srcPath = (openRawXml && !string.IsNullOrWhiteSpace(model.RawSourceFilePath)) ? model.RawSourceFilePath : model.SourceFilePath;
-				string tgtPath = (openRawXml && !string.IsNullOrWhiteSpace(model.RawTargetFilePath)) ? model.RawTargetFilePath : model.TargetFilePath;
+			if (string.IsNullOrWhiteSpace(srcPath) || !File.Exists(srcPath) ||
+				string.IsNullOrWhiteSpace(tgtPath) || !File.Exists(tgtPath))
+			{
+				ShowNotification(D365Localization.Get("NotifyTempCacheCleared"), NotificationType.Warning);
+				return;
+			}
 
-				if (string.IsNullOrWhiteSpace(srcPath) || !File.Exists(srcPath) ||
-					string.IsNullOrWhiteSpace(tgtPath) || !File.Exists(tgtPath))
-				{
-					ShowNotification(D365Localization.Get("NotifyTempCacheCleared"), NotificationType.Warning);
-					return;
-				}
+			string modeSuffix = openRawXml ? " [Raw XML]" : string.Empty;
+			var sourceLabel = new FileLabel(model.SourceLabelPrefix ?? string.Empty, (model.SourceLabelDetail ?? model.DisplayFileName ?? string.Empty) + modeSuffix, string.Empty);
+			var targetLabel = new FileLabel(model.TargetLabelPrefix ?? string.Empty, (model.TargetLabelDetail ?? model.DisplayFileName ?? string.Empty) + modeSuffix, string.Empty);
+			var pathsAndLabels = new SourceAndTargetFilePathsAndLabels(
+				new FilePathAndLabel(srcPath, sourceLabel),
+				new FilePathAndLabel(tgtPath, targetLabel));
 
-				string modeSuffix = openRawXml ? " [Raw XML]" : string.Empty;
-				var sourceLabel = new FileLabel(model.SourceLabelPrefix ?? string.Empty, (model.SourceLabelDetail ?? model.DisplayFileName ?? string.Empty) + modeSuffix, string.Empty);
-				var targetLabel = new FileLabel(model.TargetLabelPrefix ?? string.Empty, (model.TargetLabelDetail ?? model.DisplayFileName ?? string.Empty) + modeSuffix, string.Empty);
-				var pathsAndLabels = new SourceAndTargetFilePathsAndLabels(
-					new FilePathAndLabel(srcPath, sourceLabel),
-					new FilePathAndLabel(tgtPath, targetLabel));
+			var diffToolConfigurations = DiffAllFilesHelper.TfsDiffToolsConfigured;
+			var fileExtension = Path.GetExtension(model.LogicalPath ?? model.DisplayFileName ?? string.Empty);
+			var diffToolConfigurationAndExtension = diffToolConfigurations.FirstOrDefault(
+				d => d.FileExtension.Equals(fileExtension, StringComparison.OrdinalIgnoreCase) || d.FileExtension.Equals(".*", StringComparison.OrdinalIgnoreCase));
 
-				var diffToolConfigurations = DiffAllFilesHelper.TfsDiffToolsConfigured;
-				var fileExtension = Path.GetExtension(model.LogicalPath ?? model.DisplayFileName ?? string.Empty);
-				var diffToolConfigurationAndExtension = diffToolConfigurations.FirstOrDefault(
-					d => d.FileExtension.Equals(fileExtension, StringComparison.OrdinalIgnoreCase) || d.FileExtension.Equals(".*", StringComparison.OrdinalIgnoreCase));
-
-				if (diffToolConfigurationAndExtension != null)
-				{
-					OpenFileDiffInExternalDiffTool(
-						diffToolConfigurationAndExtension.DiffToolConfiguration,
-						pathsAndLabels,
-						model.TempDirectory ?? string.Empty,
-						deleteTempDirectoryOnClose: false);
-				}
-				else
-				{
-					OpenFileDiffInVsDiffTool(
-						pathsAndLabels,
-						model.TempDirectory ?? string.Empty,
-						model.DisplayFileName ?? string.Empty,
-						dte2,
-						deleteTempDirectoryOnClose: false);
-				}
-			}).FireAndForget();
+			if (diffToolConfigurationAndExtension != null)
+			{
+				OpenFileDiffInExternalDiffTool(
+					diffToolConfigurationAndExtension.DiffToolConfiguration,
+					pathsAndLabels,
+					model.TempDirectory ?? string.Empty,
+					deleteTempDirectoryOnClose: false);
+			}
+			else
+			{
+				OpenFileDiffInVsDiffTool(
+					pathsAndLabels,
+					model.TempDirectory ?? string.Empty,
+					model.DisplayFileName ?? string.Empty,
+					dte2,
+					deleteTempDirectoryOnClose: false);
+			}
 		}
 
 		/// <summary>
@@ -1604,7 +1620,7 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 
 			if (setIsNowEmpty)
 			{
-				_vsDiffTabsInSetClosedTcs?.TrySetResult(true);
+				_vsDiffTabsInSetClosedEvent.Set();
 			}
 
 			if (tabInfo != null && tabInfo.DeleteTempDirectoryOnClose && !string.IsNullOrWhiteSpace(tabInfo.TempDirectory))
@@ -1626,11 +1642,11 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 		{
 			var cancellationToken = _waitForAllDiffToolWindowsInThisSetOfFilesToBeClosedOrCancelledCancellationTokenSource.Token;
 
-			// Event-driven TCS for Next Set / Cancel button signals
-			_nextSetOrCancelTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+			// Event-driven AsyncManualResetEvent for Next Set / Cancel button signals
+			_nextSetOrCancelEvent.Reset();
 			if (_compareNextSetOfFiles || IsCompareOperationsCancelled)
 			{
-				_nextSetOrCancelTcs.TrySetResult(true);
+				_nextSetOrCancelEvent.Set();
 			}
 
 			// Wait for external diff tool processes to exit (event-driven Process.Exited where possible)
@@ -1661,22 +1677,19 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 			Task waitForAllVsDiffToolTabsFromThisSetToCloseTask;
 			if (_windowEventsAttached)
 			{
-				_vsDiffTabsInSetClosedTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+				bool allTabsAlreadyClosed;
 				lock (VsDiffToolTabCaptionsStillOpenLock)
 				{
-					if (VsDiffToolTabCaptionsStillOpenInThisSet.Count == 0)
-					{
-						_vsDiffTabsInSetClosedTcs.TrySetResult(true);
-					}
+					_vsDiffTabsInSetClosedEvent.Reset();
+					allTabsAlreadyClosed = VsDiffToolTabCaptionsStillOpenInThisSet.Count == 0;
 				}
 
-				waitForAllVsDiffToolTabsFromThisSetToCloseTask = Task.Run(async () =>
+				if (allTabsAlreadyClosed)
 				{
-					using (cancellationToken.Register(() => _vsDiffTabsInSetClosedTcs.TrySetResult(false)))
-					{
-						await _vsDiffTabsInSetClosedTcs.Task;
-					}
-				});
+					_vsDiffTabsInSetClosedEvent.Set();
+				}
+
+				waitForAllVsDiffToolTabsFromThisSetToCloseTask = _vsDiffTabsInSetClosedEvent.WaitAsync(cancellationToken);
 			}
 			else
 			{
@@ -1713,7 +1726,7 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 			waitForAllDiffToolWindowsFromThisSetToCloseTasks.Add(waitForAllVsDiffToolTabsFromThisSetToCloseTask);
 
 			this.IsBusy = false;
-			await Task.WhenAny(Task.WhenAll(waitForAllDiffToolWindowsFromThisSetToCloseTasks), _nextSetOrCancelTcs.Task);
+			await Task.WhenAny(Task.WhenAll(waitForAllDiffToolWindowsFromThisSetToCloseTasks), _nextSetOrCancelEvent.WaitAsync());
 			this.IsBusy = true;
 
 			_waitForAllDiffToolWindowsInThisSetOfFilesToBeClosedOrCancelledCancellationTokenSource.Cancel();

@@ -66,6 +66,7 @@ namespace D365FO.SmartDiff
 		{
 			get
 			{
+				Microsoft.VisualStudio.Shell.ThreadHelper.ThrowIfNotOnUIThread();
 				var diffToolsConfigured = new List<FileExtensionDiffToolConfiguration>();
 
 				// Get the current Visual Studio version.
