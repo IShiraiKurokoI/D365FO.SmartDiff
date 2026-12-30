@@ -525,21 +525,21 @@
 
                                         <!-- Badges + Per-File Smart/XML Switch + Viewed + Open Single Diff -->
                                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Border Background="{StaticResource DiffAddedBgBrush}" CornerRadius="3" Padding="5,1.5" Margin="0,0,4,0">
-                                                <TextBlock Text="{Binding AddedLinesText}" Foreground="{StaticResource DiffAddedTextBrush}" FontFamily="Consolas" FontWeight="Bold" FontSize="11" />
+                                            <Border Background="{StaticResource DiffAddedBgBrush}" CornerRadius="3" Padding="5,1.5" Margin="0,0,4,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding AddedLinesText}" Foreground="{StaticResource DiffAddedTextBrush}" FontFamily="Consolas" FontWeight="Bold" FontSize="11" VerticalAlignment="Center" />
                                             </Border>
-                                            <Border Background="{StaticResource DiffRemovedBgBrush}" CornerRadius="3" Padding="5,1.5" Margin="0,0,6,0">
-                                                <TextBlock Text="{Binding RemovedLinesText}" Foreground="{StaticResource DiffRemovedTextBrush}" FontFamily="Consolas" FontWeight="Bold" FontSize="11" />
+                                            <Border Background="{StaticResource DiffRemovedBgBrush}" CornerRadius="3" Padding="5,1.5" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding RemovedLinesText}" Foreground="{StaticResource DiffRemovedTextBrush}" FontFamily="Consolas" FontWeight="Bold" FontSize="11" VerticalAlignment="Center" />
                                             </Border>
 
-                                            <Border Background="{StaticResource MetaBadgeBgBrush}" CornerRadius="3" Padding="5,1.5" Margin="0,0,6,0"
+                                            <Border Background="{StaticResource MetaBadgeBgBrush}" CornerRadius="3" Padding="5,1.5" Margin="0,0,6,0" VerticalAlignment="Center"
                                                     Visibility="{Binding ShowMetadataSection, Converter={StaticResource BoolToVis}}">
-                                                <TextBlock Text="{Binding MetadataBadgeText}" Foreground="{StaticResource MetaBadgeTextBrush}" FontSize="10.5" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding MetadataBadgeText}" Foreground="{StaticResource MetaBadgeTextBrush}" FontSize="10.5" FontWeight="SemiBold" VerticalAlignment="Center" />
                                             </Border>
 
-                                            <Border Background="{StaticResource DiffRemovedBgBrush}" CornerRadius="3" Padding="5,1.5" Margin="0,0,6,0"
+                                            <Border Background="{StaticResource DiffRemovedBgBrush}" CornerRadius="3" Padding="5,1.5" Margin="0,0,6,0" VerticalAlignment="Center"
                                                     Visibility="{Binding ShowBpSection, Converter={StaticResource BoolToVis}}">
-                                                <TextBlock Text="{Binding BpBadgeText}" Foreground="{StaticResource DiffRemovedTextBrush}" FontSize="10.5" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding BpBadgeText}" Foreground="{StaticResource DiffRemovedTextBrush}" FontSize="10.5" FontWeight="SemiBold" VerticalAlignment="Center" />
                                             </Border>
 
                                             <!-- Per-File Dynamic Toggle: D365 Smart Diff vs Native Raw XML Diff -->
@@ -549,6 +549,7 @@
                                                     CornerRadius="3.5"
                                                     Padding="1"
                                                     Margin="0,0,8,0"
+                                                    VerticalAlignment="Center"
                                                     ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=TooltipPerFileModeToggle}">
                                                 <StackPanel Orientation="Horizontal">
                                                     <ToggleButton Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ToggleD365Smart}"

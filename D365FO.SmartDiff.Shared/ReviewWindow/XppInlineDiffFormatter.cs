@@ -297,10 +297,12 @@ namespace D365FO.SmartDiff.ReviewWindow
 				Margin = new Thickness(0)
 			};
 
+			// In WPF FlowDocument Table, GridUnitType.Auto distributes all remaining width after fixed pixel
+			// columns evenly (unlike GridUnitType.Star, which rescales pixel columns proportionally when no Auto column exists).
 			table.Columns.Add(new TableColumn { Width = new GridLength(46) });
 			table.Columns.Add(new TableColumn { Width = new GridLength(46) });
 			table.Columns.Add(new TableColumn { Width = new GridLength(20) });
-			table.Columns.Add(new TableColumn { Width = new GridLength(1, GridUnitType.Star) });
+			table.Columns.Add(new TableColumn { Width = GridLength.Auto });
 
 			var group = new TableRowGroup();
 
@@ -352,13 +354,14 @@ namespace D365FO.SmartDiff.ReviewWindow
 				Margin = new Thickness(0)
 			};
 
+			// GridLength.Auto splits remaining width 50/50 between left and right code columns regardless of content length.
 			table.Columns.Add(new TableColumn { Width = new GridLength(42) });
 			table.Columns.Add(new TableColumn { Width = new GridLength(16) });
-			table.Columns.Add(new TableColumn { Width = new GridLength(1, GridUnitType.Star) });
+			table.Columns.Add(new TableColumn { Width = GridLength.Auto });
 			table.Columns.Add(new TableColumn { Width = new GridLength(1) });
 			table.Columns.Add(new TableColumn { Width = new GridLength(42) });
 			table.Columns.Add(new TableColumn { Width = new GridLength(16) });
-			table.Columns.Add(new TableColumn { Width = new GridLength(1, GridUnitType.Star) });
+			table.Columns.Add(new TableColumn { Width = GridLength.Auto });
 
 			var group = new TableRowGroup();
 
