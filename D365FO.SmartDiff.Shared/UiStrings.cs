@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Threading.Tasks;
 using D365FO.SmartDiff.Core;
+using D365FO.SmartDiff.StructuresAndEnums;
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
@@ -11,11 +12,14 @@ namespace D365FO.SmartDiff
 {
 	/// <summary>
 	/// WPF-bindable localization proxy backed by <see cref="D365Localization"/> (English, Chinese, Japanese).
-	/// Automatically syncs with Visual Studio's active UI language via IUIHostLocale / DTE2.LocaleID / CurrentUICulture.
+	/// Automatically syncs with Visual Studio's active UI language via IUIHostLocale / DTE2.LocaleID / CurrentUICulture,
+	/// or honors an explicit <see cref="UiLanguagePreference"/> override from settings.
 	/// </summary>
 	public sealed class UiStrings : INotifyPropertyChanged
 	{
 		private static bool _vsLocaleSynced;
+		private static D365UiLanguage _detectedVsLanguage = D365Localization.CurrentLanguage;
+		private static UiLanguagePreference _languagePreference = UiLanguagePreference.Auto;
 
 		public static readonly UiStrings Instance = new UiStrings();
 
@@ -30,8 +34,39 @@ namespace D365FO.SmartDiff
 		}
 
 		/// <summary>
+		/// Applies the user's configured language preference (Auto follows Visual Studio's UI language).
+		/// </summary>
+		public static void ApplyLanguagePreference(UiLanguagePreference preference)
+		{
+			_languagePreference = preference;
+			switch (preference)
+			{
+				case UiLanguagePreference.English:
+					D365Localization.SetLanguage(D365UiLanguage.English);
+					break;
+				case UiLanguagePreference.Chinese:
+					D365Localization.SetLanguage(D365UiLanguage.Chinese);
+					break;
+				case UiLanguagePreference.Japanese:
+					D365Localization.SetLanguage(D365UiLanguage.Japanese);
+					break;
+				default:
+					if (_vsLocaleSynced)
+					{
+						D365Localization.SetLanguage(_detectedVsLanguage);
+					}
+					else
+					{
+						D365Localization.ResetToAutoDetect();
+					}
+					break;
+			}
+		}
+
+		/// <summary>
 		/// Detects Visual Studio's active UI language (Tools -> Options -> International Settings) and activates
-		/// English, Chinese, or Japanese accordingly. Must be called on the UI thread.
+		/// English, Chinese, or Japanese accordingly (unless overridden by <see cref="UiLanguagePreference"/>).
+		/// Must be called on the UI thread.
 		/// </summary>
 		public static void SyncFromVisualStudio()
 		{
@@ -39,6 +74,7 @@ namespace D365FO.SmartDiff
 
 			if (_vsLocaleSynced)
 			{
+				ApplyLanguagePreference(_languagePreference);
 				return;
 			}
 
@@ -48,8 +84,9 @@ namespace D365FO.SmartDiff
 				var hostLocale = Package.GetGlobalService(typeof(SUIHostLocale)) as IUIHostLocale;
 				if (hostLocale != null && ErrorHandler.Succeeded(hostLocale.GetUILocale(out uint vsLcid)) && vsLcid > 0)
 				{
-					D365Localization.SetLanguageFromLcid((int)vsLcid);
+					_detectedVsLanguage = D365Localization.DetectLanguageFromLcid((int)vsLcid);
 					_vsLocaleSynced = true;
+					ApplyLanguagePreference(_languagePreference);
 					return;
 				}
 
@@ -57,8 +94,9 @@ namespace D365FO.SmartDiff
 				var dte2 = PackageHelper.DTE2;
 				if (dte2 != null && dte2.LocaleID > 0)
 				{
-					D365Localization.SetLanguageFromLcid(dte2.LocaleID);
+					_detectedVsLanguage = D365Localization.DetectLanguageFromLcid(dte2.LocaleID);
 					_vsLocaleSynced = true;
+					ApplyLanguagePreference(_languagePreference);
 					return;
 				}
 			}
@@ -67,7 +105,8 @@ namespace D365FO.SmartDiff
 			}
 
 			// 3. Fallback: current thread UI culture
-			D365Localization.SetLanguageFromCulture(CultureInfo.CurrentUICulture);
+			_detectedVsLanguage = D365Localization.DetectLanguageFromCulture(CultureInfo.CurrentUICulture);
+			ApplyLanguagePreference(_languagePreference);
 		}
 
 		/// <summary>
@@ -174,6 +213,59 @@ namespace D365FO.SmartDiff
 		public string OptOnlyChangedMetadataTooltip { get { return D365Localization.Get("OptOnlyChangedMetadataTooltip"); } }
 		public string OptEnableBpCheck { get { return D365Localization.Get("OptEnableBpCheck"); } }
 		public string OptEnableBpCheckTooltip { get { return D365Localization.Get("OptEnableBpCheckTooltip"); } }
+		public string OptTabGeneral { get { return D365Localization.Get("OptTabGeneral"); } }
+		public string OptTabSmartDiff { get { return D365Localization.Get("OptTabSmartDiff"); } }
+		public string OptTabPrReview { get { return D365Localization.Get("OptTabPrReview"); } }
+		public string OptTabPerformance { get { return D365Localization.Get("OptTabPerformance"); } }
+		public string OptDefaultCompareMode { get { return D365Localization.Get("OptDefaultCompareMode"); } }
+		public string OptDefaultCompareModeTooltip { get { return D365Localization.Get("OptDefaultCompareModeTooltip"); } }
+		public string OptDefaultModeIndividual { get { return D365Localization.Get("OptDefaultModeIndividual"); } }
+		public string OptDefaultModeCombined { get { return D365Localization.Get("OptDefaultModeCombined"); } }
+		public string OptInterceptContextMenu { get { return D365Localization.Get("OptInterceptContextMenu"); } }
+		public string OptInterceptContextMenuTooltip { get { return D365Localization.Get("OptInterceptContextMenuTooltip"); } }
+		public string OptUiLanguage { get { return D365Localization.Get("OptUiLanguage"); } }
+		public string OptUiLanguageTooltip { get { return D365Localization.Get("OptUiLanguageTooltip"); } }
+		public string OptLangAuto { get { return D365Localization.Get("OptLangAuto"); } }
+		public string OptLangEn { get { return D365Localization.Get("OptLangEn"); } }
+		public string OptLangZh { get { return D365Localization.Get("OptLangZh"); } }
+		public string OptLangJa { get { return D365Localization.Get("OptLangJa"); } }
+		public string OptEnableLabelHints { get { return D365Localization.Get("OptEnableLabelHints"); } }
+		public string OptEnableLabelHintsTooltip { get { return D365Localization.Get("OptEnableLabelHintsTooltip"); } }
+		public string OptBpCheckTimeout { get { return D365Localization.Get("OptBpCheckTimeout"); } }
+		public string OptBpCheckTimeoutTooltip { get { return D365Localization.Get("OptBpCheckTimeoutTooltip"); } }
+		public string OptPackagesLocalDirOverride { get { return D365Localization.Get("OptPackagesLocalDirOverride"); } }
+		public string OptPackagesLocalDirOverrideTooltip { get { return D365Localization.Get("OptPackagesLocalDirOverrideTooltip"); } }
+		public string OptBrowseFolder { get { return D365Localization.Get("OptBrowseFolder"); } }
+		public string OptGroupPrDefaults { get { return D365Localization.Get("OptGroupPrDefaults"); } }
+		public string OptDefaultPrLayout { get { return D365Localization.Get("OptDefaultPrLayout"); } }
+		public string OptDefaultPrLayoutTooltip { get { return D365Localization.Get("OptDefaultPrLayoutTooltip"); } }
+		public string OptDefaultPrContextLines { get { return D365Localization.Get("OptDefaultPrContextLines"); } }
+		public string OptDefaultPrContextLinesTooltip { get { return D365Localization.Get("OptDefaultPrContextLinesTooltip"); } }
+		public string OptDefaultPrIgnoreWhitespace { get { return D365Localization.Get("OptDefaultPrIgnoreWhitespace"); } }
+		public string OptDefaultPrIgnoreWhitespaceTooltip { get { return D365Localization.Get("OptDefaultPrIgnoreWhitespaceTooltip"); } }
+		public string OptEnableInlineWordDiff { get { return D365Localization.Get("OptEnableInlineWordDiff"); } }
+		public string OptEnableInlineWordDiffTooltip { get { return D365Localization.Get("OptEnableInlineWordDiffTooltip"); } }
+		public string OptGroupPrAutoCollapse { get { return D365Localization.Get("OptGroupPrAutoCollapse"); } }
+		public string OptAutoCollapseFileThreshold { get { return D365Localization.Get("OptAutoCollapseFileThreshold"); } }
+		public string OptAutoCollapseFileThresholdTooltip { get { return D365Localization.Get("OptAutoCollapseFileThresholdTooltip"); } }
+		public string OptAutoCollapseLineThreshold { get { return D365Localization.Get("OptAutoCollapseLineThreshold"); } }
+		public string OptAutoCollapseLineThresholdTooltip { get { return D365Localization.Get("OptAutoCollapseLineThresholdTooltip"); } }
+		public string OptCollapseWhenViewed { get { return D365Localization.Get("OptCollapseWhenViewed"); } }
+		public string OptCollapseWhenViewedTooltip { get { return D365Localization.Get("OptCollapseWhenViewedTooltip"); } }
+		public string OptGroupParallelism { get { return D365Localization.Get("OptGroupParallelism"); } }
+		public string OptMaxDownloadParseConcurrency { get { return D365Localization.Get("OptMaxDownloadParseConcurrency"); } }
+		public string OptMaxDownloadParseConcurrencyTooltip { get { return D365Localization.Get("OptMaxDownloadParseConcurrencyTooltip"); } }
+		public string OptMaxBpConcurrency { get { return D365Localization.Get("OptMaxBpConcurrency"); } }
+		public string OptMaxBpConcurrencyTooltip { get { return D365Localization.Get("OptMaxBpConcurrencyTooltip"); } }
+		public string OptTempCacheRetentionHours { get { return D365Localization.Get("OptTempCacheRetentionHours"); } }
+		public string OptTempCacheRetentionHoursTooltip { get { return D365Localization.Get("OptTempCacheRetentionHoursTooltip"); } }
+		public string OptShowProgressDialog { get { return D365Localization.Get("OptShowProgressDialog"); } }
+		public string OptShowProgressDialogTooltip { get { return D365Localization.Get("OptShowProgressDialogTooltip"); } }
+		public string OptUseExternalDiffTool { get { return D365Localization.Get("OptUseExternalDiffTool"); } }
+		public string OptUseExternalDiffToolTooltip { get { return D365Localization.Get("OptUseExternalDiffToolTooltip"); } }
+		public string OptGroupMaintenance { get { return D365Localization.Get("OptGroupMaintenance"); } }
+		public string OptClearCaches { get { return D365Localization.Get("OptClearCaches"); } }
+		public string OptClearCachesTooltip { get { return D365Localization.Get("OptClearCachesTooltip"); } }
 		public string OptRestoreDefaults { get { return D365Localization.Get("OptRestoreDefaults"); } }
 		public string OptGroupTfvcDiffTool { get { return D365Localization.Get("OptGroupTfvcDiffTool"); } }
 		public string OptConfigureTfvcDiffTool { get { return D365Localization.Get("OptConfigureTfvcDiffTool"); } }

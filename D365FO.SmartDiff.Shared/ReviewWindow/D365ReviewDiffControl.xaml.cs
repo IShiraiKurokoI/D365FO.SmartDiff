@@ -16,6 +16,7 @@ namespace D365FO.SmartDiff.ReviewWindow
 	{
 		private readonly D365DiffPreprocessor _preprocessor = new D365DiffPreprocessor();
 		private CancellationTokenSource _bpCts;
+		private bool _isSyncingContextCombo;
 
 		public D365ReviewSessionVm ViewModel { get; private set; }
 
@@ -30,9 +31,38 @@ namespace D365FO.SmartDiff.ReviewWindow
 		{
 			CancelRunningBpCheck();
 			ViewModel.LoadSession(title, files, openSingleFileDiffAction);
+			SyncContextLinesComboSelection(ViewModel.SelectedContextLines);
 			if (lstFileCards.Items.Count > 0)
 			{
 				lstFileCards.ScrollIntoView(lstFileCards.Items[0]);
+			}
+		}
+
+		private void SyncContextLinesComboSelection(int contextLines)
+		{
+			if (cmbContextLines == null)
+			{
+				return;
+			}
+
+			_isSyncingContextCombo = true;
+			try
+			{
+				string targetTag = contextLines.ToString();
+				foreach (object item in cmbContextLines.Items)
+				{
+					var cbi = item as ComboBoxItem;
+					if (cbi != null && cbi.Tag != null && string.Equals(cbi.Tag.ToString(), targetTag, StringComparison.Ordinal))
+					{
+						cmbContextLines.SelectedItem = cbi;
+						return;
+					}
+				}
+				cmbContextLines.SelectedIndex = 0;
+			}
+			finally
+			{
+				_isSyncingContextCombo = false;
 			}
 		}
 
@@ -174,15 +204,17 @@ namespace D365FO.SmartDiff.ReviewWindow
 
 			try
 			{
-				var options = DiffAllFilesSettings.CurrentSettings != null
-					? DiffAllFilesSettings.CurrentSettings.CreateD365DiffOptions()
+				var currentSettings = DiffAllFilesSettings.CurrentSettings;
+				var options = currentSettings != null
+					? currentSettings.CreateD365DiffOptions()
 					: new D365DiffOptions();
 				options.EnableBpCheck = true;
 
 				int completed = 0;
 				ViewModel.BpRunButtonText = D365Localization.Format("BtnCancelBpProgressFormat", 0, d365Cards.Count);
 
-				using (var throttler = new SemaphoreSlim(3))
+				int bpConcurrency = currentSettings != null ? Math.Max(1, Math.Min(8, currentSettings.MaxBpCheckConcurrency)) : 3;
+				using (var throttler = new SemaphoreSlim(bpConcurrency))
 				{
 					var tasks = d365Cards.Select(async card =>
 					{
@@ -233,7 +265,7 @@ namespace D365FO.SmartDiff.ReviewWindow
 
 		private void cmbContextLines_SelectionChanged(object sender, SelectionChangedEventArgs e)
 		{
-			if (ViewModel == null || cmbContextLines == null)
+			if (_isSyncingContextCombo || ViewModel == null || cmbContextLines == null)
 			{
 				return;
 			}

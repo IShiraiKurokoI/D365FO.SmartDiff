@@ -207,6 +207,7 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 					break;
 
 				case "CompareModesAvailable":
+				case "CompareModeToUse":
 					NotifyPropertyChanged("AllowUserToChooseWhichCompareModeToUse"); 
 					NotifyPropertyChanged("UseCombinedCompareMode");
 					NotifyPropertyChanged("ShowMainToolbar");
@@ -795,11 +796,14 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 				return;
 			}
 
-			// Get all of the file types that are configured to use an external diff tool, and that diff tool's configuration.
-			List<FileExtensionDiffToolConfiguration> diffToolConfigurations = DiffAllFilesHelper.TfsDiffToolsConfigured;
-
 			// Get a handle to the settings to use.
 			var settings = DiffAllFilesSettings.CurrentSettings;
+
+			// Get all of the file types that are configured to use an external diff tool, if enabled in settings.
+			List<FileExtensionDiffToolConfiguration> diffToolConfigurations = settings.UseExternalDiffTool
+				? DiffAllFilesHelper.TfsDiffToolsConfigured
+				: new List<FileExtensionDiffToolConfiguration>();
+
 			var d365Options = settings.CreateD365DiffOptions();
 			if (smartDiffOverride.HasValue)
 			{
@@ -877,7 +881,7 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 
 			try
 			{
-				bool showProgressDialog = itemsToCompare.Count > 1 || d365Options.EnableBpCheck || useCombinedReviewMode;
+				bool showProgressDialog = settings.ShowProgressDialog && (itemsToCompare.Count > 1 || d365Options.EnableBpCheck || useCombinedReviewMode);
 				if (showProgressDialog)
 				{
 					await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(compareToken);
@@ -888,12 +892,17 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 				if (useCombinedReviewMode)
 				{
 					// Pre-register any .label.txt files in the current change set into D365LabelResolver so newly added labels resolve immediately.
-					await Task.Run(() => PreloadSessionOverlayLabels(itemsToCompare), compareToken);
+					if (d365Options.EnableLabelHints)
+					{
+						await Task.Run(() => PreloadSessionOverlayLabels(itemsToCompare), compareToken);
+					}
 
 					var orderedModels = new D365ReviewFileModel[itemsToCompare.Count];
 					var tempDirsLock = new object();
 					int completedCount = 0;
-					int maxConcurrency = Math.Min(4, Math.Max(1, itemsToCompare.Count));
+					int configuredConcurrency = Math.Max(1, Math.Min(16, settings.MaxDownloadAndParseConcurrency));
+					int maxConcurrency = Math.Min(configuredConcurrency, Math.Max(1, itemsToCompare.Count));
+					int initialContextLines = settings.DefaultPrContextLines;
 
 					using (var throttler = new SemaphoreSlim(maxConcurrency))
 					{
@@ -942,7 +951,7 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 											TargetLabel = filePathsAndLabels.TargetFilePathAndLabel.FileLabel.ToString()
 										};
 
-										var reviewModel = await _d365Preprocessor.BuildReviewFileAsync(preprocessRequest, d365Options, 3, compareToken);
+										var reviewModel = await _d365Preprocessor.BuildReviewFileAsync(preprocessRequest, d365Options, initialContextLines, compareToken);
 										if (reviewModel != null)
 										{
 											reviewModel.SourceLabelPrefix = filePathsAndLabels.SourceFilePathAndLabel.FileLabel.Prefix;
@@ -1349,7 +1358,10 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 				new FilePathAndLabel(srcPath, sourceLabel),
 				new FilePathAndLabel(tgtPath, targetLabel));
 
-			var diffToolConfigurations = DiffAllFilesHelper.TfsDiffToolsConfigured;
+			var currentSettings = DiffAllFilesSettings.CurrentSettings;
+			var diffToolConfigurations = (currentSettings == null || currentSettings.UseExternalDiffTool)
+				? DiffAllFilesHelper.TfsDiffToolsConfigured
+				: new List<FileExtensionDiffToolConfiguration>();
 			var fileExtension = Path.GetExtension(model.LogicalPath ?? model.DisplayFileName ?? string.Empty);
 			var diffToolConfigurationAndExtension = diffToolConfigurations.FirstOrDefault(
 				d => d.FileExtension.Equals(fileExtension, StringComparison.OrdinalIgnoreCase) || d.FileExtension.Equals(".*", StringComparison.OrdinalIgnoreCase));

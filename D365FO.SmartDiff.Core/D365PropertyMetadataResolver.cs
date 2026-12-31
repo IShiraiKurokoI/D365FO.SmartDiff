@@ -291,11 +291,13 @@ namespace D365FO.SmartDiff.Core
             string objectType,
             SortedDictionary<string, string> leftProps,
             SortedDictionary<string, string> rightProps,
-            bool onlyShowChanged)
+            bool onlyShowChanged,
+            bool enableLabelHints = true,
+            string overridePackagesRoot = null)
         {
             var leftWithXPath = WrapValueMap(objectType, leftProps);
             var rightWithXPath = WrapValueMap(objectType, rightProps);
-            return BuildPropertyChanges(objectType, leftWithXPath, rightWithXPath, onlyShowChanged);
+            return BuildPropertyChanges(objectType, leftWithXPath, rightWithXPath, onlyShowChanged, enableLabelHints, overridePackagesRoot);
         }
 
         /// <summary>
@@ -305,7 +307,9 @@ namespace D365FO.SmartDiff.Core
             string objectType,
             SortedDictionary<string, FlattenedMetadataEntry> leftProps,
             SortedDictionary<string, FlattenedMetadataEntry> rightProps,
-            bool onlyShowChanged)
+            bool onlyShowChanged,
+            bool enableLabelHints = true,
+            string overridePackagesRoot = null)
         {
             EnsureRuntimeMetadataIndex();
 
@@ -361,8 +365,8 @@ namespace D365FO.SmartDiff.Core
 
                 string formattedOld = hasLeft ? FormatValueForDisplay(xmlPropName, leftVal) : string.Empty;
                 string formattedNew = hasRight ? FormatValueForDisplay(xmlPropName, rightVal) : string.Empty;
-                string oldLabelHint = hasLeft ? D365LabelResolver.BuildInlineLabelHint(leftVal) : string.Empty;
-                string newLabelHint = hasRight ? D365LabelResolver.BuildInlineLabelHint(rightVal) : string.Empty;
+                string oldLabelHint = (enableLabelHints && hasLeft) ? D365LabelResolver.BuildInlineLabelHint(leftVal, overridePackagesRoot) : string.Empty;
+                string newLabelHint = (enableLabelHints && hasRight) ? D365LabelResolver.BuildInlineLabelHint(rightVal, overridePackagesRoot) : string.Empty;
                 string semanticHint = BuildSemanticHint(objectType, elementPath, xmlPropName, leftVal, rightVal);
 
                 list.Add(new D365MetadataPropertyChange

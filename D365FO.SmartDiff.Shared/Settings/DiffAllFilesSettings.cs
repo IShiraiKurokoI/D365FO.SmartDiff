@@ -1,7 +1,9 @@
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.InteropServices;
+using D365FO.SmartDiff.Core;
 using D365FO.SmartDiff.DiffAllFilesBaseClasses;
 using Microsoft.VisualStudio.Shell;
 using D365FO.SmartDiff.StructuresAndEnums;
@@ -79,13 +81,36 @@ namespace D365FO.SmartDiff.Settings
 			CompareDeletedFiles = true;
 			NumberOfIndividualFilesToCompareAtATime = 1;
 			CompareModesAvailable = CompareModes.AllowUserToChoose;
-			CompareModeToUse = CompareModes.IndividualFiles;
+			CompareModeToUse = CompareModes.CombinedIntoSingleFile;
 			UseSameHeadersForCombinedFiles = false;
+			InterceptContextMenuCompare = true;
+			UiLanguagePreference = UiLanguagePreference.Auto;
 
-			// D365 F&O Smart Diff defaults (strictly per specification)
+			// D365 F&O Smart Diff defaults
 			EnableD365SmartDiff = true;
 			OnlyShowChangedMetadataProperties = true;
+			EnableLabelHints = true;
 			EnableD365BpCheck = false;
+			BpCheckTimeoutSeconds = 45;
+			PackagesLocalDirectoryOverride = string.Empty;
+
+			// PR Review window defaults
+			DefaultPrDiffLayout = PrDiffLayoutMode.Unified;
+			DefaultPrContextLines = 3;
+			DefaultPrIgnoreWhitespace = false;
+			EnableInlineWordDiff = true;
+			AutoCollapseFileThreshold = 15;
+			AutoCollapseLineThreshold = 350;
+			CollapseCardWhenMarkedViewed = true;
+
+			// Performance & parallelism defaults
+			MaxDownloadAndParseConcurrency = 4;
+			MaxBpCheckConcurrency = 3;
+			TempCacheRetentionHours = 24;
+			ShowProgressDialog = true;
+
+			// External diff tool default
+			UseExternalDiffTool = true;
 		}
 
 		/// <summary>
@@ -109,6 +134,16 @@ namespace D365FO.SmartDiff.Settings
 		private bool _onlyShowChangedMetadataProperties = true;
 
 		/// <summary>
+		/// Resolve and display inline D365 label hints (@Model:LabelId / @SYS12345). Default: true.
+		/// </summary>
+		public bool EnableLabelHints
+		{
+			get { return _enableLabelHints; }
+			set { _enableLabelHints = value; NotifyPropertyChanged(nameof(EnableLabelHints)); }
+		}
+		private bool _enableLabelHints = true;
+
+		/// <summary>
 		/// Enable Best Practice (BP) checks during diff preprocessing. Default: false.
 		/// </summary>
 		public bool EnableD365BpCheck
@@ -119,16 +154,276 @@ namespace D365FO.SmartDiff.Settings
 		private bool _enableD365BpCheck = false;
 
 		/// <summary>
+		/// Timeout in seconds when invoking out-of-process xppbp.exe (5-300). Default: 45.
+		/// </summary>
+		public int BpCheckTimeoutSeconds
+		{
+			get { return _bpCheckTimeoutSeconds; }
+			set
+			{
+				_bpCheckTimeoutSeconds = Clamp(value, 5, 300);
+				NotifyPropertyChanged(nameof(BpCheckTimeoutSeconds));
+			}
+		}
+		private int _bpCheckTimeoutSeconds = 45;
+
+		/// <summary>
+		/// Optional custom PackagesLocalDirectory path override. Leave blank to auto-detect via SERVICEDRIVE.
+		/// </summary>
+		public string PackagesLocalDirectoryOverride
+		{
+			get { return _packagesLocalDirectoryOverride; }
+			set
+			{
+				string normalized = (value ?? string.Empty).Trim();
+				if (!string.Equals(_packagesLocalDirectoryOverride, normalized, StringComparison.Ordinal))
+				{
+					_packagesLocalDirectoryOverride = normalized;
+					NotifyPropertyChanged(nameof(PackagesLocalDirectoryOverride));
+					if (_isInitialized)
+					{
+						ApplyPackagesLocalDirectoryOverride();
+					}
+				}
+			}
+		}
+		private string _packagesLocalDirectoryOverride = string.Empty;
+
+		/// <summary>
+		/// Intercept Team Explorer TFVC right-click Compare menus for D365 XML files. Default: true.
+		/// </summary>
+		public bool InterceptContextMenuCompare
+		{
+			get { return _interceptContextMenuCompare; }
+			set { _interceptContextMenuCompare = value; NotifyPropertyChanged(nameof(InterceptContextMenuCompare)); }
+		}
+		private bool _interceptContextMenuCompare = true;
+
+		/// <summary>
+		/// Preferred UI &amp; D365 label resolution language. Default: Auto (follow Visual Studio).
+		/// </summary>
+		public UiLanguagePreference UiLanguagePreference
+		{
+			get { return _uiLanguagePreference; }
+			set
+			{
+				if (_uiLanguagePreference != value)
+				{
+					_uiLanguagePreference = value;
+					NotifyPropertyChanged(nameof(UiLanguagePreference));
+					if (_isInitialized)
+					{
+						UiStrings.ApplyLanguagePreference(_uiLanguagePreference);
+					}
+				}
+			}
+		}
+		private UiLanguagePreference _uiLanguagePreference = UiLanguagePreference.Auto;
+
+		/// <summary>
+		/// Default layout (Unified or Split) when opening the PR Review window. Default: Unified.
+		/// </summary>
+		public PrDiffLayoutMode DefaultPrDiffLayout
+		{
+			get { return _defaultPrDiffLayout; }
+			set { _defaultPrDiffLayout = value; NotifyPropertyChanged(nameof(DefaultPrDiffLayout)); }
+		}
+		private PrDiffLayoutMode _defaultPrDiffLayout = PrDiffLayoutMode.Unified;
+
+		/// <summary>
+		/// Default number of unchanged context lines around each diff hunk in PR Review (3, 5, 10, or -1 for all). Default: 3.
+		/// </summary>
+		public int DefaultPrContextLines
+		{
+			get { return _defaultPrContextLines; }
+			set
+			{
+				_defaultPrContextLines = NormalizeContextLines(value);
+				NotifyPropertyChanged(nameof(DefaultPrContextLines));
+			}
+		}
+		private int _defaultPrContextLines = 3;
+
+		/// <summary>
+		/// Ignore indentation and extra whitespace changes by default in PR Review. Default: false.
+		/// </summary>
+		public bool DefaultPrIgnoreWhitespace
+		{
+			get { return _defaultPrIgnoreWhitespace; }
+			set { _defaultPrIgnoreWhitespace = value; NotifyPropertyChanged(nameof(DefaultPrIgnoreWhitespace)); }
+		}
+		private bool _defaultPrIgnoreWhitespace = false;
+
+		/// <summary>
+		/// Highlight intra-line word/token changes inside modified code lines. Default: true.
+		/// </summary>
+		public bool EnableInlineWordDiff
+		{
+			get { return _enableInlineWordDiff; }
+			set { _enableInlineWordDiff = value; NotifyPropertyChanged(nameof(EnableInlineWordDiff)); }
+		}
+		private bool _enableInlineWordDiff = true;
+
+		/// <summary>
+		/// When a PR Review session has more than this many files, auto-collapse extra file cards (1-500). Default: 15.
+		/// </summary>
+		public int AutoCollapseFileThreshold
+		{
+			get { return _autoCollapseFileThreshold; }
+			set
+			{
+				_autoCollapseFileThreshold = Clamp(value, 1, 500);
+				NotifyPropertyChanged(nameof(AutoCollapseFileThreshold));
+			}
+		}
+		private int _autoCollapseFileThreshold = 15;
+
+		/// <summary>
+		/// Auto-collapse an individual file card in PR Review when its added + removed lines exceed this threshold (50-10000). Default: 350.
+		/// </summary>
+		public int AutoCollapseLineThreshold
+		{
+			get { return _autoCollapseLineThreshold; }
+			set
+			{
+				_autoCollapseLineThreshold = Clamp(value, 50, 10000);
+				NotifyPropertyChanged(nameof(AutoCollapseLineThreshold));
+			}
+		}
+		private int _autoCollapseLineThreshold = 350;
+
+		/// <summary>
+		/// Automatically collapse a file card in PR Review when checked as Viewed. Default: true.
+		/// </summary>
+		public bool CollapseCardWhenMarkedViewed
+		{
+			get { return _collapseCardWhenMarkedViewed; }
+			set { _collapseCardWhenMarkedViewed = value; NotifyPropertyChanged(nameof(CollapseCardWhenMarkedViewed)); }
+		}
+		private bool _collapseCardWhenMarkedViewed = true;
+
+		/// <summary>
+		/// Maximum parallel workers for TFVC file download and XML/X++ preprocessing in PR Review mode (1-16). Default: 4.
+		/// </summary>
+		public int MaxDownloadAndParseConcurrency
+		{
+			get { return _maxDownloadAndParseConcurrency; }
+			set
+			{
+				_maxDownloadAndParseConcurrency = Clamp(value, 1, 16);
+				NotifyPropertyChanged(nameof(MaxDownloadAndParseConcurrency));
+			}
+		}
+		private int _maxDownloadAndParseConcurrency = 4;
+
+		/// <summary>
+		/// Maximum parallel workers for on-demand Best Practice (BP) checks in PR Review (1-8). Default: 3.
+		/// </summary>
+		public int MaxBpCheckConcurrency
+		{
+			get { return _maxBpCheckConcurrency; }
+			set
+			{
+				_maxBpCheckConcurrency = Clamp(value, 1, 8);
+				NotifyPropertyChanged(nameof(MaxBpCheckConcurrency));
+			}
+		}
+		private int _maxBpCheckConcurrency = 3;
+
+		/// <summary>
+		/// Hours to retain orphaned temporary diff cache folders before startup cleanup (1-720). Default: 24.
+		/// </summary>
+		public int TempCacheRetentionHours
+		{
+			get { return _tempCacheRetentionHours; }
+			set
+			{
+				_tempCacheRetentionHours = Clamp(value, 1, 720);
+				NotifyPropertyChanged(nameof(TempCacheRetentionHours));
+			}
+		}
+		private int _tempCacheRetentionHours = 24;
+
+		/// <summary>
+		/// Show native Visual Studio progress/cancel dialog during multi-file comparisons. Default: true.
+		/// </summary>
+		public bool ShowProgressDialog
+		{
+			get { return _showProgressDialog; }
+			set { _showProgressDialog = value; NotifyPropertyChanged(nameof(ShowProgressDialog)); }
+		}
+		private bool _showProgressDialog = true;
+
+		/// <summary>
+		/// Use TFVC-configured external diff tools when available; if false, always use Visual Studio's built-in diff viewer. Default: true.
+		/// </summary>
+		public bool UseExternalDiffTool
+		{
+			get { return _useExternalDiffTool; }
+			set { _useExternalDiffTool = value; NotifyPropertyChanged(nameof(UseExternalDiffTool)); }
+		}
+		private bool _useExternalDiffTool = true;
+
+		/// <summary>
 		/// Creates an immutable snapshot of D365 smart diff options for the preprocessing pipeline.
 		/// </summary>
-		public D365FO.SmartDiff.Core.D365DiffOptions CreateD365DiffOptions()
+		public D365DiffOptions CreateD365DiffOptions()
 		{
-			return new D365FO.SmartDiff.Core.D365DiffOptions
+			return new D365DiffOptions
 			{
 				EnableSmartDiff = this.EnableD365SmartDiff,
 				OnlyShowChangedMetadataProperties = this.OnlyShowChangedMetadataProperties,
-				EnableBpCheck = this.EnableD365BpCheck
+				EnableLabelHints = this.EnableLabelHints,
+				EnableBpCheck = this.EnableD365BpCheck,
+				BpCheckTimeoutSeconds = this.BpCheckTimeoutSeconds,
+				IgnoreWhitespace = this.DefaultPrIgnoreWhitespace,
+				EnableInlineWordDiff = this.EnableInlineWordDiff,
+				PackagesLocalDirectoryOverride = this.PackagesLocalDirectoryOverride
 			};
+		}
+
+		/// <summary>
+		/// Applies runtime side effects (custom PackagesLocalDirectory &amp; UI language preference) immediately.
+		/// </summary>
+		public void ApplyRuntimeSideEffects()
+		{
+			ApplyPackagesLocalDirectoryOverride();
+			UiStrings.ApplyLanguagePreference(this.UiLanguagePreference);
+		}
+
+		private void ApplyPackagesLocalDirectoryOverride()
+		{
+			string previous = D365EnvironmentLocator.CustomPackagesLocalDirectory;
+			string next = (_packagesLocalDirectoryOverride ?? string.Empty).Trim().Trim('"');
+			if (!string.Equals(previous, next, StringComparison.OrdinalIgnoreCase))
+			{
+				D365EnvironmentLocator.CustomPackagesLocalDirectory = next;
+				D365LabelResolver.ClearAllCaches();
+			}
+		}
+
+		internal static int NormalizeContextLines(int value)
+		{
+			if (value <= 0)
+			{
+				return -1;
+			}
+			if (value <= 4)
+			{
+				return 3;
+			}
+			if (value <= 7)
+			{
+				return 5;
+			}
+			return 10;
+		}
+
+		private static int Clamp(int value, int min, int max)
+		{
+			if (value < min) return min;
+			if (value > max) return max;
+			return value;
 		}
 
 		/// <summary>
@@ -224,7 +519,7 @@ namespace D365FO.SmartDiff.Settings
 			}
 			set { _compareModeToUse = value; NotifyPropertyChanged(nameof(CompareModeToUse)); }
 		}
-		private CompareModes _compareModeToUse = CompareModes.IndividualFiles;
+		private CompareModes _compareModeToUse = CompareModes.CombinedIntoSingleFile;
 
 		/// <summary>
 		/// If true, the file headers placed in the Combined files will be the same when in the CombinedIntoSingleFile Compare Mode.
@@ -341,6 +636,13 @@ namespace D365FO.SmartDiff.Settings
 		{
 			ResetGlobalSettings();
 			base.ResetSettings();
+			ApplyRuntimeSideEffects();
+		}
+
+		public override void LoadSettingsFromStorage()
+		{
+			base.LoadSettingsFromStorage();
+			ApplyRuntimeSideEffects();
 		}
 
 		public override void SaveSettingsToStorage()
@@ -350,6 +652,7 @@ namespace D365FO.SmartDiff.Settings
 				return;
 
 			base.SaveSettingsToStorage();
+			ApplyRuntimeSideEffects();
 		}
 
 		#endregion

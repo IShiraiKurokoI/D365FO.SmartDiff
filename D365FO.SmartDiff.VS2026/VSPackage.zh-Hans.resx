@@ -74,7 +74,181 @@
     <value>常规</value>
   </data>
   <data name="Setting_Category_General_Desc" xml:space="preserve">
-    <value>配置 D365 F&amp;O 智能 XML 解析、元数据属性过滤、Best Practice 检查、对比模式与文件过滤选项。</value>
+    <value>配置对比模式、文件过滤、TFVC 右键菜单拦截以及界面与标签解析语言偏好。</value>
+  </data>
+  <data name="Setting_Category_SmartDiff" xml:space="preserve">
+    <value>D365 智能解析与 BP</value>
+  </data>
+  <data name="Setting_Category_SmartDiff_Desc" xml:space="preserve">
+    <value>配置 D365 F&amp;O AOT XML 解析、元数据属性过滤、行内标签提示、Best Practice 检查及 PackagesLocalDirectory 路径。</value>
+  </data>
+  <data name="Setting_Category_PrReview" xml:space="preserve">
+    <value>PR 评审视图</value>
+  </data>
+  <data name="Setting_Category_PrReview_Desc" xml:space="preserve">
+    <value>配置 GitHub 风格 PR 评审窗口的默认差异布局、上下文行数、忽略空白、词级高亮和自动折叠阈值。</value>
+  </data>
+  <data name="Setting_Category_Performance" xml:space="preserve">
+    <value>性能与并行度</value>
+  </data>
+  <data name="Setting_Category_Performance_Desc" xml:space="preserve">
+    <value>调整文件下载与 XML 解析并行数、BP 检查并行数、临时缓存保留时长与进度对话框行为。</value>
+  </data>
+  <data name="Setting_Category_DiffTool" xml:space="preserve">
+    <value>对比工具与维护</value>
+  </data>
+  <data name="Setting_Category_DiffTool_Desc" xml:space="preserve">
+    <value>配置 TFVC 外部对比工具集成，或清理内存中的 Best Practice 与 D365 标签缓存。</value>
+  </data>
+  <data name="Setting_Cmd_ConfigureTfvcDiffTool" xml:space="preserve">
+    <value>配置 TFVC 外部对比工具...</value>
+  </data>
+  <data name="Setting_Cmd_ClearCaches" xml:space="preserve">
+    <value>清除 BP 与标签缓存</value>
+  </data>
+  <data name="Setting_DefaultCompareMode_Title" xml:space="preserve">
+    <value>Team Explorer 默认对比模式</value>
+  </data>
+  <data name="Setting_DefaultCompareMode_Desc" xml:space="preserve">
+    <value>允许在 Team Explorer 界面切换时，「PR 汇总视图」开关的默认初始状态。</value>
+  </data>
+  <data name="Setting_DefaultCompareMode_Individual" xml:space="preserve">
+    <value>逐个文件独立对比</value>
+  </data>
+  <data name="Setting_DefaultCompareMode_Combined" xml:space="preserve">
+    <value>GitHub 风格 PR 汇总视图</value>
+  </data>
+  <data name="Setting_InterceptContextMenu_Title" xml:space="preserve">
+    <value>拦截 TFVC 右键比较菜单并自动走 D365 智能对比</value>
+  </data>
+  <data name="Setting_InterceptContextMenu_Desc" xml:space="preserve">
+    <value>对 Team Explorer 中的 D365 AOT XML 右键比较命令自动应用 X++ 与元数据智能解析。</value>
+  </data>
+  <data name="Setting_UiLanguage_Title" xml:space="preserve">
+    <value>界面与标签解析语言</value>
+  </data>
+  <data name="Setting_UiLanguage_Desc" xml:space="preserve">
+    <value>自动跟随 Visual Studio 显示语言，或手动固定扩展界面与 D365 标签优先解析语言为英文、简体中文或日语。</value>
+  </data>
+  <data name="Setting_UiLang_Auto" xml:space="preserve">
+    <value>自动（跟随 Visual Studio）</value>
+  </data>
+  <data name="Setting_UiLang_En" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Setting_UiLang_Zh" xml:space="preserve">
+    <value>简体中文</value>
+  </data>
+  <data name="Setting_UiLang_Ja" xml:space="preserve">
+    <value>日本語</value>
+  </data>
+  <data name="Setting_EnableLabelHints_Title" xml:space="preserve">
+    <value>显示 D365 行内标签提示（@Model:Label / @SYS）</value>
+  </data>
+  <data name="Setting_EnableLabelHints_Desc" xml:space="preserve">
+    <value>解析 D365 标签引用并在代码差异行与元数据变更中直接显示对应文本。</value>
+  </data>
+  <data name="Setting_BpCheckTimeout_Title" xml:space="preserve">
+    <value>xppbp.exe 检查超时时间（秒）</value>
+  </data>
+  <data name="Setting_BpCheckTimeout_Desc" xml:space="preserve">
+    <value>单个 D365 对象调用外部 xppbp.exe 的最大等待秒数（5–300，默认：45）。</value>
+  </data>
+  <data name="Setting_PackagesLocalDir_Title" xml:space="preserve">
+    <value>自定义 PackagesLocalDirectory 路径（可选）</value>
+  </data>
+  <data name="Setting_PackagesLocalDir_Desc" xml:space="preserve">
+    <value>可选的 D365 PackagesLocalDirectory 目录覆写（用于标签解析和 BP 检查）。留空则自动从 %SERVICEDRIVE%\AosService\PackagesLocalDirectory 检测。</value>
+  </data>
+  <data name="Setting_PrDefaultLayout_Title" xml:space="preserve">
+    <value>PR 评审视图默认差异布局</value>
+  </data>
+  <data name="Setting_PrDefaultLayout_Desc" xml:space="preserve">
+    <value>选择打开 PR 评审窗口时的默认布局：单栏统一（Unified）或双栏并排（Split）。</value>
+  </data>
+  <data name="Setting_PrLayout_Unified" xml:space="preserve">
+    <value>单栏统一 (Unified)</value>
+  </data>
+  <data name="Setting_PrLayout_Split" xml:space="preserve">
+    <value>双栏并排 (Split)</value>
+  </data>
+  <data name="Setting_PrContextLines_Title" xml:space="preserve">
+    <value>默认上下文行数</value>
+  </data>
+  <data name="Setting_PrContextLines_Desc" xml:space="preserve">
+    <value>PR 评审窗口中每个差异块前后默认保留的未变更代码行数。</value>
+  </data>
+  <data name="Setting_PrContext_3" xml:space="preserve">
+    <value>3 行（默认）</value>
+  </data>
+  <data name="Setting_PrContext_5" xml:space="preserve">
+    <value>5 行</value>
+  </data>
+  <data name="Setting_PrContext_10" xml:space="preserve">
+    <value>10 行</value>
+  </data>
+  <data name="Setting_PrContext_All" xml:space="preserve">
+    <value>全部（不折叠）</value>
+  </data>
+  <data name="Setting_PrIgnoreWhitespace_Title" xml:space="preserve">
+    <value>默认忽略空白与缩进变更</value>
+  </data>
+  <data name="Setting_PrIgnoreWhitespace_Desc" xml:space="preserve">
+    <value>打开 PR 评审窗口时默认忽略行首缩进和多余空白差异。</value>
+  </data>
+  <data name="Setting_PrInlineWordDiff_Title" xml:space="preserve">
+    <value>启用行内词级差异高亮</value>
+  </data>
+  <data name="Setting_PrInlineWordDiff_Desc" xml:space="preserve">
+    <value>在 PR 评审窗口中对修改行的具体变动词元进行精确高亮。</value>
+  </data>
+  <data name="Setting_AutoCollapseFiles_Title" xml:space="preserve">
+    <value>文件数超过以下阈值时自动折叠后续卡片</value>
+  </data>
+  <data name="Setting_AutoCollapseFiles_Desc" xml:space="preserve">
+    <value>当单次 PR 评审文件数超过该阈值时，后续卡片默认折叠以保持流畅滚动（1–500，默认：15）。</value>
+  </data>
+  <data name="Setting_AutoCollapseLines_Title" xml:space="preserve">
+    <value>单文件改动行数超过以下阈值时自动折叠</value>
+  </data>
+  <data name="Setting_AutoCollapseLines_Desc" xml:space="preserve">
+    <value>当单个文件的新增与删除行数总和超过该阈值时默认折叠（50–10000，默认：350）。</value>
+  </data>
+  <data name="Setting_CollapseWhenViewed_Title" xml:space="preserve">
+    <value>标记「已查看」后自动折叠文件卡片</value>
+  </data>
+  <data name="Setting_CollapseWhenViewed_Desc" xml:space="preserve">
+    <value>在 PR 评审窗口中勾选文件的「已查看」复选框后自动收起该卡片。</value>
+  </data>
+  <data name="Setting_MaxDownloadParseConcurrency_Title" xml:space="preserve">
+    <value>下载与 XML 解析最大并行数</value>
+  </data>
+  <data name="Setting_MaxDownloadParseConcurrency_Desc" xml:space="preserve">
+    <value>PR 评审模式下同时下载 TFVC 文件并解析 XML/X++ 的最大并发工作数（1–16，默认：4）。</value>
+  </data>
+  <data name="Setting_MaxBpConcurrency_Title" xml:space="preserve">
+    <value>Best Practice (BP) 检查最大并行数</value>
+  </data>
+  <data name="Setting_MaxBpConcurrency_Desc" xml:space="preserve">
+    <value>在 PR 评审窗口中按需执行 BP 检查时的最大并发数（1–8，默认：3）。</value>
+  </data>
+  <data name="Setting_TempCacheRetention_Title" xml:space="preserve">
+    <value>临时对比缓存保留时长（小时）</value>
+  </data>
+  <data name="Setting_TempCacheRetention_Desc" xml:space="preserve">
+    <value>启动 Visual Studio 时自动清理超过此时长的遗留临时对比目录（1–720，默认：24）。</value>
+  </data>
+  <data name="Setting_ShowProgressDialog_Title" xml:space="preserve">
+    <value>多文件对比时显示原生 Visual Studio 进度与取消弹窗</value>
+  </data>
+  <data name="Setting_ShowProgressDialog_Desc" xml:space="preserve">
+    <value>在批量下载和智能预处理期间显示可取消的 Visual Studio 原生进度对话框。</value>
+  </data>
+  <data name="Setting_UseExternalDiffTool_Title" xml:space="preserve">
+    <value>优先使用 TFVC 已配置的外部对比工具</value>
+  </data>
+  <data name="Setting_UseExternalDiffTool_Desc" xml:space="preserve">
+    <value>关闭后，即使 TFVC 配置了外部工具，逐文件对比也将始终在 Visual Studio 内置 Diff 窗口中打开。</value>
   </data>
   <data name="Setting_EnableD365SmartDiff_Title" xml:space="preserve">
     <value>启用 D365 F&amp;O 智能 XML 解析</value>

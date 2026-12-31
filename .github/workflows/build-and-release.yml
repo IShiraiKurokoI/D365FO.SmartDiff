@@ -1,0 +1,189 @@
+name: Build and Release VSIX
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Optional custom version override (leave blank for automatic 1.yymmdd.hhmmss in UTC+8)'
+        required: false
+        type: string
+      prerelease:
+        description: 'Mark the GitHub Release as a prerelease'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-and-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET 10 SDK (for Core & Tests)
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Compute build version (1.yymmdd.hhmmss)
+        id: ver
+        run: |
+          $manual = "${{ inputs.version }}".Trim()
+          if (-not [string]::IsNullOrWhiteSpace($manual)) {
+            if ($manual -notmatch '^\d+\.\d+\.\d+(\.\d+)?$') {
+              throw "Invalid version format '$manual'. Expected numeric segments like 1.261231.090541."
+            }
+            $version = $manual
+          } else {
+            $nowUtc8 = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTimeOffset]::UtcNow, 'China Standard Time')
+            $version = "1." + $nowUtc8.ToString("yyMMdd.HHmmss")
+          }
+          $tag = "v$version"
+          Write-Host "Build Version: $version (Tag: $tag)"
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Run Core unit tests
+        run: |
+          dotnet test D365FO.SmartDiff.Core.Tests\D365FO.SmartDiff.Core.Tests.csproj -c Release --nologo
+
+      - name: Stamp VSIX manifest versions
+        env:
+          BUILD_VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          $manifests = @(
+            "D365FO.SmartDiff.VS2022\source.extension.vsixmanifest",
+            "D365FO.SmartDiff.VS2026\source.extension.vsixmanifest"
+          )
+          foreach ($path in $manifests) {
+            $content = Get-Content -Path $path -Raw -Encoding utf8
+            $updated = [regex]::Replace(
+              $content,
+              '(<Identity\b[^>]*\bVersion=")[^"]+(")',
+              "`${1}$env:BUILD_VERSION`${2}",
+              1
+            )
+            if ($updated -eq $content) {
+              throw "Failed to stamp <Identity Version=...> in $path"
+            }
+            [System.IO.File]::WriteAllText((Resolve-Path $path).Path, $updated, (New-Object System.Text.UTF8Encoding($false)))
+            Write-Host "Stamped $path -> Version=$env:BUILD_VERSION"
+          }
+
+      - name: Restore and build VS 2022 & VS 2026 VSIX packages
+        run: |
+          msbuild D365FO.SmartDiff.VS2022\D365FO.SmartDiff.VS2022.csproj /t:Restore /v:minimal /nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          msbuild D365FO.SmartDiff.VS2026\D365FO.SmartDiff.VS2026.csproj /t:Restore /v:minimal /nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $vssdkPkg = Get-ChildItem "$env:USERPROFILE\.nuget\packages\microsoft.vssdk.buildtools" -Directory |
+            Sort-Object Name -Descending |
+            Select-Object -First 1
+          if (-not $vssdkPkg) {
+            throw "Microsoft.VSSDK.BuildTools NuGet package was not found after restore."
+          }
+          $vsTools = Join-Path $vssdkPkg.FullName "tools"
+          Write-Host "Using VSToolsPath: $vsTools"
+
+          msbuild D365FO.SmartDiff.VS2022\D365FO.SmartDiff.VS2022.csproj /p:Configuration=Release /p:DeployExtension=false /p:VSToolsPath="$vsTools" /v:minimal /nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          msbuild D365FO.SmartDiff.VS2026\D365FO.SmartDiff.VS2026.csproj /p:Configuration=Release /p:DeployExtension=false /p:VSToolsPath="$vsTools" /v:minimal /nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Collect VSIX artifacts and SHA-256 checksums
+        env:
+          BUILD_VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          $distDir = Join-Path $PWD "dist"
+          New-Item -ItemType Directory -Path $distDir -Force | Out-Null
+
+          $vs2022Out = Join-Path $distDir "D365FO.SmartDiff.VS2022-v$env:BUILD_VERSION.vsix"
+          $vs2026Out = Join-Path $distDir "D365FO.SmartDiff.VS2026-v$env:BUILD_VERSION.vsix"
+
+          Copy-Item "D365FO.SmartDiff.VS2022\bin\Release\D365FO.SmartDiff.VS2022.vsix" $vs2022Out -Force
+          Copy-Item "D365FO.SmartDiff.VS2026\bin\Release\D365FO.SmartDiff.VS2026.vsix" $vs2026Out -Force
+
+          $hashes = @(
+            (Get-FileHash $vs2022Out -Algorithm SHA256),
+            (Get-FileHash $vs2026Out -Algorithm SHA256)
+          ) | ForEach-Object { "$($_.Hash.ToLowerInvariant())  $(Split-Path $_.Path -Leaf)" }
+
+          $checksumFile = Join-Path $distDir "SHA256SUMS.txt"
+          [System.IO.File]::WriteAllLines($checksumFile, $hashes, (New-Object System.Text.UTF8Encoding($false)))
+
+          Get-ChildItem $distDir | Format-Table Name, Length -AutoSize
+          Get-Content $checksumFile
+
+      - name: Upload VSIX build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: D365FO.SmartDiff-v${{ steps.ver.outputs.version }}
+          path: dist/*
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BUILD_VERSION: ${{ steps.ver.outputs.version }}
+          RELEASE_TAG: ${{ steps.ver.outputs.tag }}
+          IS_PRERELEASE: ${{ inputs.prerelease == true }}
+        run: |
+          $notesLines = @(
+            "## D365FO SmartDiff $env:RELEASE_TAG",
+            "",
+            "### Downloads",
+            "- **Visual Studio 2026 (18.x)**: ``D365FO.SmartDiff.VS2026-v$env:BUILD_VERSION.vsix``",
+            "- **Visual Studio 2022 (17.x)**: ``D365FO.SmartDiff.VS2022-v$env:BUILD_VERSION.vsix``",
+            "- **Checksums**: ``SHA256SUMS.txt``",
+            "",
+            "> Close all Visual Studio instances, then double-click the matching ``.vsix`` file to install or upgrade.",
+            "",
+            "---"
+          )
+
+          $notesFile = Join-Path $env:RUNNER_TEMP "release-notes.md"
+          [System.IO.File]::WriteAllLines($notesFile, $notesLines, (New-Object System.Text.UTF8Encoding($false)))
+
+          $argsList = @(
+            "release", "create", $env:RELEASE_TAG,
+            "dist\D365FO.SmartDiff.VS2022-v$env:BUILD_VERSION.vsix",
+            "dist\D365FO.SmartDiff.VS2026-v$env:BUILD_VERSION.vsix",
+            "dist\SHA256SUMS.txt",
+            "--target", $env:GITHUB_SHA,
+            "--title", "D365FO SmartDiff $env:RELEASE_TAG",
+            "--notes-file", $notesFile,
+            "--generate-notes"
+          )
+
+          if ($env:IS_PRERELEASE -eq 'true') {
+            $argsList += "--prerelease"
+          }
+
+          gh @argsList
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

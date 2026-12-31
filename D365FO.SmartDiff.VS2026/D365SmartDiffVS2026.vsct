@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CommandTable xmlns="http://schemas.microsoft.com/VisualStudio/2005-10-18/CommandTable" xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <Extern href="stdidcmd.h" />
+  <Extern href="vsshlids.h" />
+
+  <Commands package="guidD365SmartDiffVS2026Package">
+    <Buttons>
+      <Button guid="guidD365SmartDiffVS2026CmdSet" id="cmdidConfigureTfvcDiffTool" priority="0x0100" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_TOOLS_EXT_TOOLS" />
+        <CommandFlag>CommandWellOnly</CommandFlag>
+        <Strings>
+          <ButtonText>Configure TFVC Diff Tool...</ButtonText>
+        </Strings>
+      </Button>
+
+      <Button guid="guidD365SmartDiffVS2026CmdSet" id="cmdidClearSmartDiffCaches" priority="0x0101" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_TOOLS_EXT_TOOLS" />
+        <CommandFlag>CommandWellOnly</CommandFlag>
+        <Strings>
+          <ButtonText>Clear BP &amp; Label Caches</ButtonText>
+        </Strings>
+      </Button>
+    </Buttons>
+  </Commands>
+
+  <Symbols>
+    <GuidSymbol name="guidD365SmartDiffVS2026Package" value="{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}" />
+    <GuidSymbol name="guidD365SmartDiffVS2026CmdSet" value="{7A2E3B19-9D4C-4F81-A6B2-5E1C8D0F3A42}">
+      <IDSymbol name="cmdidConfigureTfvcDiffTool" value="0x0100" />
+      <IDSymbol name="cmdidClearSmartDiffCaches" value="0x0101" />
+    </GuidSymbol>
+  </Symbols>
+</CommandTable>

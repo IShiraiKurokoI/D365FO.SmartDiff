@@ -24,16 +24,59 @@ namespace D365FO.SmartDiff.Settings
 		{
 		}
 
-		private const string CategoryPrefix = "d365foSmartDiff.general.";
-		private const string MonikerEnableD365SmartDiff = CategoryPrefix + "enableD365SmartDiff";
-		private const string MonikerOnlyShowChangedMetadata = CategoryPrefix + "onlyShowChangedMetadataProperties";
-		private const string MonikerEnableD365BpCheck = CategoryPrefix + "enableD365BpCheck";
-		private const string MonikerCompareModesAvailable = CategoryPrefix + "compareModesAvailable";
-		private const string MonikerMaxIndividualFiles = CategoryPrefix + "numberOfIndividualFilesToCompareAtATime";
-		private const string MonikerUseSameHeaders = CategoryPrefix + "useSameHeadersForCombinedFiles";
-		private const string MonikerCompareNewFiles = CategoryPrefix + "compareNewFiles";
-		private const string MonikerCompareDeletedFiles = CategoryPrefix + "compareDeletedFiles";
-		private const string MonikerFileExtensionsToIgnore = CategoryPrefix + "fileExtensionsToIgnore";
+		private const string RootPrefix = "d365foSmartDiff.";
+		private const string GeneralPrefix = RootPrefix + "general.";
+		private const string SmartDiffPrefix = RootPrefix + "smartDiff.";
+		private const string PrReviewPrefix = RootPrefix + "prReview.";
+		private const string PerformancePrefix = RootPrefix + "performance.";
+		private const string DiffToolPrefix = RootPrefix + "diffTool.";
+
+		// General
+		private const string MonikerCompareModesAvailable = GeneralPrefix + "compareModesAvailable";
+		private const string MonikerDefaultCompareMode = GeneralPrefix + "defaultCompareMode";
+		private const string MonikerMaxIndividualFiles = GeneralPrefix + "numberOfIndividualFilesToCompareAtATime";
+		private const string MonikerUseSameHeaders = GeneralPrefix + "useSameHeadersForCombinedFiles";
+		private const string MonikerCompareNewFiles = GeneralPrefix + "compareNewFiles";
+		private const string MonikerCompareDeletedFiles = GeneralPrefix + "compareDeletedFiles";
+		private const string MonikerInterceptContextMenu = GeneralPrefix + "interceptContextMenuCompare";
+		private const string MonikerUiLanguagePreference = GeneralPrefix + "uiLanguagePreference";
+		private const string MonikerFileExtensionsToIgnore = GeneralPrefix + "fileExtensionsToIgnore";
+
+		// Smart Diff & Best Practice
+		private const string MonikerEnableD365SmartDiff = SmartDiffPrefix + "enableD365SmartDiff";
+		private const string MonikerOnlyShowChangedMetadata = SmartDiffPrefix + "onlyShowChangedMetadataProperties";
+		private const string MonikerEnableLabelHints = SmartDiffPrefix + "enableLabelHints";
+		private const string MonikerEnableD365BpCheck = SmartDiffPrefix + "enableD365BpCheck";
+		private const string MonikerBpCheckTimeoutSeconds = SmartDiffPrefix + "bpCheckTimeoutSeconds";
+		private const string MonikerPackagesLocalDirOverride = SmartDiffPrefix + "packagesLocalDirectoryOverride";
+
+		// PR Review Preferences
+		private const string MonikerDefaultPrLayout = PrReviewPrefix + "defaultLayout";
+		private const string MonikerDefaultPrContextLines = PrReviewPrefix + "defaultContextLines";
+		private const string MonikerDefaultPrIgnoreWhitespace = PrReviewPrefix + "defaultIgnoreWhitespace";
+		private const string MonikerEnableInlineWordDiff = PrReviewPrefix + "enableInlineWordDiff";
+		private const string MonikerAutoCollapseFileThreshold = PrReviewPrefix + "autoCollapseFileThreshold";
+		private const string MonikerAutoCollapseLineThreshold = PrReviewPrefix + "autoCollapseLineThreshold";
+		private const string MonikerCollapseWhenViewed = PrReviewPrefix + "collapseCardWhenMarkedViewed";
+
+		// Performance & Parallelism
+		private const string MonikerMaxDownloadParseConcurrency = PerformancePrefix + "maxDownloadAndParseConcurrency";
+		private const string MonikerMaxBpConcurrency = PerformancePrefix + "maxBpCheckConcurrency";
+		private const string MonikerTempCacheRetentionHours = PerformancePrefix + "tempCacheRetentionHours";
+		private const string MonikerShowProgressDialog = PerformancePrefix + "showProgressDialog";
+
+		// Diff Tool
+		private const string MonikerUseExternalDiffTool = DiffToolPrefix + "useExternalDiffTool";
+
+		private static readonly string[] SubscriptionPatterns = new[]
+		{
+			"d365foSmartDiff.*",
+			"d365foSmartDiff.general.*",
+			"d365foSmartDiff.smartDiff.*",
+			"d365foSmartDiff.prReview.*",
+			"d365foSmartDiff.performance.*",
+			"d365foSmartDiff.diffTool.*"
+		};
 
 		private static readonly object SyncLock = new object();
 		private static IDisposable _changeSubscription;
@@ -66,7 +109,7 @@ namespace D365FO.SmartDiff.Settings
 
 				IDisposable subscription = reader.SubscribeToChanges(
 					update => OnUnifiedSettingsChanged(package, reader, update),
-					new[] { "d365foSmartDiff.*" });
+					SubscriptionPatterns);
 
 				lock (SyncLock)
 				{
@@ -137,24 +180,15 @@ namespace D365FO.SmartDiff.Settings
 				return;
 			}
 
-			if (TryReadValue(reader, MonikerEnableD365SmartDiff, out bool enableSmartDiff))
-			{
-				target.EnableD365SmartDiff = enableSmartDiff;
-			}
-
-			if (TryReadValue(reader, MonikerOnlyShowChangedMetadata, out bool onlyChangedMeta))
-			{
-				target.OnlyShowChangedMetadataProperties = onlyChangedMeta;
-			}
-
-			if (TryReadValue(reader, MonikerEnableD365BpCheck, out bool enableBp))
-			{
-				target.EnableD365BpCheck = enableBp;
-			}
-
+			// General
 			if (TryReadValue(reader, MonikerCompareModesAvailable, out string compareModeStr))
 			{
 				target.CompareModesAvailable = ParseCompareMode(compareModeStr);
+			}
+
+			if (TryReadValue(reader, MonikerDefaultCompareMode, out string defaultModeStr))
+			{
+				target.CompareModeToUse = ParseDefaultCompareMode(defaultModeStr);
 			}
 
 			if (TryReadValue(reader, MonikerMaxIndividualFiles, out int maxFiles))
@@ -179,10 +213,116 @@ namespace D365FO.SmartDiff.Settings
 				target.CompareDeletedFiles = compareDeleted;
 			}
 
+			if (TryReadValue(reader, MonikerInterceptContextMenu, out bool interceptContextMenu))
+			{
+				target.InterceptContextMenuCompare = interceptContextMenu;
+			}
+
+			if (TryReadValue(reader, MonikerUiLanguagePreference, out string uiLangStr))
+			{
+				target.UiLanguagePreference = ParseUiLanguagePreference(uiLangStr);
+			}
+
 			if (TryReadValue(reader, MonikerFileExtensionsToIgnore, out string ignoredExtensions))
 			{
 				target.FileExtensionsToIgnore = ignoredExtensions ?? string.Empty;
 			}
+
+			// D365 Smart Diff & Best Practice
+			if (TryReadValue(reader, MonikerEnableD365SmartDiff, out bool enableSmartDiff))
+			{
+				target.EnableD365SmartDiff = enableSmartDiff;
+			}
+
+			if (TryReadValue(reader, MonikerOnlyShowChangedMetadata, out bool onlyChangedMeta))
+			{
+				target.OnlyShowChangedMetadataProperties = onlyChangedMeta;
+			}
+
+			if (TryReadValue(reader, MonikerEnableLabelHints, out bool enableLabelHints))
+			{
+				target.EnableLabelHints = enableLabelHints;
+			}
+
+			if (TryReadValue(reader, MonikerEnableD365BpCheck, out bool enableBp))
+			{
+				target.EnableD365BpCheck = enableBp;
+			}
+
+			if (TryReadValue(reader, MonikerBpCheckTimeoutSeconds, out int bpTimeout))
+			{
+				target.BpCheckTimeoutSeconds = bpTimeout;
+			}
+
+			if (TryReadValue(reader, MonikerPackagesLocalDirOverride, out string packagesDirOverride))
+			{
+				target.PackagesLocalDirectoryOverride = packagesDirOverride ?? string.Empty;
+			}
+
+			// PR Review Preferences
+			if (TryReadValue(reader, MonikerDefaultPrLayout, out string defaultLayoutStr))
+			{
+				target.DefaultPrDiffLayout = ParsePrLayout(defaultLayoutStr);
+			}
+
+			if (TryReadValue(reader, MonikerDefaultPrContextLines, out string defaultContextStr))
+			{
+				target.DefaultPrContextLines = ParsePrContextLines(defaultContextStr);
+			}
+
+			if (TryReadValue(reader, MonikerDefaultPrIgnoreWhitespace, out bool defaultIgnoreWs))
+			{
+				target.DefaultPrIgnoreWhitespace = defaultIgnoreWs;
+			}
+
+			if (TryReadValue(reader, MonikerEnableInlineWordDiff, out bool enableInlineWordDiff))
+			{
+				target.EnableInlineWordDiff = enableInlineWordDiff;
+			}
+
+			if (TryReadValue(reader, MonikerAutoCollapseFileThreshold, out int autoCollapseFiles))
+			{
+				target.AutoCollapseFileThreshold = autoCollapseFiles;
+			}
+
+			if (TryReadValue(reader, MonikerAutoCollapseLineThreshold, out int autoCollapseLines))
+			{
+				target.AutoCollapseLineThreshold = autoCollapseLines;
+			}
+
+			if (TryReadValue(reader, MonikerCollapseWhenViewed, out bool collapseWhenViewed))
+			{
+				target.CollapseCardWhenMarkedViewed = collapseWhenViewed;
+			}
+
+			// Performance & Parallelism
+			if (TryReadValue(reader, MonikerMaxDownloadParseConcurrency, out int maxDownloadConcurrency))
+			{
+				target.MaxDownloadAndParseConcurrency = maxDownloadConcurrency;
+			}
+
+			if (TryReadValue(reader, MonikerMaxBpConcurrency, out int maxBpConcurrency))
+			{
+				target.MaxBpCheckConcurrency = maxBpConcurrency;
+			}
+
+			if (TryReadValue(reader, MonikerTempCacheRetentionHours, out int retentionHours))
+			{
+				target.TempCacheRetentionHours = retentionHours;
+			}
+
+			if (TryReadValue(reader, MonikerShowProgressDialog, out bool showProgressDialog))
+			{
+				target.ShowProgressDialog = showProgressDialog;
+			}
+
+			// Diff Tool
+			if (TryReadValue(reader, MonikerUseExternalDiffTool, out bool useExternalDiffTool))
+			{
+				target.UseExternalDiffTool = useExternalDiffTool;
+			}
+
+			target.ApplyRuntimeSideEffects();
 		}
 
 		private static bool TryReadValue<T>(ISettingsReader reader, string moniker, out T value)
@@ -217,6 +357,61 @@ namespace D365FO.SmartDiff.Settings
 			}
 
 			return CompareModes.AllowUserToChoose;
+		}
+
+		private static CompareModes ParseDefaultCompareMode(string value)
+		{
+			if (string.Equals(value, "individualFiles", StringComparison.OrdinalIgnoreCase))
+			{
+				return CompareModes.IndividualFiles;
+			}
+
+			return CompareModes.CombinedIntoSingleFile;
+		}
+
+		private static UiLanguagePreference ParseUiLanguagePreference(string value)
+		{
+			if (string.Equals(value, "english", StringComparison.OrdinalIgnoreCase))
+			{
+				return UiLanguagePreference.English;
+			}
+
+			if (string.Equals(value, "chinese", StringComparison.OrdinalIgnoreCase))
+			{
+				return UiLanguagePreference.Chinese;
+			}
+
+			if (string.Equals(value, "japanese", StringComparison.OrdinalIgnoreCase))
+			{
+				return UiLanguagePreference.Japanese;
+			}
+
+			return UiLanguagePreference.Auto;
+		}
+
+		private static PrDiffLayoutMode ParsePrLayout(string value)
+		{
+			if (string.Equals(value, "split", StringComparison.OrdinalIgnoreCase))
+			{
+				return PrDiffLayoutMode.Split;
+			}
+
+			return PrDiffLayoutMode.Unified;
+		}
+
+		private static int ParsePrContextLines(string value)
+		{
+			if (string.Equals(value, "all", StringComparison.OrdinalIgnoreCase))
+			{
+				return -1;
+			}
+
+			if (int.TryParse(value, out int parsed))
+			{
+				return DiffAllFilesSettings.NormalizeContextLines(parsed);
+			}
+
+			return 3;
 		}
 #else
 		public static Task InitializeAsync(AsyncPackage package, CancellationToken cancellationToken)

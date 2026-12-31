@@ -39,13 +39,28 @@ A single AOT XML file can contain both X++ methods and metadata. SmartDiff shows
 
 ---
 
-## Default Options (`Tools -> Options -> D365FO SmartDiff -> General`)
+## Settings & Configurable Options
 
-| Option | Default | Description |
-| --- | :---: | --- |
-| **Enable D365 F&O smart XML parsing** | **On (`true`)** | Transforms whitelisted D365 AOT XML into X++ and flattened metadata views. |
-| **Only show changed metadata properties** | **On (`true`)** | Displays only added, removed, or modified metadata properties, ignoring XML order noise. |
-| **Enable Best Practice (BP) check automatically** | **Off (`false`)** | Off by default for speed; can be enabled globally or triggered on demand inside the PR Review window. |
+- **Visual Studio 2026**: Fully migrated to the native **Unified Settings UI** (`Tools -> Options -> D365FO SmartDiff`) with 5 dedicated categories (`General`, `D365 Smart Diff & BP`, `PR Review View`, `Performance & Parallelism`, `Diff Tool & Maintenance`) and native action buttons (**Configure TFVC Diff Tool...**, **Clear BP & Label Caches**).
+- **Visual Studio 2022**: Uses the classic tabbed **Tools -> Options -> D365FO SmartDiff** pages (`General` and `Diff Tool`) with full parity across all configurable options.
+
+| Category | Option | Default | Description |
+| --- | --- | :---: | --- |
+| **General** | Comparison mode & default mode | Allow switching (`PR Review`) | Choose PR Review mode, Individual mode, or Team Explorer toggle + initial state. |
+| **General** | Intercept TFVC right-click Compare menus | **On (`true`)** | Route Team Explorer right-click Compare commands for D365 XML through Smart Diff. |
+| **General** | UI & label resolution language | **Auto** | Follow Visual Studio's UI language or pin English / Chinese / Japanese. |
+| **General** | Compare new / deleted files & ignored extensions | **On** / binaries | Control file inclusion and comma-separated extension filters. |
+| **D365 Smart Diff & BP** | Enable D365 F&O smart XML parsing | **On (`true`)** | Transform whitelisted D365 AOT XML into X++ and flattened metadata views. |
+| **D365 Smart Diff & BP** | Only show changed metadata properties | **On (`true`)** | Display only added, removed, or modified metadata properties. |
+| **D365 Smart Diff & BP** | Show inline D365 label hints | **On (`true`)** | Resolve `@Model:Label` / `@SYS` references inline on code and metadata diffs. |
+| **D365 Smart Diff & BP** | Auto BP check & `xppbp.exe` timeout | **Off** / `45s` | Enable automatic BP checks and tune per-object timeout (`5–300s`). |
+| **D365 Smart Diff & BP** | Custom `PackagesLocalDirectory` override | *(auto)* | Optional folder path override when not using `%SERVICEDRIVE%`. |
+| **PR Review View** | Default layout / context lines / ignore whitespace / inline word diff | `Unified` / `3` / **Off** / **On** | Customize initial PR Review window view preferences. |
+| **PR Review View** | Auto-collapse thresholds & collapse on Viewed | `15` files / `350` lines / **On** | Tune automatic card collapsing for large Shelvesets and Viewed items. |
+| **Performance** | Max download & parse concurrency | `4` (`1–16`) | Tune parallel TFVC download and XML/X++ preprocessing workers. |
+| **Performance** | Max BP check concurrency | `3` (`1–8`) | Tune parallel on-demand BP check workers in PR Review. |
+| **Performance** | Temp cache retention & progress dialog | `24h` (`1–720h`) / **On** | Configure stale temp folder cleanup retention and VS progress dialog. |
+| **Diff Tool** | Use external TFVC diff tool & cache cleanup | **On (`true`)** | Toggle TFVC external diff tools, launch `tf.exe diff /configure`, or clear BP/Label caches. |
 
 ---
 

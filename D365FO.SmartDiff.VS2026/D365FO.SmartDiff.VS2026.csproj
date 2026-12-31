@@ -59,6 +59,11 @@
     </None>
   </ItemGroup>
   <ItemGroup>
+    <VSCTCompile Include="D365SmartDiffVS2026.vsct">
+      <ResourceName>Menus.ctmenu</ResourceName>
+    </VSCTCompile>
+  </ItemGroup>
+  <ItemGroup>
     <EmbeddedResource Include="VSPackage.resx">
       <MergeWithCTO>true</MergeWithCTO>
       <ManifestResourceName>VSPackage</ManifestResourceName>
@@ -128,6 +133,18 @@
     </Content>
     <Content Include="..\LICENSE">
       <Link>LICENSE</Link>
+      <IncludeInVSIX>true</IncludeInVSIX>
+    </Content>
+    <Content Include="..\README.md">
+      <Link>README.md</Link>
+      <IncludeInVSIX>true</IncludeInVSIX>
+    </Content>
+    <Content Include="..\README.zh-CN.md">
+      <Link>README.zh-CN.md</Link>
+      <IncludeInVSIX>true</IncludeInVSIX>
+    </Content>
+    <Content Include="..\README.ja.md">
+      <Link>README.ja.md</Link>
       <IncludeInVSIX>true</IncludeInVSIX>
     </Content>
     <Content Include="..\D365FO.SmartDiff.Shared\Resources\ExtensionIcon.png">

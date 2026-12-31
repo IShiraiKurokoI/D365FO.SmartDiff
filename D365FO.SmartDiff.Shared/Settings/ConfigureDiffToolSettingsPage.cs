@@ -42,6 +42,12 @@ namespace D365FO.SmartDiff.Settings
 			get { return new ConfigureDiffToolSettingsPageControl(); }
 		}
 
+		public override void SaveSettingsToStorage()
+		{
+			base.SaveSettingsToStorage();
+			DiffAllFilesSettings.CurrentSettings?.SaveSettingsToStorage();
+		}
+
 		#endregion
 	}
 }

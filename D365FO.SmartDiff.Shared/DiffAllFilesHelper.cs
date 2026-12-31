@@ -184,9 +184,9 @@ namespace D365FO.SmartDiff
 		}
 
 		/// <summary>
-		/// Best-effort cleanup of orphaned D365FOSmartDiffTemp subdirectories older than 24 hours.
+		/// Best-effort cleanup of orphaned D365FOSmartDiffTemp subdirectories older than the configured retention period.
 		/// </summary>
-		public static void CleanupStaleTempDirectories()
+		public static void CleanupStaleTempDirectories(int retentionHours = 24)
 		{
 			try
 			{
@@ -196,7 +196,8 @@ namespace D365FO.SmartDiff
 					return;
 				}
 
-				DateTime cutoffUtc = DateTime.UtcNow.AddHours(-24);
+				int hours = retentionHours < 1 ? 1 : retentionHours;
+				DateTime cutoffUtc = DateTime.UtcNow.AddHours(-hours);
 				foreach (string dir in Directory.GetDirectories(tempRoot))
 				{
 					try

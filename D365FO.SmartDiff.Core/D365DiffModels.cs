@@ -19,6 +19,12 @@ namespace D365FO.SmartDiff.Core
         public bool OnlyShowChangedMetadataProperties { get; set; } = true;
 
         /// <summary>
+        /// When true, resolves D365 label references (@Model:LabelId / @SYS12345) into inline hints
+        /// on metadata changes and code diff lines. Default: true.
+        /// </summary>
+        public bool EnableLabelHints { get; set; } = true;
+
+        /// <summary>
         /// Enables Best Practice (BP) checking (Section 1). Default: false to avoid extra latency during routine diffs.
         /// </summary>
         public bool EnableBpCheck { get; set; } = false;
@@ -27,6 +33,21 @@ namespace D365FO.SmartDiff.Core
         /// Timeout in seconds when invoking out-of-process xppbp.exe. Default: 45 seconds.
         /// </summary>
         public int BpCheckTimeoutSeconds { get; set; } = 45;
+
+        /// <summary>
+        /// When true, ignores indentation and extra whitespace differences when computing code diffs. Default: false.
+        /// </summary>
+        public bool IgnoreWhitespace { get; set; } = false;
+
+        /// <summary>
+        /// When true, computes token-level intra-line change highlighting for modified lines. Default: true.
+        /// </summary>
+        public bool EnableInlineWordDiff { get; set; } = true;
+
+        /// <summary>
+        /// Optional custom path to D365 F&amp;O PackagesLocalDirectory. When empty, resolved automatically via SERVICEDRIVE.
+        /// </summary>
+        public string PackagesLocalDirectoryOverride { get; set; } = string.Empty;
 
         /// <summary>
         /// Output file extension used for generated virtual diff files so editors apply X++ syntax highlighting.

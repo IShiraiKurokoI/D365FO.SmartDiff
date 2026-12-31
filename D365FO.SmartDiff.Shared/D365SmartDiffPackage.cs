@@ -74,16 +74,20 @@ namespace D365FO.SmartDiff
 		{
 			Instance = this;
 
-			JoinableTaskFactory.RunAsync(async () =>
-			{
-				await TaskScheduler.Default;
-				DiffAllFilesHelper.CleanupStaleTempDirectories();
-			}).FireAndForget();
-
 			await JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
 			await UiStrings.SyncFromVisualStudioAsync();
 			InitializeSettings();
 			await UnifiedSettingsBridge.InitializeAsync(this, cancellationToken);
+
+			int retentionHours = DiffAllFilesSettings.CurrentSettings != null
+				? DiffAllFilesSettings.CurrentSettings.TempCacheRetentionHours
+				: 24;
+
+			JoinableTaskFactory.RunAsync(async () =>
+			{
+				await TaskScheduler.Default;
+				DiffAllFilesHelper.CleanupStaleTempDirectories(retentionHours);
+			}).FireAndForget();
 		}
 
 		protected override void Dispose(bool disposing)
@@ -99,7 +103,11 @@ namespace D365FO.SmartDiff
 		{
 			// Load the current settings for this package and save a handle to them.
 			var previouslySavedSettings = GetDialogPage(typeof(DiffAllFilesSettings)) as DiffAllFilesSettings;
-			DiffAllFilesSettings.CurrentSettings = previouslySavedSettings;
+			if (previouslySavedSettings != null)
+			{
+				previouslySavedSettings.ApplyRuntimeSideEffects();
+				DiffAllFilesSettings.CurrentSettings = previouslySavedSettings;
+			}
 		}
 
 		/// <summary>

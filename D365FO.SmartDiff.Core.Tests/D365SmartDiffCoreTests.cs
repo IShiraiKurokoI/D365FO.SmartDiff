@@ -1173,5 +1173,148 @@ public class BrokenDraftClass
                 try { Directory.Delete(tempDir, true); } catch { }
             }
         }
+
+        [Fact]
+        public async Task BuildReviewFileAsync_HonorsConfigurableDiffOptions_LabelHintsWhitespaceInlineDiffAndPackagesOverride()
+        {
+            string tempRoot = Path.Combine(Path.GetTempPath(), "D365ConfigurableOptsTest_" + Guid.NewGuid().ToString("N"));
+            string pkgRoot = Path.Combine(tempRoot, "PackagesLocalDirectory");
+            string labelDir = Path.Combine(pkgRoot, "MyPkg", "MyModel", "AxLabelFile", "LabelResources", "en-US");
+            Directory.CreateDirectory(labelDir);
+            File.WriteAllText(Path.Combine(labelDir, "MyModel.en-US.label.txt"), "OrderLabel=Custom Order Caption\n");
+
+            const string leftXml = @"<?xml version=""1.0"" encoding=""utf-8""?>
+<AxClass xmlns:i=""http://www.w3.org/2001/XMLSchema-instance"">
+  <Name>OptTestClass</Name>
+  <Label>@MyModel:OrderLabel</Label>
+  <SourceCode>
+    <Declaration><![CDATA[
+public final class OptTestClass
+{
+}
+]]></Declaration>
+    <Methods>
+      <Method>
+        <Name>run</Name>
+        <Source><![CDATA[
+    public void run()
+    {
+        int x = 10;
+        info(""@MyModel:OrderLabel"");
+    }
+]]></Source>
+      </Method>
+    </Methods>
+  </SourceCode>
+</AxClass>";
+
+            const string rightXml = @"<?xml version=""1.0"" encoding=""utf-8""?>
+<AxClass xmlns:i=""http://www.w3.org/2001/XMLSchema-instance"">
+  <Name>OptTestClass</Name>
+  <Label>UpdatedLabel</Label>
+  <SourceCode>
+    <Declaration><![CDATA[
+public final class OptTestClass
+{
+}
+]]></Declaration>
+    <Methods>
+      <Method>
+        <Name>run</Name>
+        <Source><![CDATA[
+    public void run()
+    {
+            int x = 20;
+            info(""@MyModel:OrderLabel"");
+    }
+]]></Source>
+      </Method>
+    </Methods>
+  </SourceCode>
+</AxClass>";
+
+            D365LabelResolver.ClearAllCaches();
+            try
+            {
+                string srcPath = Path.Combine(tempRoot, "src.xml");
+                string tgtPath = Path.Combine(tempRoot, "tgt.xml");
+                File.WriteAllText(srcPath, leftXml);
+                File.WriteAllText(tgtPath, rightXml);
+
+                var preprocessor = new D365DiffPreprocessor();
+                var req = new D365PreprocessRequest
+                {
+                    SourceFilePath = srcPath,
+                    TargetFilePath = tgtPath,
+                    OriginalLogicalPath = @"$/Main/AxClass/OptTestClass.xml",
+                    OutputDirectory = tempRoot
+                };
+
+                // 1. With label hints enabled + PackagesLocalDirectoryOverride + ignoreWhitespace + inline word diff disabled
+                var optsNoInline = new D365DiffOptions
+                {
+                    EnableSmartDiff = true,
+                    EnableLabelHints = true,
+                    IgnoreWhitespace = true,
+                    EnableInlineWordDiff = false,
+                    PackagesLocalDirectoryOverride = pkgRoot
+                };
+                var model1 = await preprocessor.BuildReviewFileAsync(req, optsNoInline, contextLines: 5);
+
+                // Whitespace-only indentation change on info(...) is ignored -> only 1 added & 1 removed line
+                Assert.Equal(1, model1.AddedLines);
+                Assert.Equal(1, model1.RemovedLines);
+                // Inline word diff disabled -> no InlineSegments computed
+                var modifiedLine = model1.CodeDiff.Hunks.SelectMany(h => h.Lines).First(l => l.Kind == DiffLineKind.Added);
+                Assert.Null(modifiedLine.InlineSegments);
+                // Label hint resolved from custom PackagesLocalDirectoryOverride on both metadata and code context lines
+                Assert.Contains(model1.MetadataChanges, m => !string.IsNullOrEmpty(m.OldLabelHint) && m.OldLabelHint.Contains("Custom Order Caption"));
+                Assert.Contains(model1.CodeDiff.Hunks.SelectMany(h => h.Lines), l => !string.IsNullOrEmpty(l.LabelHint) && l.LabelHint.Contains("Custom Order Caption"));
+
+                // 2. With EnableLabelHints = false -> both metadata and code label hints suppressed
+                var optsNoHints = new D365DiffOptions
+                {
+                    EnableSmartDiff = true,
+                    EnableLabelHints = false,
+                    IgnoreWhitespace = false,
+                    EnableInlineWordDiff = true,
+                    PackagesLocalDirectoryOverride = pkgRoot
+                };
+                var model2 = await preprocessor.BuildReviewFileAsync(req, optsNoHints, contextLines: 3);
+
+                Assert.Equal(2, model2.AddedLines);
+                Assert.Equal(2, model2.RemovedLines);
+                Assert.All(model2.MetadataChanges, m => Assert.True(string.IsNullOrEmpty(m.OldLabelHint) && string.IsNullOrEmpty(m.NewLabelHint)));
+                Assert.All(model2.CodeDiff.Hunks.SelectMany(h => h.Lines), l => Assert.True(string.IsNullOrEmpty(l.LabelHint)));
+            }
+            finally
+            {
+                D365LabelResolver.ClearAllCaches();
+                try { Directory.Delete(tempRoot, true); } catch { }
+            }
+        }
+
+        [Fact]
+        public void EnvironmentLocator_PrefersCustomPackagesLocalDirectoryOverride()
+        {
+            string tempDir = Path.Combine(Path.GetTempPath(), "D365CustomPkgRoot_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+            string previous = D365EnvironmentLocator.CustomPackagesLocalDirectory;
+
+            try
+            {
+                D365EnvironmentLocator.CustomPackagesLocalDirectory = tempDir;
+                Assert.Equal(tempDir, D365EnvironmentLocator.GetPackagesLocalDirectory());
+
+                // Non-existent override falls back cleanly without throwing
+                D365EnvironmentLocator.CustomPackagesLocalDirectory = Path.Combine(tempDir, "DoesNotExist");
+                Assert.NotEqual(Path.Combine(tempDir, "DoesNotExist"), D365EnvironmentLocator.GetPackagesLocalDirectory());
+            }
+            finally
+            {
+                D365EnvironmentLocator.CustomPackagesLocalDirectory = previous;
+                try { Directory.Delete(tempDir, true); } catch { }
+            }
+        }
     }
 }

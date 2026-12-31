@@ -3,9 +3,11 @@
     <Metadata>
         <Identity Id="09FCC9E4-6C2E-484A-9EFD-099B500B2B00" Version="1.0.0" Language="en-US" Publisher="Kurokawa_Nene" />
         <DisplayName>D365FO SmartDiff (VS 2022)</DisplayName>
-        <Description xml:space="preserve">Dynamics 365 Finance &amp; Operations smart TFVC diff extension for VS 2022: GitHub PR-style review window, X++ extraction, D365 metadata property diff with XPath, per-file Raw XML toggle, on-demand Best Practice checks, and EN/ZH/JA auto-localization.</Description>
-        <MoreInfo>https://github.com/Kurokawa_Nene/D365FO.SmartDiff</MoreInfo>
+        <Description xml:space="preserve">Smart TFVC diff and GitHub PR-style code review for Dynamics 365 Finance &amp; Operations in Visual Studio 2022. Extracts clean X++ methods, shows noise-free AOT metadata diffs with exact XPath and inline label hints, supports per-file Raw XML toggle, on-demand Best Practice checks, configurable concurrency/preferences, and EN/ZH/JA localization.</Description>
+        <MoreInfo>https://github.com/IShiraiKurokoI/D365FO.SmartDiff#readme</MoreInfo>
         <License>LICENSE</License>
+        <GettingStartedGuide>https://github.com/IShiraiKurokoI/D365FO.SmartDiff#review-a-changeset</GettingStartedGuide>
+        <ReleaseNotes>https://github.com/IShiraiKurokoI/D365FO.SmartDiff/releases</ReleaseNotes>
         <Icon>FilesFromShared\Resources\ExtensionIcon.png</Icon>
         <PreviewImage>FilesFromShared\Resources\PreviewImage.png</PreviewImage>
         <Tags>D365, Dynamics 365, F&amp;O, X++, Diff, Compare, Review, TFVC, Pending Changes, Changeset, Shelveset, Code Review</Tags>

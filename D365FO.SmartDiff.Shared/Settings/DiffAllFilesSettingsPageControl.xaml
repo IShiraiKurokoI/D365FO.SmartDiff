@@ -7,7 +7,7 @@
 						 xmlns:QC="clr-namespace:QuickConverter;assembly=QuickConverter"
 						 xmlns:loc="clr-namespace:D365FO.SmartDiff"
 						 mc:Ignorable="d" 
-						 d:DesignHeight="340" d:DesignWidth="420" LostKeyboardFocus="UserControl_LostKeyboardFocus">
+						 d:DesignHeight="420" d:DesignWidth="480" LostKeyboardFocus="UserControl_LostKeyboardFocus">
 	<UserControl.Resources>
 		<Style TargetType="{x:Type Button}">
 			<Setter Property="Padding" Value="8,4" />
@@ -18,6 +18,9 @@
 			<Setter Property="VerticalAlignment" Value="Center" />
 			<Setter Property="ToolTipService.ShowDuration" Value="60000" />
 		</Style>
+		<Style TargetType="{x:Type ComboBox}">
+			<Setter Property="ToolTipService.ShowDuration" Value="60000" />
+		</Style>
 		<Style TargetType="{x:Type TextBlock}">
 			<Setter Property="ToolTipService.ShowDuration" Value="60000" />
 		</Style>
@@ -25,84 +28,335 @@
 			<Setter Property="ToolTipService.ShowDuration" Value="60000" />
 		</Style>
 		<Style TargetType="{x:Type GroupBox}">
-			<Setter Property="Padding" Value="4" />
+			<Setter Property="Padding" Value="6" />
 		</Style>
 	</UserControl.Resources>
 
-	<ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,4,4">
-		<StackPanel Orientation="Vertical" Margin="0">
-			
-			<GroupBox Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptGroupGeneral}">
-				<StackPanel Orientation="Vertical">
-					<CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptCompareNewFiles}"
-							  IsChecked="{Binding Path=CompareNewFiles}"
-							  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptCompareNewFilesTooltip}" />
-					<CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptCompareDeletedFiles}"
-							  IsChecked="{Binding Path=CompareDeletedFiles}"
-							  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptCompareDeletedFilesTooltip}" />
-					<Label Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptExtensionsToIgnore}" Margin="0,5,0,0" />
-					<TextBox Text="{Binding Path=FileExtensionsToIgnore}"
-							 HorizontalAlignment="Stretch"
-							 ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptExtensionsToIgnoreTooltip}" />
-				</StackPanel>
-			</GroupBox>
-
-			<GroupBox Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptGroupCompareMode}" Margin="0,10,0,0">
-				<StackPanel Orientation="Vertical">
-					<RadioButton GroupName="HowToCompareFiles"
-								 Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptModeIndependent}"
-								 IsChecked="{QC:Binding '$P == CompareModes.IndividualFiles', P={Binding Path=CompareModesAvailable, Mode=OneWay}}"
-								 Checked="radioCompareMode_Independent_Checked"
-								 ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptModeIndependentTooltip}" />
-					<StackPanel Orientation="Horizontal" Margin="30,2,0,0">
-						<xctk:IntegerUpDown Minimum="1" Maximum="9999" Increment="1" Value="{Binding Path=NumberOfIndividualFilesToCompareAtATime}" Width="60" />
-						<Label Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptMaxFilesAtATime}"
-							   ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptMaxFilesAtATimeTooltip}" />
-					</StackPanel>
-
-					<RadioButton GroupName="HowToCompareFiles"
-								 Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptModeCombined}"
-								 IsChecked="{QC:Binding '$P == CompareModes.CombinedIntoSingleFile', P={Binding Path=CompareModesAvailable, Mode=OneWay}}"
-								 Checked="radioCompareMode_Combined_Checked"
-								 ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptModeCombinedTooltip}"
-								 Margin="0,10,0,0" />
-					<StackPanel Orientation="Horizontal" Margin="30,0,0,0">
-						<CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptSameCombinedHeaders}"
-								  IsChecked="{Binding Path=UseSameHeadersForCombinedFiles}"
-								  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptSameCombinedHeadersTooltip}" />
-					</StackPanel>
-
-					<RadioButton GroupName="HowToCompareFiles"
-								 Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptModeAllowUser}"
-								 IsChecked="{QC:Binding '$P == CompareModes.AllowUserToChoose', P={Binding Path=CompareModesAvailable, Mode=OneWay}}"
-								 Checked="radioCompareMode_LetUserDecide_Checked"
-								 ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptModeAllowUserTooltip}"
-								 Margin="0,10,0,0" />
-				</StackPanel>
-			</GroupBox>
-
-			<GroupBox Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptGroupD365Smart}" Margin="0,10,0,0">
-				<StackPanel Orientation="Vertical">
-					<CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptEnableD365SmartDiff}"
-							  IsChecked="{Binding Path=EnableD365SmartDiff}"
-							  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptEnableD365SmartDiffTooltip}" />
-					<CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptOnlyChangedMetadata}"
-							  IsChecked="{Binding Path=OnlyShowChangedMetadataProperties}"
-							  IsEnabled="{Binding Path=EnableD365SmartDiff}"
-							  Margin="20,5,0,0"
-							  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptOnlyChangedMetadataTooltip}" />
-					<CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptEnableBpCheck}"
-							  IsChecked="{Binding Path=EnableD365BpCheck}"
-							  IsEnabled="{Binding Path=EnableD365SmartDiff}"
-							  Margin="20,5,0,0"
-							  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptEnableBpCheckTooltip}" />
-				</StackPanel>
-			</GroupBox>
-
+	<DockPanel Margin="0">
+		<StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,4,4">
 			<Button Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptRestoreDefaults}"
-					HorizontalAlignment="Right"
-					Margin="0,10,0,4"
 					Click="btnRestoreDefaultSettings_Click" />
 		</StackPanel>
-	</ScrollViewer>
+
+		<TabControl Margin="0,0,4,0">
+			<!-- Tab 1: General & Compare Modes -->
+			<TabItem Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptTabGeneral}">
+				<ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="6">
+					<StackPanel Orientation="Vertical">
+						<GroupBox Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptGroupGeneral}">
+							<StackPanel Orientation="Vertical">
+								<CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptCompareNewFiles}"
+										  IsChecked="{Binding Path=CompareNewFiles}"
+										  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptCompareNewFilesTooltip}" />
+								<CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptCompareDeletedFiles}"
+										  IsChecked="{Binding Path=CompareDeletedFiles}"
+										  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptCompareDeletedFilesTooltip}" />
+								<CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptInterceptContextMenu}"
+										  IsChecked="{Binding Path=InterceptContextMenuCompare}"
+										  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptInterceptContextMenuTooltip}" />
+
+								<Grid Margin="0,8,0,0">
+									<Grid.ColumnDefinitions>
+										<ColumnDefinition Width="Auto" />
+										<ColumnDefinition Width="*" />
+									</Grid.ColumnDefinitions>
+									<TextBlock Grid.Column="0"
+											   Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptUiLanguage}"
+											   VerticalAlignment="Center"
+											   Margin="0,0,8,0"
+											   ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptUiLanguageTooltip}" />
+									<ComboBox x:Name="cmbUiLanguage"
+											  Grid.Column="1"
+											  SelectionChanged="cmbUiLanguage_SelectionChanged"
+											  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptUiLanguageTooltip}">
+										<ComboBoxItem Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptLangAuto}" Tag="Auto" />
+										<ComboBoxItem Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptLangEn}" Tag="English" />
+										<ComboBoxItem Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptLangZh}" Tag="Chinese" />
+										<ComboBoxItem Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptLangJa}" Tag="Japanese" />
+									</ComboBox>
+								</Grid>
+
+								<Label Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptExtensionsToIgnore}" Margin="0,6,0,0" Padding="0,2" />
+								<TextBox Text="{Binding Path=FileExtensionsToIgnore}"
+										 HorizontalAlignment="Stretch"
+										 ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptExtensionsToIgnoreTooltip}" />
+							</StackPanel>
+						</GroupBox>
+
+						<GroupBox Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptGroupCompareMode}" Margin="0,8,0,0">
+							<StackPanel Orientation="Vertical">
+								<RadioButton GroupName="HowToCompareFiles"
+											 Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptModeIndependent}"
+											 IsChecked="{QC:Binding '$P == CompareModes.IndividualFiles', P={Binding Path=CompareModesAvailable, Mode=OneWay}}"
+											 Checked="radioCompareMode_Independent_Checked"
+											 ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptModeIndependentTooltip}" />
+								<StackPanel Orientation="Horizontal" Margin="24,4,0,0">
+									<xctk:IntegerUpDown Minimum="1" Maximum="9999" Increment="1" Value="{Binding Path=NumberOfIndividualFilesToCompareAtATime}" Width="64" />
+									<Label Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptMaxFilesAtATime}"
+										   ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptMaxFilesAtATimeTooltip}" />
+								</StackPanel>
+
+								<RadioButton GroupName="HowToCompareFiles"
+											 Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptModeCombined}"
+											 IsChecked="{QC:Binding '$P == CompareModes.CombinedIntoSingleFile', P={Binding Path=CompareModesAvailable, Mode=OneWay}}"
+											 Checked="radioCompareMode_Combined_Checked"
+											 ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptModeCombinedTooltip}"
+											 Margin="0,8,0,0" />
+								<StackPanel Orientation="Horizontal" Margin="24,0,0,0">
+									<CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptSameCombinedHeaders}"
+											  IsChecked="{Binding Path=UseSameHeadersForCombinedFiles}"
+											  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptSameCombinedHeadersTooltip}" />
+								</StackPanel>
+
+								<RadioButton GroupName="HowToCompareFiles"
+											 Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptModeAllowUser}"
+											 IsChecked="{QC:Binding '$P == CompareModes.AllowUserToChoose', P={Binding Path=CompareModesAvailable, Mode=OneWay}}"
+											 Checked="radioCompareMode_LetUserDecide_Checked"
+											 ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptModeAllowUserTooltip}"
+											 Margin="0,8,0,0" />
+								<Grid Margin="24,4,0,0"
+									  IsEnabled="{QC:Binding '$P == CompareModes.AllowUserToChoose', P={Binding Path=CompareModesAvailable, Mode=OneWay}}">
+									<Grid.ColumnDefinitions>
+										<ColumnDefinition Width="Auto" />
+										<ColumnDefinition Width="*" />
+									</Grid.ColumnDefinitions>
+									<TextBlock Grid.Column="0"
+											   Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptDefaultCompareMode}"
+											   VerticalAlignment="Center"
+											   Margin="0,0,8,0"
+											   ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptDefaultCompareModeTooltip}" />
+									<ComboBox x:Name="cmbDefaultCompareMode"
+											  Grid.Column="1"
+											  SelectionChanged="cmbDefaultCompareMode_SelectionChanged"
+											  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptDefaultCompareModeTooltip}">
+										<ComboBoxItem Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptDefaultModeCombined}" Tag="CombinedIntoSingleFile" />
+										<ComboBoxItem Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptDefaultModeIndividual}" Tag="IndividualFiles" />
+									</ComboBox>
+								</Grid>
+							</StackPanel>
+						</GroupBox>
+					</StackPanel>
+				</ScrollViewer>
+			</TabItem>
+
+			<!-- Tab 2: D365 Smart Diff & Best Practice -->
+			<TabItem Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptTabSmartDiff}">
+				<ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="6">
+					<StackPanel Orientation="Vertical">
+						<GroupBox Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptGroupD365Smart}">
+							<StackPanel Orientation="Vertical">
+								<CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptEnableD365SmartDiff}"
+										  IsChecked="{Binding Path=EnableD365SmartDiff}"
+										  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptEnableD365SmartDiffTooltip}" />
+								<CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptOnlyChangedMetadata}"
+										  IsChecked="{Binding Path=OnlyShowChangedMetadataProperties}"
+										  IsEnabled="{Binding Path=EnableD365SmartDiff}"
+										  Margin="20,5,0,0"
+										  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptOnlyChangedMetadataTooltip}" />
+								<CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptEnableLabelHints}"
+										  IsChecked="{Binding Path=EnableLabelHints}"
+										  IsEnabled="{Binding Path=EnableD365SmartDiff}"
+										  Margin="20,5,0,0"
+										  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptEnableLabelHintsTooltip}" />
+								<CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptEnableBpCheck}"
+										  IsChecked="{Binding Path=EnableD365BpCheck}"
+										  IsEnabled="{Binding Path=EnableD365SmartDiff}"
+										  Margin="20,5,0,0"
+										  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptEnableBpCheckTooltip}" />
+
+								<StackPanel Orientation="Horizontal" Margin="20,8,0,0" IsEnabled="{Binding Path=EnableD365SmartDiff}">
+									<TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptBpCheckTimeout}"
+											   VerticalAlignment="Center"
+											   Margin="0,0,8,0"
+											   ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptBpCheckTimeoutTooltip}" />
+									<xctk:IntegerUpDown Minimum="5" Maximum="300" Increment="5" Value="{Binding Path=BpCheckTimeoutSeconds}" Width="68" />
+								</StackPanel>
+
+								<StackPanel Orientation="Vertical" Margin="20,10,0,0" IsEnabled="{Binding Path=EnableD365SmartDiff}">
+									<TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptPackagesLocalDirOverride}"
+											   Margin="0,0,0,4"
+											   ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptPackagesLocalDirOverrideTooltip}" />
+									<Grid>
+										<Grid.ColumnDefinitions>
+											<ColumnDefinition Width="*" />
+											<ColumnDefinition Width="Auto" />
+										</Grid.ColumnDefinitions>
+										<TextBox Grid.Column="0"
+												 Text="{Binding Path=PackagesLocalDirectoryOverride}"
+												 HorizontalAlignment="Stretch"
+												 VerticalContentAlignment="Center"
+												 ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptPackagesLocalDirOverrideTooltip}" />
+										<Button Grid.Column="1"
+												Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptBrowseFolder}"
+												Margin="6,0,0,0"
+												Click="btnBrowsePackagesDir_Click" />
+									</Grid>
+								</StackPanel>
+							</StackPanel>
+						</GroupBox>
+					</StackPanel>
+				</ScrollViewer>
+			</TabItem>
+
+			<!-- Tab 3: PR Review Window Preferences -->
+			<TabItem Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptTabPrReview}">
+				<ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="6">
+					<StackPanel Orientation="Vertical">
+						<GroupBox Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptGroupPrDefaults}">
+							<StackPanel Orientation="Vertical">
+								<Grid Margin="0,2,0,0">
+									<Grid.ColumnDefinitions>
+										<ColumnDefinition Width="170" />
+										<ColumnDefinition Width="*" />
+									</Grid.ColumnDefinitions>
+									<TextBlock Grid.Column="0"
+											   Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptDefaultPrLayout}"
+											   VerticalAlignment="Center"
+											   ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptDefaultPrLayoutTooltip}" />
+									<ComboBox x:Name="cmbDefaultPrLayout"
+											  Grid.Column="1"
+											  SelectionChanged="cmbDefaultPrLayout_SelectionChanged"
+											  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptDefaultPrLayoutTooltip}">
+										<ComboBoxItem Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ViewModeUnified}" Tag="Unified" />
+										<ComboBoxItem Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ViewModeSplit}" Tag="Split" />
+									</ComboBox>
+								</Grid>
+
+								<Grid Margin="0,8,0,0">
+									<Grid.ColumnDefinitions>
+										<ColumnDefinition Width="170" />
+										<ColumnDefinition Width="*" />
+									</Grid.ColumnDefinitions>
+									<TextBlock Grid.Column="0"
+											   Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptDefaultPrContextLines}"
+											   VerticalAlignment="Center"
+											   ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptDefaultPrContextLinesTooltip}" />
+									<ComboBox x:Name="cmbDefaultPrContextLines"
+											  Grid.Column="1"
+											  SelectionChanged="cmbDefaultPrContextLines_SelectionChanged"
+											  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptDefaultPrContextLinesTooltip}">
+										<ComboBoxItem Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=Context3Default}" Tag="3" />
+										<ComboBoxItem Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=Context5}" Tag="5" />
+										<ComboBoxItem Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=Context10}" Tag="10" />
+										<ComboBoxItem Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ContextAll}" Tag="-1" />
+									</ComboBox>
+								</Grid>
+
+								<CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptDefaultPrIgnoreWhitespace}"
+										  IsChecked="{Binding Path=DefaultPrIgnoreWhitespace}"
+										  Margin="0,8,0,0"
+										  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptDefaultPrIgnoreWhitespaceTooltip}" />
+								<CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptEnableInlineWordDiff}"
+										  IsChecked="{Binding Path=EnableInlineWordDiff}"
+										  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptEnableInlineWordDiffTooltip}" />
+							</StackPanel>
+						</GroupBox>
+
+						<GroupBox Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptGroupPrAutoCollapse}" Margin="0,8,0,0">
+							<StackPanel Orientation="Vertical">
+								<Grid Margin="0,2,0,0">
+									<Grid.ColumnDefinitions>
+										<ColumnDefinition Width="*" />
+										<ColumnDefinition Width="Auto" />
+									</Grid.ColumnDefinitions>
+									<TextBlock Grid.Column="0"
+											   Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptAutoCollapseFileThreshold}"
+											   VerticalAlignment="Center"
+											   TextWrapping="Wrap"
+											   Margin="0,0,8,0"
+											   ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptAutoCollapseFileThresholdTooltip}" />
+									<xctk:IntegerUpDown Grid.Column="1" Minimum="1" Maximum="500" Increment="1" Value="{Binding Path=AutoCollapseFileThreshold}" Width="72" />
+								</Grid>
+
+								<Grid Margin="0,8,0,0">
+									<Grid.ColumnDefinitions>
+										<ColumnDefinition Width="*" />
+										<ColumnDefinition Width="Auto" />
+									</Grid.ColumnDefinitions>
+									<TextBlock Grid.Column="0"
+											   Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptAutoCollapseLineThreshold}"
+											   VerticalAlignment="Center"
+											   TextWrapping="Wrap"
+											   Margin="0,0,8,0"
+											   ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptAutoCollapseLineThresholdTooltip}" />
+									<xctk:IntegerUpDown Grid.Column="1" Minimum="50" Maximum="10000" Increment="50" Value="{Binding Path=AutoCollapseLineThreshold}" Width="72" />
+								</Grid>
+
+								<CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptCollapseWhenViewed}"
+										  IsChecked="{Binding Path=CollapseCardWhenMarkedViewed}"
+										  Margin="0,8,0,0"
+										  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptCollapseWhenViewedTooltip}" />
+							</StackPanel>
+						</GroupBox>
+					</StackPanel>
+				</ScrollViewer>
+			</TabItem>
+
+			<!-- Tab 4: Performance & Parallelism -->
+			<TabItem Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptTabPerformance}">
+				<ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="6">
+					<StackPanel Orientation="Vertical">
+						<GroupBox Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptGroupParallelism}">
+							<StackPanel Orientation="Vertical">
+								<Grid Margin="0,2,0,0">
+									<Grid.ColumnDefinitions>
+										<ColumnDefinition Width="*" />
+										<ColumnDefinition Width="Auto" />
+									</Grid.ColumnDefinitions>
+									<TextBlock Grid.Column="0"
+											   Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptMaxDownloadParseConcurrency}"
+											   VerticalAlignment="Center"
+											   TextWrapping="Wrap"
+											   Margin="0,0,8,0"
+											   ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptMaxDownloadParseConcurrencyTooltip}" />
+									<xctk:IntegerUpDown Grid.Column="1" Minimum="1" Maximum="16" Increment="1" Value="{Binding Path=MaxDownloadAndParseConcurrency}" Width="68" />
+								</Grid>
+
+								<Grid Margin="0,8,0,0">
+									<Grid.ColumnDefinitions>
+										<ColumnDefinition Width="*" />
+										<ColumnDefinition Width="Auto" />
+									</Grid.ColumnDefinitions>
+									<TextBlock Grid.Column="0"
+											   Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptMaxBpConcurrency}"
+											   VerticalAlignment="Center"
+											   TextWrapping="Wrap"
+											   Margin="0,0,8,0"
+											   ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptMaxBpConcurrencyTooltip}" />
+									<xctk:IntegerUpDown Grid.Column="1" Minimum="1" Maximum="8" Increment="1" Value="{Binding Path=MaxBpCheckConcurrency}" Width="68" />
+								</Grid>
+
+								<Grid Margin="0,8,0,0">
+									<Grid.ColumnDefinitions>
+										<ColumnDefinition Width="*" />
+										<ColumnDefinition Width="Auto" />
+									</Grid.ColumnDefinitions>
+									<TextBlock Grid.Column="0"
+											   Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptTempCacheRetentionHours}"
+											   VerticalAlignment="Center"
+											   TextWrapping="Wrap"
+											   Margin="0,0,8,0"
+											   ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptTempCacheRetentionHoursTooltip}" />
+									<xctk:IntegerUpDown Grid.Column="1" Minimum="1" Maximum="720" Increment="1" Value="{Binding Path=TempCacheRetentionHours}" Width="68" />
+								</Grid>
+
+								<CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptShowProgressDialog}"
+										  IsChecked="{Binding Path=ShowProgressDialog}"
+										  Margin="0,8,0,0"
+										  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptShowProgressDialogTooltip}" />
+							</StackPanel>
+						</GroupBox>
+
+						<GroupBox Header="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptGroupMaintenance}" Margin="0,8,0,0">
+							<StackPanel Orientation="Horizontal">
+								<Button Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptClearCaches}"
+										Click="btnClearCaches_Click"
+										ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=OptClearCachesTooltip}" />
+							</StackPanel>
+						</GroupBox>
+					</StackPanel>
+				</ScrollViewer>
+			</TabItem>
+		</TabControl>
+	</DockPanel>
 </UserControl>

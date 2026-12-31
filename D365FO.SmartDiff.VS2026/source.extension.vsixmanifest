@@ -1,11 +1,13 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
     <Metadata>
         <Identity Id="2B8E8453-FEC6-4B46-9111-C070D86EF0EE" Version="1.0.0" Language="en-US" Publisher="Kurokawa_Nene" />
         <DisplayName>D365FO SmartDiff (VS 2026)</DisplayName>
-        <Description xml:space="preserve">Dynamics 365 Finance &amp; Operations smart TFVC diff extension for VS 2026: GitHub PR-style review window, X++ extraction, D365 metadata property diff with XPath, per-file Raw XML toggle, on-demand Best Practice checks, and EN/ZH/JA auto-localization.</Description>
-        <MoreInfo>https://github.com/Kurokawa_Nene/D365FO.SmartDiff</MoreInfo>
+        <Description xml:space="preserve">Smart TFVC diff and GitHub PR-style code review for Dynamics 365 Finance &amp; Operations in Visual Studio 2026. Extracts clean X++ methods, shows noise-free AOT metadata diffs with exact XPath and inline label hints, supports per-file Raw XML toggle, on-demand Best Practice checks, native VS 2026 Unified Settings, and EN/ZH/JA localization.</Description>
+        <MoreInfo>https://github.com/IShiraiKurokoI/D365FO.SmartDiff#readme</MoreInfo>
         <License>LICENSE</License>
+        <GettingStartedGuide>https://github.com/IShiraiKurokoI/D365FO.SmartDiff#review-a-changeset</GettingStartedGuide>
+        <ReleaseNotes>https://github.com/IShiraiKurokoI/D365FO.SmartDiff/releases</ReleaseNotes>
         <Icon>FilesFromShared\Resources\ExtensionIcon.png</Icon>
         <PreviewImage>FilesFromShared\Resources\PreviewImage.png</PreviewImage>
         <Tags>D365, Dynamics 365, F&amp;O, X++, Diff, Compare, Review, TFVC, Pending Changes, Changeset, Shelveset, Code Review</Tags>

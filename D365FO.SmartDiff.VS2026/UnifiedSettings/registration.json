@@ -17,64 +17,99 @@
     "d365foSmartDiff.general": {
       "title": "@Setting_Category_General;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
       "description": "@Setting_Category_General_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 10,
+      "legacyOptionPageId": "21AC86A3-2BAD-4364-B967-AD3EF09F8179",
+      "additionalKeywords": [
+        "General",
+        "Compare Mode",
+        "Extensions",
+        "Filter",
+        "Language",
+        "Context Menu"
+      ]
+    },
+    "d365foSmartDiff.smartDiff": {
+      "title": "@Setting_Category_SmartDiff;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_Category_SmartDiff_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 20,
       "additionalKeywords": [
         "D365",
         "SmartDiff",
+        "X++",
+        "XML",
         "Metadata",
+        "Label",
         "Best Practice",
         "BP",
-        "Compare"
+        "xppbp",
+        "PackagesLocalDirectory"
+      ]
+    },
+    "d365foSmartDiff.prReview": {
+      "title": "@Setting_Category_PrReview;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_Category_PrReview_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 30,
+      "additionalKeywords": [
+        "PR Review",
+        "GitHub",
+        "Unified",
+        "Split",
+        "Whitespace",
+        "Context Lines",
+        "Auto-Collapse",
+        "Word Diff"
+      ]
+    },
+    "d365foSmartDiff.performance": {
+      "title": "@Setting_Category_Performance;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_Category_Performance_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 40,
+      "tags": [
+        "performance"
+      ],
+      "additionalKeywords": [
+        "Performance",
+        "Parallelism",
+        "Concurrency",
+        "Threads",
+        "Download",
+        "Parse",
+        "Cache",
+        "Progress"
+      ]
+    },
+    "d365foSmartDiff.diffTool": {
+      "title": "@Setting_Category_DiffTool;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_Category_DiffTool_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 50,
+      "legacyOptionPageId": "9085CCDD-39CB-4534-9FBC-916C3C54EA38",
+      "helpUri": "https://learn.microsoft.com/en-us/azure/devops/repos/tfvc/comparison-folder-files",
+      "commands": [
+        {
+          "vsct": {
+            "text": "@Setting_Cmd_ConfigureTfvcDiffTool;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+            "set": "7A2E3B19-9D4C-4F81-A6B2-5E1C8D0F3A42",
+            "id": 256
+          }
+        },
+        {
+          "vsct": {
+            "text": "@Setting_Cmd_ClearCaches;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+            "set": "7A2E3B19-9D4C-4F81-A6B2-5E1C8D0F3A42",
+            "id": 257
+          }
+        }
+      ],
+      "additionalKeywords": [
+        "TFVC",
+        "External Diff Tool",
+        "WinMerge",
+        "Beyond Compare",
+        "Cache"
       ]
     }
   },
   "properties": {
-    "d365foSmartDiff.general.enableD365SmartDiff": {
-      "type": "boolean",
-      "default": true,
-      "title": "@Setting_EnableD365SmartDiff_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
-      "description": "@Setting_EnableD365SmartDiff_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
-      "order": 10,
-      "migration": {
-        "roamingOnly": true
-      },
-      "additionalKeywords": [
-        "D365",
-        "X++",
-        "XML",
-        "Smart Diff"
-      ]
-    },
-    "d365foSmartDiff.general.onlyShowChangedMetadataProperties": {
-      "type": "boolean",
-      "default": true,
-      "title": "@Setting_OnlyShowChangedMetadata_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
-      "description": "@Setting_OnlyShowChangedMetadata_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
-      "order": 20,
-      "migration": {
-        "roamingOnly": true
-      },
-      "additionalKeywords": [
-        "Metadata",
-        "Properties",
-        "XPath",
-        "D365"
-      ]
-    },
-    "d365foSmartDiff.general.enableD365BpCheck": {
-      "type": "boolean",
-      "default": false,
-      "title": "@Setting_EnableD365BpCheck_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
-      "description": "@Setting_EnableD365BpCheck_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
-      "order": 30,
-      "migration": {
-        "roamingOnly": true
-      },
-      "additionalKeywords": [
-        "BP",
-        "Best Practice",
-        "xppbp"
-      ]
-    },
     "d365foSmartDiff.general.compareModesAvailable": {
       "type": "string",
       "enum": [
@@ -90,7 +125,7 @@
       "default": "allowUserToChoose",
       "title": "@Setting_CompareModesAvailable_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
       "description": "@Setting_CompareModesAvailable_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
-      "order": 40,
+      "order": 10,
       "migration": {
         "roamingOnly": true
       },
@@ -101,14 +136,39 @@
         "Compare Mode"
       ]
     },
+    "d365foSmartDiff.general.defaultCompareMode": {
+      "type": "string",
+      "enum": [
+        "combinedIntoSingleFile",
+        "individualFiles"
+      ],
+      "enumItemLabels": [
+        "@Setting_DefaultCompareMode_Combined;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+        "@Setting_DefaultCompareMode_Individual;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}"
+      ],
+      "default": "combinedIntoSingleFile",
+      "enableWhen": "${config:d365foSmartDiff.general.compareModesAvailable}=='allowUserToChoose'",
+      "title": "@Setting_DefaultCompareMode_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_DefaultCompareMode_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 20,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Default Mode",
+        "PR Review",
+        "Team Explorer"
+      ]
+    },
     "d365foSmartDiff.general.numberOfIndividualFilesToCompareAtATime": {
       "type": "integer",
       "default": 1,
       "minimum": 1,
       "maximum": 9999,
+      "enableWhen": "${config:d365foSmartDiff.general.compareModesAvailable}!='combinedIntoSingleFile'",
       "title": "@Setting_MaxIndividualFiles_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
       "description": "@Setting_MaxIndividualFiles_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
-      "order": 50,
+      "order": 30,
       "migration": {
         "roamingOnly": true
       },
@@ -123,7 +183,7 @@
       "default": false,
       "title": "@Setting_UseSameHeaders_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
       "description": "@Setting_UseSameHeaders_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
-      "order": 60,
+      "order": 40,
       "migration": {
         "roamingOnly": true
       },
@@ -137,7 +197,7 @@
       "default": true,
       "title": "@Setting_CompareNewFiles_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
       "description": "@Setting_CompareNewFiles_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
-      "order": 70,
+      "order": 50,
       "migration": {
         "roamingOnly": true
       },
@@ -151,13 +211,59 @@
       "default": true,
       "title": "@Setting_CompareDeletedFiles_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
       "description": "@Setting_CompareDeletedFiles_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
-      "order": 80,
+      "order": 60,
       "migration": {
         "roamingOnly": true
       },
       "additionalKeywords": [
         "Deleted Files",
         "Removed"
+      ]
+    },
+    "d365foSmartDiff.general.interceptContextMenuCompare": {
+      "type": "boolean",
+      "default": true,
+      "title": "@Setting_InterceptContextMenu_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_InterceptContextMenu_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 70,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Context Menu",
+        "Right Click",
+        "TFVC",
+        "Intercept"
+      ]
+    },
+    "d365foSmartDiff.general.uiLanguagePreference": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "english",
+        "chinese",
+        "japanese"
+      ],
+      "enumItemLabels": [
+        "@Setting_UiLang_Auto;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+        "@Setting_UiLang_En;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+        "@Setting_UiLang_Zh;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+        "@Setting_UiLang_Ja;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}"
+      ],
+      "default": "auto",
+      "title": "@Setting_UiLanguage_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_UiLanguage_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 80,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Language",
+        "Locale",
+        "Chinese",
+        "Japanese",
+        "English",
+        "Label Culture"
       ]
     },
     "d365foSmartDiff.general.fileExtensionsToIgnore": {
@@ -173,6 +279,345 @@
         "Extensions",
         "Ignore",
         "Filter"
+      ]
+    },
+    "d365foSmartDiff.smartDiff.enableD365SmartDiff": {
+      "type": "boolean",
+      "default": true,
+      "title": "@Setting_EnableD365SmartDiff_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_EnableD365SmartDiff_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 10,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "D365",
+        "X++",
+        "XML",
+        "Smart Diff"
+      ]
+    },
+    "d365foSmartDiff.smartDiff.onlyShowChangedMetadataProperties": {
+      "type": "boolean",
+      "default": true,
+      "enableWhen": "${config:d365foSmartDiff.smartDiff.enableD365SmartDiff}=='true'",
+      "title": "@Setting_OnlyShowChangedMetadata_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_OnlyShowChangedMetadata_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 20,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Metadata",
+        "Properties",
+        "XPath",
+        "D365"
+      ]
+    },
+    "d365foSmartDiff.smartDiff.enableLabelHints": {
+      "type": "boolean",
+      "default": true,
+      "enableWhen": "${config:d365foSmartDiff.smartDiff.enableD365SmartDiff}=='true'",
+      "title": "@Setting_EnableLabelHints_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_EnableLabelHints_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 30,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Label",
+        "SYS",
+        "Hints",
+        "Inline"
+      ]
+    },
+    "d365foSmartDiff.smartDiff.enableD365BpCheck": {
+      "type": "boolean",
+      "default": false,
+      "enableWhen": "${config:d365foSmartDiff.smartDiff.enableD365SmartDiff}=='true'",
+      "tags": [
+        "performance"
+      ],
+      "title": "@Setting_EnableD365BpCheck_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_EnableD365BpCheck_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 40,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "BP",
+        "Best Practice",
+        "xppbp"
+      ]
+    },
+    "d365foSmartDiff.smartDiff.bpCheckTimeoutSeconds": {
+      "type": "integer",
+      "default": 45,
+      "minimum": 5,
+      "maximum": 300,
+      "enableWhen": "${config:d365foSmartDiff.smartDiff.enableD365SmartDiff}=='true'",
+      "tags": [
+        "performance"
+      ],
+      "title": "@Setting_BpCheckTimeout_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_BpCheckTimeout_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 50,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "BP",
+        "Timeout",
+        "xppbp"
+      ]
+    },
+    "d365foSmartDiff.smartDiff.packagesLocalDirectoryOverride": {
+      "type": "string",
+      "format": "path",
+      "pathKind": "folder",
+      "default": "",
+      "example": "K:\\AosService\\PackagesLocalDirectory",
+      "enableWhen": "${config:d365foSmartDiff.smartDiff.enableD365SmartDiff}=='true'",
+      "title": "@Setting_PackagesLocalDir_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_PackagesLocalDir_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 60,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "PackagesLocalDirectory",
+        "SERVICEDRIVE",
+        "AosService",
+        "Path"
+      ]
+    },
+    "d365foSmartDiff.prReview.defaultLayout": {
+      "type": "string",
+      "enum": [
+        "unified",
+        "split"
+      ],
+      "enumItemLabels": [
+        "@Setting_PrLayout_Unified;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+        "@Setting_PrLayout_Split;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}"
+      ],
+      "default": "unified",
+      "title": "@Setting_PrDefaultLayout_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_PrDefaultLayout_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 10,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Unified",
+        "Split",
+        "Side by Side",
+        "Layout"
+      ]
+    },
+    "d365foSmartDiff.prReview.defaultContextLines": {
+      "type": "string",
+      "enum": [
+        "3",
+        "5",
+        "10",
+        "all"
+      ],
+      "enumItemLabels": [
+        "@Setting_PrContext_3;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+        "@Setting_PrContext_5;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+        "@Setting_PrContext_10;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+        "@Setting_PrContext_All;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}"
+      ],
+      "default": "3",
+      "title": "@Setting_PrContextLines_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_PrContextLines_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 20,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Context",
+        "Hunk",
+        "Fold"
+      ]
+    },
+    "d365foSmartDiff.prReview.defaultIgnoreWhitespace": {
+      "type": "boolean",
+      "default": false,
+      "title": "@Setting_PrIgnoreWhitespace_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_PrIgnoreWhitespace_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 30,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Whitespace",
+        "Indentation"
+      ]
+    },
+    "d365foSmartDiff.prReview.enableInlineWordDiff": {
+      "type": "boolean",
+      "default": true,
+      "title": "@Setting_PrInlineWordDiff_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_PrInlineWordDiff_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 40,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Inline",
+        "Word Diff",
+        "Highlight"
+      ]
+    },
+    "d365foSmartDiff.prReview.autoCollapseFileThreshold": {
+      "type": "integer",
+      "default": 15,
+      "minimum": 1,
+      "maximum": 500,
+      "tags": [
+        "performance"
+      ],
+      "title": "@Setting_AutoCollapseFiles_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_AutoCollapseFiles_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 50,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Auto-Collapse",
+        "Threshold",
+        "Files"
+      ]
+    },
+    "d365foSmartDiff.prReview.autoCollapseLineThreshold": {
+      "type": "integer",
+      "default": 350,
+      "minimum": 50,
+      "maximum": 10000,
+      "tags": [
+        "performance"
+      ],
+      "title": "@Setting_AutoCollapseLines_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_AutoCollapseLines_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 60,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Auto-Collapse",
+        "Threshold",
+        "Lines"
+      ]
+    },
+    "d365foSmartDiff.prReview.collapseCardWhenMarkedViewed": {
+      "type": "boolean",
+      "default": true,
+      "title": "@Setting_CollapseWhenViewed_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_CollapseWhenViewed_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 70,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Viewed",
+        "Collapse",
+        "Card"
+      ]
+    },
+    "d365foSmartDiff.performance.maxDownloadAndParseConcurrency": {
+      "type": "integer",
+      "default": 4,
+      "minimum": 1,
+      "maximum": 16,
+      "tags": [
+        "performance"
+      ],
+      "title": "@Setting_MaxDownloadParseConcurrency_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_MaxDownloadParseConcurrency_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 10,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Parallelism",
+        "Concurrency",
+        "Download",
+        "Parse",
+        "Workers"
+      ]
+    },
+    "d365foSmartDiff.performance.maxBpCheckConcurrency": {
+      "type": "integer",
+      "default": 3,
+      "minimum": 1,
+      "maximum": 8,
+      "tags": [
+        "performance"
+      ],
+      "title": "@Setting_MaxBpConcurrency_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_MaxBpConcurrency_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 20,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Parallelism",
+        "Concurrency",
+        "BP",
+        "Best Practice"
+      ]
+    },
+    "d365foSmartDiff.performance.tempCacheRetentionHours": {
+      "type": "integer",
+      "default": 24,
+      "minimum": 1,
+      "maximum": 720,
+      "tags": [
+        "performance"
+      ],
+      "title": "@Setting_TempCacheRetention_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_TempCacheRetention_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 30,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Temp",
+        "Cache",
+        "Cleanup",
+        "Retention"
+      ]
+    },
+    "d365foSmartDiff.performance.showProgressDialog": {
+      "type": "boolean",
+      "default": true,
+      "title": "@Setting_ShowProgressDialog_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_ShowProgressDialog_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 40,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Progress",
+        "Dialog",
+        "Cancel"
+      ]
+    },
+    "d365foSmartDiff.diffTool.useExternalDiffTool": {
+      "type": "boolean",
+      "default": true,
+      "title": "@Setting_UseExternalDiffTool_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_UseExternalDiffTool_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 10,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "External Diff Tool",
+        "TFVC",
+        "Built-in Diff"
       ]
     }
   }

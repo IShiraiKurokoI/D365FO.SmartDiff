@@ -220,7 +220,9 @@ namespace D365FO.SmartDiff.Core
                 objectType,
                 sourceMetadata,
                 targetMetadata,
-                options.OnlyShowChangedMetadataProperties);
+                options.OnlyShowChangedMetadataProperties,
+                options.EnableLabelHints,
+                options.PackagesLocalDirectoryOverride);
             var metadataDiff = RenderResolvedMetadataLines(metadataChanges, options.OnlyShowChangedMetadataProperties);
 
             // Section 3: X++ source code
@@ -431,7 +433,9 @@ namespace D365FO.SmartDiff.Core
                         objectType,
                         sourceMeta,
                         targetMeta,
-                        options.OnlyShowChangedMetadataProperties);
+                        options.OnlyShowChangedMetadataProperties,
+                        options.EnableLabelHints,
+                        options.PackagesLocalDirectoryOverride);
 
                     // Section 3: Pure X++ code diff (NO header banner mixed into diff text -> line 1 edits never collide with headers!)
                     string pureLeftXpp = sourceCode.HasAnyCode ? D365XppExtractor.RenderXppSection(sourceCode) : string.Empty;
@@ -439,8 +443,16 @@ namespace D365FO.SmartDiff.Core
 
                     model.PureLeftCode = pureLeftXpp;
                     model.PureRightCode = pureRightXpp;
-                    model.CodeDiff = UnifiedDiffEngine.ComputeDiff(pureLeftXpp, pureRightXpp, contextLines);
-                    D365LabelResolver.EnrichDiffWithLabelHints(model.CodeDiff);
+                    model.CodeDiff = UnifiedDiffEngine.ComputeDiff(
+                        pureLeftXpp,
+                        pureRightXpp,
+                        contextLines,
+                        options.IgnoreWhitespace,
+                        options.EnableInlineWordDiff);
+                    if (options.EnableLabelHints)
+                    {
+                        D365LabelResolver.EnrichDiffWithLabelHints(model.CodeDiff, options.PackagesLocalDirectoryOverride);
+                    }
 
                     // Also emit virtual .xpp files for one-click "Open in VS Diff"
                     var metadataDiff = RenderResolvedMetadataLines(model.MetadataChanges, options.OnlyShowChangedMetadataProperties);
@@ -468,8 +480,16 @@ namespace D365FO.SmartDiff.Core
             model.ObjectName = displayFileName;
             model.PureLeftCode = rawSource;
             model.PureRightCode = rawTarget;
-            model.CodeDiff = UnifiedDiffEngine.ComputeDiff(rawSource, rawTarget, contextLines);
-            D365LabelResolver.EnrichDiffWithLabelHints(model.CodeDiff);
+            model.CodeDiff = UnifiedDiffEngine.ComputeDiff(
+                rawSource,
+                rawTarget,
+                contextLines,
+                options.IgnoreWhitespace,
+                options.EnableInlineWordDiff);
+            if (options.EnableLabelHints)
+            {
+                D365LabelResolver.EnrichDiffWithLabelHints(model.CodeDiff, options.PackagesLocalDirectoryOverride);
+            }
             return model;
         }
 

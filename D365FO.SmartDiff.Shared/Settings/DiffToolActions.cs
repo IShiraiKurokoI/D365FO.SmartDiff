@@ -1,0 +1,78 @@
+using System;
+using System.Diagnostics;
+using System.Windows;
+using D365FO.SmartDiff.Core;
+
+namespace D365FO.SmartDiff.Settings
+{
+	/// <summary>
+	/// Shared UI-triggered actions invoked by both the classic Tools -&gt; Options pages (VS 2022)
+	/// and native VS 2026 Unified Settings command buttons.
+	/// </summary>
+	internal static class DiffToolActions
+	{
+		private static readonly object ProcessLock = new object();
+		private static Process _configureDiffToolProcess;
+
+		public static void LaunchConfigureTfvcDiffTool()
+		{
+			lock (ProcessLock)
+			{
+				try
+				{
+					if (_configureDiffToolProcess != null && !_configureDiffToolProcess.HasExited)
+					{
+						return;
+					}
+				}
+				catch
+				{
+					_configureDiffToolProcess = null;
+				}
+			}
+
+			var tfFilePath = DiffAllFilesHelper.TfFilePath;
+			if (string.IsNullOrWhiteSpace(tfFilePath))
+			{
+				MessageBox.Show(D365Localization.Get("NotifyTfNotFound"), D365Localization.Get("NotifyTfNotFoundTitle"));
+				return;
+			}
+
+			var process = new Process();
+			process.StartInfo.FileName = tfFilePath;
+			process.StartInfo.Arguments = "diff /configure";
+			process.StartInfo.CreateNoWindow = true;
+			process.StartInfo.UseShellExecute = false;
+			process.EnableRaisingEvents = true;
+			process.Exited += (sender, args) =>
+			{
+				lock (ProcessLock)
+				{
+					if (ReferenceEquals(_configureDiffToolProcess, process))
+					{
+						_configureDiffToolProcess = null;
+					}
+				}
+				try { process.Dispose(); } catch { }
+			};
+
+			lock (ProcessLock)
+			{
+				_configureDiffToolProcess = process;
+			}
+
+			process.Start();
+		}
+
+		public static void ClearAllCaches()
+		{
+			D365BpService.ClearCache();
+			D365LabelResolver.ClearAllCaches();
+			MessageBox.Show(
+				D365Localization.Get("NotifyCachesCleared"),
+				D365Localization.Get("NotifyCachesClearedTitle"),
+				MessageBoxButton.OK,
+				MessageBoxImage.Information);
+		}
+	}
+}

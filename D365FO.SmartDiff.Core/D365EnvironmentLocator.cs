@@ -28,6 +28,18 @@ namespace D365FO.SmartDiff.Core
         public const string EnvDynamicsVsTools = "DynamicsVSTools";
         public const string EnvServiceDrive = "SERVICEDRIVE";
 
+        private static volatile string _customPackagesLocalDirectory = string.Empty;
+
+        /// <summary>
+        /// Optional user-configured override for PackagesLocalDirectory (when set and existing on disk,
+        /// takes precedence over %SERVICEDRIVE%\AosService\PackagesLocalDirectory).
+        /// </summary>
+        public static string CustomPackagesLocalDirectory
+        {
+            get { return _customPackagesLocalDirectory; }
+            set { _customPackagesLocalDirectory = (value ?? string.Empty).Trim().Trim('"'); }
+        }
+
         /// <summary>
         /// Gets the DynamicsVSTools directory from environment variables, if configured and present.
         /// </summary>
@@ -37,10 +49,17 @@ namespace D365FO.SmartDiff.Core
         }
 
         /// <summary>
-        /// Gets the PackagesLocalDirectory path from SERVICEDRIVE (e.g., %SERVICEDRIVE%\AosService\PackagesLocalDirectory).
+        /// Gets the PackagesLocalDirectory path from user override (if configured and existing)
+        /// or SERVICEDRIVE (e.g., %SERVICEDRIVE%\AosService\PackagesLocalDirectory).
         /// </summary>
         public static string GetPackagesLocalDirectory()
         {
+            string customDir = _customPackagesLocalDirectory;
+            if (!string.IsNullOrWhiteSpace(customDir) && Directory.Exists(customDir))
+            {
+                return customDir;
+            }
+
             string serviceDrive = Environment.GetEnvironmentVariable(EnvServiceDrive);
             if (!string.IsNullOrWhiteSpace(serviceDrive))
             {

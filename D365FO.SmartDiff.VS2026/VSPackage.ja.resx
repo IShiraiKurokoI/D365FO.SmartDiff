@@ -74,7 +74,181 @@
     <value>全般</value>
   </data>
   <data name="Setting_Category_General_Desc" xml:space="preserve">
-    <value>D365 F&amp;O スマート XML 解析、メタデータ フィルタリング、ベスト プラクティス チェック、比較モード、およびファイル フィルターを構成します。</value>
+    <value>比較モード、ファイル フィルター、TFVC 右クリック比較メニューのインターセプト、および表示言語を構成します。</value>
+  </data>
+  <data name="Setting_Category_SmartDiff" xml:space="preserve">
+    <value>D365 スマート解析と BP</value>
+  </data>
+  <data name="Setting_Category_SmartDiff_Desc" xml:space="preserve">
+    <value>D365 F&amp;O の AOT XML 解析、メタデータ フィルタリング、ラベル ヒント、ベスト プラクティス チェック、および PackagesLocalDirectory パスを構成します。</value>
+  </data>
+  <data name="Setting_Category_PrReview" xml:space="preserve">
+    <value>PR レビュー表示</value>
+  </data>
+  <data name="Setting_Category_PrReview_Desc" xml:space="preserve">
+    <value>GitHub 風 PR レビュー画面の既定レイアウト、前後コンテキスト行数、空白無視、単語差分ハイライト、および自動折りたたみしきい値を構成します。</value>
+  </data>
+  <data name="Setting_Category_Performance" xml:space="preserve">
+    <value>パフォーマンスと並列処理</value>
+  </data>
+  <data name="Setting_Category_Performance_Desc" xml:space="preserve">
+    <value>ダウンロード・解析の並列ワーカー数、BP チェック並列数、一時キャッシュ保持時間、進行状況ダイアログを調整します。</value>
+  </data>
+  <data name="Setting_Category_DiffTool" xml:space="preserve">
+    <value>比較ツールとメンテナンス</value>
+  </data>
+  <data name="Setting_Category_DiffTool_Desc" xml:space="preserve">
+    <value>TFVC 外部比較ツールの連携を構成するか、BP および D365 ラベルのキャッシュをクリアします。</value>
+  </data>
+  <data name="Setting_Cmd_ConfigureTfvcDiffTool" xml:space="preserve">
+    <value>TFVC 外部比較ツールの構成...</value>
+  </data>
+  <data name="Setting_Cmd_ClearCaches" xml:space="preserve">
+    <value>BP・ラベル キャッシュをクリア</value>
+  </data>
+  <data name="Setting_DefaultCompareMode_Title" xml:space="preserve">
+    <value>Team Explorer の既定比較モード</value>
+  </data>
+  <data name="Setting_DefaultCompareMode_Desc" xml:space="preserve">
+    <value>Team Explorer 上での切り替えが有効な場合の「PR レビュー表示」トグルの初期状態です。</value>
+  </data>
+  <data name="Setting_DefaultCompareMode_Individual" xml:space="preserve">
+    <value>ファイルを個別に比較</value>
+  </data>
+  <data name="Setting_DefaultCompareMode_Combined" xml:space="preserve">
+    <value>GitHub 風 PR レビュー表示</value>
+  </data>
+  <data name="Setting_InterceptContextMenu_Title" xml:space="preserve">
+    <value>D365 XML の TFVC 右クリック比較メニューをスマート比較に自動ルーティング</value>
+  </data>
+  <data name="Setting_InterceptContextMenu_Desc" xml:space="preserve">
+    <value>Team Explorer の右クリック比較コマンドで D365 AOT XML ファイルを自動的にスマート解析します。</value>
+  </data>
+  <data name="Setting_UiLanguage_Title" xml:space="preserve">
+    <value>UI およびラベル解決の言語</value>
+  </data>
+  <data name="Setting_UiLanguage_Desc" xml:space="preserve">
+    <value>Visual Studio の表示言語に自動追従するか、拡張機能 UI と優先 D365 ラベル言語を英語・中国語・日本語に固定します。</value>
+  </data>
+  <data name="Setting_UiLang_Auto" xml:space="preserve">
+    <value>自動 (Visual Studio に合わせる)</value>
+  </data>
+  <data name="Setting_UiLang_En" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Setting_UiLang_Zh" xml:space="preserve">
+    <value>简体中文</value>
+  </data>
+  <data name="Setting_UiLang_Ja" xml:space="preserve">
+    <value>日本語</value>
+  </data>
+  <data name="Setting_EnableLabelHints_Title" xml:space="preserve">
+    <value>D365 ラベルのインライン ヒントを表示 (@Model:Label / @SYS)</value>
+  </data>
+  <data name="Setting_EnableLabelHints_Desc" xml:space="preserve">
+    <value>D365 ラベル参照を解決し、コード差分行およびメタデータ変更にラベル文字列をインライン表示します。</value>
+  </data>
+  <data name="Setting_BpCheckTimeout_Title" xml:space="preserve">
+    <value>xppbp.exe チェック タイムアウト (秒)</value>
+  </data>
+  <data name="Setting_BpCheckTimeout_Desc" xml:space="preserve">
+    <value>D365 オブジェクト 1 件あたり外部 xppbp.exe の実行を待機する最大秒数 (5–300、既定: 45)。</value>
+  </data>
+  <data name="Setting_PackagesLocalDir_Title" xml:space="preserve">
+    <value>カスタム PackagesLocalDirectory パス (任意)</value>
+  </data>
+  <data name="Setting_PackagesLocalDir_Desc" xml:space="preserve">
+    <value>ラベル解決および BP チェックに使用する PackagesLocalDirectory フォルダーの上書きパスです。空欄の場合は %SERVICEDRIVE%\AosService\PackagesLocalDirectory から自動検出します。</value>
+  </data>
+  <data name="Setting_PrDefaultLayout_Title" xml:space="preserve">
+    <value>PR レビュー画面の既定レイアウト</value>
+  </data>
+  <data name="Setting_PrDefaultLayout_Desc" xml:space="preserve">
+    <value>PR レビュー画面を開いたときの初期レイアウト（統合 / 左右分割）を選択します。</value>
+  </data>
+  <data name="Setting_PrLayout_Unified" xml:space="preserve">
+    <value>統合 (Unified)</value>
+  </data>
+  <data name="Setting_PrLayout_Split" xml:space="preserve">
+    <value>左右分割 (Split)</value>
+  </data>
+  <data name="Setting_PrContextLines_Title" xml:space="preserve">
+    <value>既定の前後コンテキスト行数</value>
+  </data>
+  <data name="Setting_PrContextLines_Desc" xml:space="preserve">
+    <value>PR レビュー画面で各差分ハンクの前後に表示する未変更行数の既定値です。</value>
+  </data>
+  <data name="Setting_PrContext_3" xml:space="preserve">
+    <value>3 行 (既定)</value>
+  </data>
+  <data name="Setting_PrContext_5" xml:space="preserve">
+    <value>5 行</value>
+  </data>
+  <data name="Setting_PrContext_10" xml:space="preserve">
+    <value>10 行</value>
+  </data>
+  <data name="Setting_PrContext_All" xml:space="preserve">
+    <value>すべて (折りたたみなし)</value>
+  </data>
+  <data name="Setting_PrIgnoreWhitespace_Title" xml:space="preserve">
+    <value>既定で空白・インデントの変更を無視する</value>
+  </data>
+  <data name="Setting_PrIgnoreWhitespace_Desc" xml:space="preserve">
+    <value>PR レビュー画面を開いたときに、インデントや余分な空白の差分を既定で無視します。</value>
+  </data>
+  <data name="Setting_PrInlineWordDiff_Title" xml:space="preserve">
+    <value>行内の単語/トークン単位の差分ハイライトを有効にする</value>
+  </data>
+  <data name="Setting_PrInlineWordDiff_Desc" xml:space="preserve">
+    <value>PR レビュー画面で変更行内の変化した単語/トークンをハイライト表示します。</value>
+  </data>
+  <data name="Setting_AutoCollapseFiles_Title" xml:space="preserve">
+    <value>このファイル数を超えると後続カードを自動折りたたみ</value>
+  </data>
+  <data name="Setting_AutoCollapseFiles_Desc" xml:space="preserve">
+    <value>PR レビューの対象がこの数を超える場合、スクロールを軽快に保つため超過分のカードを折りたたみ状態で開きます (1–500、既定: 15)。</value>
+  </data>
+  <data name="Setting_AutoCollapseLines_Title" xml:space="preserve">
+    <value>変更行数がこの値を超えるファイルを自動折りたたみ</value>
+  </data>
+  <data name="Setting_AutoCollapseLines_Desc" xml:space="preserve">
+    <value>追加＋削除行数がこのしきい値を超えるファイルを折りたたみ状態で開きます (50–10000、既定: 350)。</value>
+  </data>
+  <data name="Setting_CollapseWhenViewed_Title" xml:space="preserve">
+    <value>「確認済み」にチェックしたらカードを自動で折りたたむ</value>
+  </data>
+  <data name="Setting_CollapseWhenViewed_Desc" xml:space="preserve">
+    <value>PR レビュー画面でファイルの「確認済み」をオンにすると自動的にそのカードを閉じます。</value>
+  </data>
+  <data name="Setting_MaxDownloadParseConcurrency_Title" xml:space="preserve">
+    <value>ダウンロード・XML 解析の最大並列数</value>
+  </data>
+  <data name="Setting_MaxDownloadParseConcurrency_Desc" xml:space="preserve">
+    <value>PR レビューモードで TFVC ダウンロードおよび XML/X++ 前処理を同時実行する最大ワーカー数です (1–16、既定: 4)。</value>
+  </data>
+  <data name="Setting_MaxBpConcurrency_Title" xml:space="preserve">
+    <value>ベスト プラクティス (BP) チェックの最大並列数</value>
+  </data>
+  <data name="Setting_MaxBpConcurrency_Desc" xml:space="preserve">
+    <value>PR レビュー画面でオンデマンド BP チェックを同時実行する最大ワーカー数です (1–8、既定: 3)。</value>
+  </data>
+  <data name="Setting_TempCacheRetention_Title" xml:space="preserve">
+    <value>一時比較キャッシュの保持期間 (時間)</value>
+  </data>
+  <data name="Setting_TempCacheRetention_Desc" xml:space="preserve">
+    <value>起動時の自動クリーンアップ対象となるまで一時比較フォルダーを保持する時間数です (1–720、既定: 24)。</value>
+  </data>
+  <data name="Setting_ShowProgressDialog_Title" xml:space="preserve">
+    <value>Visual Studio 標準の進行状況・キャンセル ダイアログを表示</value>
+  </data>
+  <data name="Setting_ShowProgressDialog_Desc" xml:space="preserve">
+    <value>複数ファイルのダウンロードおよびスマート前処理中にキャンセル可能な進行状況ダイアログを表示します。</value>
+  </data>
+  <data name="Setting_UseExternalDiffTool_Title" xml:space="preserve">
+    <value>TFVC に外部比較ツールが構成されている場合は使用する</value>
+  </data>
+  <data name="Setting_UseExternalDiffTool_Desc" xml:space="preserve">
+    <value>オフにすると、TFVC に外部ツールが登録されていても個別比較で常に Visual Studio 標準の比較ビューアを使用します。</value>
   </data>
   <data name="Setting_EnableD365SmartDiff_Title" xml:space="preserve">
     <value>D365 F&amp;O スマート XML 解析を有効にする</value>

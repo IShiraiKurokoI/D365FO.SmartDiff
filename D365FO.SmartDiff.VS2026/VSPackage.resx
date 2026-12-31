@@ -133,7 +133,181 @@
     <value>General</value>
   </data>
   <data name="Setting_Category_General_Desc" xml:space="preserve">
-    <value>Configure D365 F&amp;O smart XML parsing, metadata filtering, Best Practice checks, comparison modes, and file filters.</value>
+    <value>Configure comparison modes, file filters, TFVC context menu interception, and UI language preferences.</value>
+  </data>
+  <data name="Setting_Category_SmartDiff" xml:space="preserve">
+    <value>D365 Smart Diff &amp; BP</value>
+  </data>
+  <data name="Setting_Category_SmartDiff_Desc" xml:space="preserve">
+    <value>Configure D365 F&amp;O AOT XML parsing, metadata filtering, inline label resolution, Best Practice checks, and PackagesLocalDirectory path.</value>
+  </data>
+  <data name="Setting_Category_PrReview" xml:space="preserve">
+    <value>PR Review View</value>
+  </data>
+  <data name="Setting_Category_PrReview_Desc" xml:space="preserve">
+    <value>Configure default diff layout, context lines, whitespace handling, inline word diff, and auto-collapse thresholds for the GitHub PR-style review window.</value>
+  </data>
+  <data name="Setting_Category_Performance" xml:space="preserve">
+    <value>Performance &amp; Parallelism</value>
+  </data>
+  <data name="Setting_Category_Performance_Desc" xml:space="preserve">
+    <value>Tune concurrent download/parsing workers, BP check parallelism, temporary cache retention, and progress dialog behavior.</value>
+  </data>
+  <data name="Setting_Category_DiffTool" xml:space="preserve">
+    <value>Diff Tool &amp; Maintenance</value>
+  </data>
+  <data name="Setting_Category_DiffTool_Desc" xml:space="preserve">
+    <value>Configure TFVC external diff tool integration or clear cached Best Practice and D365 label indices.</value>
+  </data>
+  <data name="Setting_Cmd_ConfigureTfvcDiffTool" xml:space="preserve">
+    <value>Configure TFVC Diff Tool...</value>
+  </data>
+  <data name="Setting_Cmd_ClearCaches" xml:space="preserve">
+    <value>Clear BP &amp; Label Caches</value>
+  </data>
+  <data name="Setting_DefaultCompareMode_Title" xml:space="preserve">
+    <value>Default comparison mode in Team Explorer</value>
+  </data>
+  <data name="Setting_DefaultCompareMode_Desc" xml:space="preserve">
+    <value>Initial state of the Team Explorer PR Review toggle switch when switching is enabled.</value>
+  </data>
+  <data name="Setting_DefaultCompareMode_Individual" xml:space="preserve">
+    <value>Individual files</value>
+  </data>
+  <data name="Setting_DefaultCompareMode_Combined" xml:space="preserve">
+    <value>GitHub-style PR Review view</value>
+  </data>
+  <data name="Setting_InterceptContextMenu_Title" xml:space="preserve">
+    <value>Intercept TFVC right-click Compare menus for D365 XML files</value>
+  </data>
+  <data name="Setting_InterceptContextMenu_Desc" xml:space="preserve">
+    <value>Automatically route Team Explorer right-click Compare commands through D365 Smart Diff for AOT XML files.</value>
+  </data>
+  <data name="Setting_UiLanguage_Title" xml:space="preserve">
+    <value>UI and label resolution language</value>
+  </data>
+  <data name="Setting_UiLanguage_Desc" xml:space="preserve">
+    <value>Automatically follow Visual Studio's display language or explicitly pin English, Simplified Chinese, or Japanese for the extension UI and preferred D365 label culture.</value>
+  </data>
+  <data name="Setting_UiLang_Auto" xml:space="preserve">
+    <value>Auto (Follow Visual Studio)</value>
+  </data>
+  <data name="Setting_UiLang_En" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Setting_UiLang_Zh" xml:space="preserve">
+    <value>简体中文 (Chinese)</value>
+  </data>
+  <data name="Setting_UiLang_Ja" xml:space="preserve">
+    <value>日本語 (Japanese)</value>
+  </data>
+  <data name="Setting_EnableLabelHints_Title" xml:space="preserve">
+    <value>Show inline D365 label hints (@Model:Label / @SYS)</value>
+  </data>
+  <data name="Setting_EnableLabelHints_Desc" xml:space="preserve">
+    <value>Resolve D365 label references and display their text inline on code diff lines and metadata changes.</value>
+  </data>
+  <data name="Setting_BpCheckTimeout_Title" xml:space="preserve">
+    <value>xppbp.exe check timeout (seconds)</value>
+  </data>
+  <data name="Setting_BpCheckTimeout_Desc" xml:space="preserve">
+    <value>Maximum seconds to wait for out-of-process xppbp.exe per D365 object (5–300, default: 45).</value>
+  </data>
+  <data name="Setting_PackagesLocalDir_Title" xml:space="preserve">
+    <value>Custom PackagesLocalDirectory path (optional)</value>
+  </data>
+  <data name="Setting_PackagesLocalDir_Desc" xml:space="preserve">
+    <value>Optional folder override for D365 PackagesLocalDirectory (used for label resolution and BP checks). Leave empty to auto-detect from %SERVICEDRIVE%\AosService\PackagesLocalDirectory.</value>
+  </data>
+  <data name="Setting_PrDefaultLayout_Title" xml:space="preserve">
+    <value>Default PR Review diff layout</value>
+  </data>
+  <data name="Setting_PrDefaultLayout_Desc" xml:space="preserve">
+    <value>Choose whether the PR Review window opens in Unified (single-column) or Split (side-by-side) layout by default.</value>
+  </data>
+  <data name="Setting_PrLayout_Unified" xml:space="preserve">
+    <value>Unified</value>
+  </data>
+  <data name="Setting_PrLayout_Split" xml:space="preserve">
+    <value>Split (Side-by-Side)</value>
+  </data>
+  <data name="Setting_PrContextLines_Title" xml:space="preserve">
+    <value>Default unchanged context lines</value>
+  </data>
+  <data name="Setting_PrContextLines_Desc" xml:space="preserve">
+    <value>Default number of unchanged lines displayed around each diff hunk in the PR Review window.</value>
+  </data>
+  <data name="Setting_PrContext_3" xml:space="preserve">
+    <value>3 lines (Default)</value>
+  </data>
+  <data name="Setting_PrContext_5" xml:space="preserve">
+    <value>5 lines</value>
+  </data>
+  <data name="Setting_PrContext_10" xml:space="preserve">
+    <value>10 lines</value>
+  </data>
+  <data name="Setting_PrContext_All" xml:space="preserve">
+    <value>All lines (no folding)</value>
+  </data>
+  <data name="Setting_PrIgnoreWhitespace_Title" xml:space="preserve">
+    <value>Ignore whitespace changes by default</value>
+  </data>
+  <data name="Setting_PrIgnoreWhitespace_Desc" xml:space="preserve">
+    <value>Ignore indentation and extra whitespace changes by default when opening the PR Review window.</value>
+  </data>
+  <data name="Setting_PrInlineWordDiff_Title" xml:space="preserve">
+    <value>Highlight intra-line word/token changes</value>
+  </data>
+  <data name="Setting_PrInlineWordDiff_Desc" xml:space="preserve">
+    <value>Highlight exact changed words/tokens inside modified lines in the PR Review window.</value>
+  </data>
+  <data name="Setting_AutoCollapseFiles_Title" xml:space="preserve">
+    <value>Auto-collapse cards when file count exceeds</value>
+  </data>
+  <data name="Setting_AutoCollapseFiles_Desc" xml:space="preserve">
+    <value>When a PR Review session contains more than this many files, additional file cards start collapsed to keep scrolling responsive (1–500, default: 15).</value>
+  </data>
+  <data name="Setting_AutoCollapseLines_Title" xml:space="preserve">
+    <value>Auto-collapse a file when changed lines exceed</value>
+  </data>
+  <data name="Setting_AutoCollapseLines_Desc" xml:space="preserve">
+    <value>Automatically start a file card collapsed when its added plus removed lines exceed this threshold (50–10000, default: 350).</value>
+  </data>
+  <data name="Setting_CollapseWhenViewed_Title" xml:space="preserve">
+    <value>Automatically collapse file card when marked as Viewed</value>
+  </data>
+  <data name="Setting_CollapseWhenViewed_Desc" xml:space="preserve">
+    <value>Collapse a file card in the PR Review window as soon as its Viewed checkbox is checked.</value>
+  </data>
+  <data name="Setting_MaxDownloadParseConcurrency_Title" xml:space="preserve">
+    <value>Max parallel download &amp; XML parse workers</value>
+  </data>
+  <data name="Setting_MaxDownloadParseConcurrency_Desc" xml:space="preserve">
+    <value>Maximum number of concurrent TFVC file downloads and XML/X++ preprocessing workers in PR Review mode (1–16, default: 4).</value>
+  </data>
+  <data name="Setting_MaxBpConcurrency_Title" xml:space="preserve">
+    <value>Max parallel Best Practice (BP) check workers</value>
+  </data>
+  <data name="Setting_MaxBpConcurrency_Desc" xml:space="preserve">
+    <value>Maximum number of concurrent BP checks when running on-demand BP check in the PR Review window (1–8, default: 3).</value>
+  </data>
+  <data name="Setting_TempCacheRetention_Title" xml:space="preserve">
+    <value>Temporary diff cache retention (hours)</value>
+  </data>
+  <data name="Setting_TempCacheRetention_Desc" xml:space="preserve">
+    <value>Hours to keep orphaned temporary diff directories before automatic startup cleanup (1–720, default: 24).</value>
+  </data>
+  <data name="Setting_ShowProgressDialog_Title" xml:space="preserve">
+    <value>Show native Visual Studio progress/cancel dialog</value>
+  </data>
+  <data name="Setting_ShowProgressDialog_Desc" xml:space="preserve">
+    <value>Show a cancellable Visual Studio progress dialog during multi-file downloads and smart preprocessing.</value>
+  </data>
+  <data name="Setting_UseExternalDiffTool_Title" xml:space="preserve">
+    <value>Use TFVC-configured external diff tool when available</value>
+  </data>
+  <data name="Setting_UseExternalDiffTool_Desc" xml:space="preserve">
+    <value>When disabled, always open individual diffs in Visual Studio's built-in Diff viewer even if an external TFVC diff tool is configured.</value>
   </data>
   <data name="Setting_EnableD365SmartDiff_Title" xml:space="preserve">
     <value>Enable D365 F&amp;O smart XML parsing</value>

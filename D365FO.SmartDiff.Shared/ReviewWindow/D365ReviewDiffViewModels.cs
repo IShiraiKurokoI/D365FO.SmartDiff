@@ -5,6 +5,8 @@ using System.ComponentModel;
 using System.Linq;
 using System.Text;
 using D365FO.SmartDiff.Core;
+using D365FO.SmartDiff.Settings;
+using D365FO.SmartDiff.StructuresAndEnums;
 
 namespace D365FO.SmartDiff.ReviewWindow
 {
@@ -379,7 +381,8 @@ namespace D365FO.SmartDiff.ReviewWindow
 			{
 				if (_isViewed == value) return;
 				_isViewed = value;
-				if (_isViewed)
+				var settings = DiffAllFilesSettings.CurrentSettings;
+				if (_isViewed && (settings == null || settings.CollapseCardWhenMarkedViewed))
 				{
 					IsExpanded = false;
 				}
@@ -420,12 +423,22 @@ namespace D365FO.SmartDiff.ReviewWindow
 		public ObservableCollection<ReviewMetadataGroupVm> MetadataGroups { get; private set; } = new ObservableCollection<ReviewMetadataGroupVm>();
 		public ObservableCollection<ReviewDiffHunkVm> CodeHunks { get; private set; } = new ObservableCollection<ReviewDiffHunkVm>();
 
-		public ReviewFileCardVm(D365ReviewFileModel model, Action onCardStateChanged, bool initialExpanded = true, bool autoCollapsed = false)
+		public ReviewFileCardVm(
+			D365ReviewFileModel model,
+			Action onCardStateChanged,
+			bool initialExpanded = true,
+			bool autoCollapsed = false,
+			int initialContextLines = 3,
+			bool initialIgnoreWhitespace = false,
+			bool initialIsSplitView = false)
 		{
 			Model = model ?? throw new ArgumentNullException(nameof(model));
 			_onCardStateChanged = onCardStateChanged;
 			_isExpanded = initialExpanded;
 			_isAutoCollapsed = !initialExpanded && autoCollapsed;
+			_currentContextLines = initialContextLines;
+			_currentIgnoreWhitespace = initialIgnoreWhitespace;
+			_currentIsSplitView = initialIsSplitView;
 			_activeDiff = model.CodeDiff;
 
 			RefreshBpFromModel();
@@ -487,10 +500,15 @@ namespace D365FO.SmartDiff.ReviewWindow
 			string leftText = IsRawXmlMode ? (Model.RawLeftXml ?? string.Empty) : (Model.PureLeftCode ?? string.Empty);
 			string rightText = IsRawXmlMode ? (Model.RawRightXml ?? string.Empty) : (Model.PureRightCode ?? string.Empty);
 
-			var diff = UnifiedDiffEngine.ComputeDiff(leftText, rightText, _currentContextLines, _currentIgnoreWhitespace, computeInlineDiffs: true);
-			if (!IsRawXmlMode)
+			var settings = DiffAllFilesSettings.CurrentSettings;
+			bool computeInlineDiffs = settings == null || settings.EnableInlineWordDiff;
+			bool enableLabelHints = settings == null || settings.EnableLabelHints;
+			string packagesRootOverride = settings != null ? settings.PackagesLocalDirectoryOverride : null;
+
+			var diff = UnifiedDiffEngine.ComputeDiff(leftText, rightText, _currentContextLines, _currentIgnoreWhitespace, computeInlineDiffs: computeInlineDiffs);
+			if (!IsRawXmlMode && enableLabelHints)
 			{
-				D365LabelResolver.EnrichDiffWithLabelHints(diff);
+				D365LabelResolver.EnrichDiffWithLabelHints(diff, packagesRootOverride);
 			}
 
 			_activeDiff = diff;
@@ -659,9 +677,6 @@ namespace D365FO.SmartDiff.ReviewWindow
 
 	public sealed class D365ReviewSessionVm : INotifyPropertyChanged
 	{
-		private const int AutoCollapseFileThreshold = 15;
-		private const int AutoCollapseLineThreshold = 350;
-
 		private string _sessionTitle = D365Localization.Get("ReviewDefaultTitle");
 		private string _filterText = string.Empty;
 		private string _quickFilterMode = "All";
@@ -804,20 +819,35 @@ namespace D365FO.SmartDiff.ReviewWindow
 			OpenSingleFileDiffAction = openSingleFileAction;
 			SessionTitle = string.IsNullOrWhiteSpace(title) ? D365Localization.Get("ReviewDefaultTitle") : title;
 
+			var settings = DiffAllFilesSettings.CurrentSettings;
+			int fileThreshold = settings != null ? Math.Max(1, settings.AutoCollapseFileThreshold) : 15;
+			int lineThreshold = settings != null ? Math.Max(50, settings.AutoCollapseLineThreshold) : 350;
+
+			_selectedContextLines = settings != null ? settings.DefaultPrContextLines : 3;
+			_ignoreWhitespace = settings != null && settings.DefaultPrIgnoreWhitespace;
+			_isSplitView = settings != null && settings.DefaultPrDiffLayout == PrDiffLayoutMode.Split;
+			OnPropertyChanged(nameof(SelectedContextLines));
+			OnPropertyChanged(nameof(IgnoreWhitespace));
+			OnPropertyChanged(nameof(IsSplitView));
+			OnPropertyChanged(nameof(IsUnifiedView));
+
 			var modelList = models != null ? models.ToList() : new List<D365ReviewFileModel>();
-			bool largeSession = modelList.Count > AutoCollapseFileThreshold;
+			bool largeSession = modelList.Count > fileThreshold;
 
 			Files.Clear();
 			for (int i = 0; i < modelList.Count; i++)
 			{
 				var m = modelList[i];
 				int totalLineChurn = m.AddedLines + m.RemovedLines;
-				bool shouldAutoCollapse = (largeSession && i >= 12) || totalLineChurn > AutoCollapseLineThreshold;
-				var card = new ReviewFileCardVm(m, OnAnyCardStateChanged, initialExpanded: !shouldAutoCollapse, autoCollapsed: shouldAutoCollapse);
-				if (_selectedContextLines != 3 || _ignoreWhitespace || _isSplitView)
-				{
-					card.ApplyDiffSettings(_selectedContextLines, _ignoreWhitespace, _isSplitView);
-				}
+				bool shouldAutoCollapse = (largeSession && i >= fileThreshold) || totalLineChurn > lineThreshold;
+				var card = new ReviewFileCardVm(
+					m,
+					OnAnyCardStateChanged,
+					initialExpanded: !shouldAutoCollapse,
+					autoCollapsed: shouldAutoCollapse,
+					initialContextLines: _selectedContextLines,
+					initialIgnoreWhitespace: _ignoreWhitespace,
+					initialIsSplitView: _isSplitView);
 				Files.Add(card);
 			}
 

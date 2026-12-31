@@ -573,7 +573,7 @@ namespace D365FO.SmartDiff
 			public void Execute(object parameter)
 			{
 				var settings = DiffAllFilesSettings.CurrentSettings;
-				if (settings == null || !settings.EnableD365SmartDiff)
+				if (settings == null || !settings.EnableD365SmartDiff || !settings.InterceptContextMenuCompare)
 				{
 					_originalCommand.Execute(parameter);
 					return;
