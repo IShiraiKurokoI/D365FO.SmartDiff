@@ -892,7 +892,10 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 					int maxConcurrency = Math.Min(configuredConcurrency, Math.Max(1, itemsToCompare.Count));
 					int initialContextLines = settings.DefaultPrContextLines;
 
-					using (var throttler = new SemaphoreSlim(maxConcurrency))
+					using (var throttler = ReentrantSemaphore.Create(
+						initialCount: maxConcurrency,
+						joinableTaskContext: ThreadHelper.JoinableTaskContext,
+						mode: ReentrantSemaphore.ReentrancyMode.NotRecognized))
 					{
 						var workerTasks = new List<Task>(itemsToCompare.Count);
 						for (int idx = 0; idx < itemsToCompare.Count; idx++)
@@ -900,9 +903,8 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 							int itemIndex = idx;
 							IFileChange pendingChange = itemsToCompare[itemIndex];
 
-							workerTasks.Add(Task.Run(async () =>
+							workerTasks.Add(Task.Run(() => throttler.ExecuteAsync(async () =>
 							{
-								await throttler.WaitAsync(compareToken);
 								string tempDiffFilesDirectory = string.Empty;
 								try
 								{
@@ -988,11 +990,7 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 									var errors = DiffAllFilesHelper.FormatExceptionMessages(ex);
 									ShowNotification(D365Localization.Format("NotifyUnexpectedErrorFormat", errors), NotificationType.Error);
 								}
-								finally
-								{
-									throttler.Release();
-								}
-							}, compareToken));
+							}, compareToken), compareToken));
 						}
 
 						try

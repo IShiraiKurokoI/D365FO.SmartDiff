@@ -3,10 +3,9 @@
 [English](README.md) | **简体中文** | [日本語](README.ja.md)
 
 [![CI/CD](https://github.com/IShiraiKurokoI/D365FO.SmartDiff/actions/workflows/build-and-release.yml/badge.svg?branch=main&event=push)](https://github.com/IShiraiKurokoI/D365FO.SmartDiff/actions/workflows/build-and-release.yml)
-[![VS 2022 Version](https://img.shields.io/visual-studio-marketplace/v/Kurokawa-Nene.D365FO-SmartDiff-VS2022?label=VS%202022)](https://marketplace.visualstudio.com/items?itemName=Kurokawa-Nene.D365FO-SmartDiff-VS2022)
-[![VS 2022 Installs](https://img.shields.io/visual-studio-marketplace/i/Kurokawa-Nene.D365FO-SmartDiff-VS2022?label=VS%202022%20installs)](https://marketplace.visualstudio.com/items?itemName=Kurokawa-Nene.D365FO-SmartDiff-VS2022)
-[![VS 2026 Version](https://img.shields.io/visual-studio-marketplace/v/Kurokawa-Nene.D365FO-SmartDiff-VS2026?label=VS%202026)](https://marketplace.visualstudio.com/items?itemName=Kurokawa-Nene.D365FO-SmartDiff-VS2026)
-[![VS 2026 Installs](https://img.shields.io/visual-studio-marketplace/i/Kurokawa-Nene.D365FO-SmartDiff-VS2026?label=VS%202026%20installs)](https://marketplace.visualstudio.com/items?itemName=Kurokawa-Nene.D365FO-SmartDiff-VS2026)
+[![GitHub Release](https://img.shields.io/github/v/release/IShiraiKurokoI/D365FO.SmartDiff?label=Release)](https://github.com/IShiraiKurokoI/D365FO.SmartDiff/releases)
+[![VS 2022 Marketplace](https://img.shields.io/badge/Visual%20Studio%20Marketplace-VS%202022-5C2D91?logo=visualstudio&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=Kurokawa-Nene.D365FO-SmartDiff-VS2022)
+[![VS 2026 Marketplace](https://img.shields.io/badge/Visual%20Studio%20Marketplace-VS%202026-5C2D91?logo=visualstudio&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=Kurokawa-Nene.D365FO-SmartDiff-VS2026)
 
 ![在 Visual Studio 中查看 X++ 代码和 AOT 属性的差异](https://raw.githubusercontent.com/IShiraiKurokoI/D365FO.SmartDiff/main/docs/images/SmartDiff-zh-CN.png)
 

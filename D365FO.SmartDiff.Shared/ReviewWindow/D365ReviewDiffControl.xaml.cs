@@ -14,6 +14,7 @@ using D365FO.SmartDiff.Core;
 using D365FO.SmartDiff.Core.AiReview;
 using D365FO.SmartDiff.Settings;
 using Microsoft.VisualStudio.Shell;
+using Microsoft.VisualStudio.Threading;
 
 namespace D365FO.SmartDiff.ReviewWindow
 {
@@ -947,26 +948,21 @@ namespace D365FO.SmartDiff.ReviewWindow
 				ViewModel.BpRunButtonText = D365Localization.Format("BtnCancelBpProgressFormat", 0, d365Cards.Count);
 
 				int bpConcurrency = currentSettings != null ? Math.Max(1, Math.Min(8, currentSettings.MaxBpCheckConcurrency)) : 3;
-				using (var throttler = new SemaphoreSlim(bpConcurrency))
+				using (var throttler = ReentrantSemaphore.Create(
+					initialCount: bpConcurrency,
+					joinableTaskContext: ThreadHelper.JoinableTaskContext,
+					mode: ReentrantSemaphore.ReentrancyMode.NotRecognized))
 				{
-					var tasks = d365Cards.Select(async card =>
+					var tasks = d365Cards.Select(card => throttler.ExecuteAsync(async () =>
 					{
-						await throttler.WaitAsync(token);
-						try
-						{
-							token.ThrowIfCancellationRequested();
-							await _preprocessor.RunOnDemandBpCheckAsync(card.Model, options, token);
-							int done = Interlocked.Increment(ref completed);
+						token.ThrowIfCancellationRequested();
+						await _preprocessor.RunOnDemandBpCheckAsync(card.Model, options, token);
+						int done = Interlocked.Increment(ref completed);
 
-							await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(token);
-							card.RefreshBpFromModel();
-							ViewModel.BpRunButtonText = D365Localization.Format("BtnCancelBpProgressFormat", done, d365Cards.Count);
-						}
-						finally
-						{
-							throttler.Release();
-						}
-					}).ToList();
+						await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(token);
+						card.RefreshBpFromModel();
+						ViewModel.BpRunButtonText = D365Localization.Format("BtnCancelBpProgressFormat", done, d365Cards.Count);
+					}, token)).ToList();
 
 					await Task.WhenAll(tasks);
 				}
