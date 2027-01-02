@@ -270,13 +270,16 @@ jobs:
 
       - name: Install pinned Marketplace publishing tool
         run: |
-          # Pin Microsoft.VSSDK.BuildTools to 18.12.1606 for Marketplace publishing.
-          # Do not use 18.13.1091 here: its VsixPublisher.exe has an auth regression that fails
-          # uploads with VS30063 even with valid OIDC or PAT credentials.
-          # See: https://github.com/madskristensen/publish-marketplace/issues/4
+          # Pin Microsoft.VSSDK.BuildTools to 18.11.1098 for Marketplace publishing:
+          # - 18.13.1091 has a Marketplace authentication regression resulting in VS30063
+          #   (https://github.com/madskristensen/publish-marketplace/issues/4).
+          # - 18.12.1606 has a Microsoft.Identity.Client assembly version mismatch resulting in
+          #   VsixPub0031 and HRESULT 0x80131040.
+          # - 18.11.1098 is pinned for publishing with explicit Marketplace OIDC token exchange
+          #   (https://github.com/reqnroll/Reqnroll.IdeSupport/blob/main/docs/architecture/operations.md).
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $false
-          $version = '18.12.1606'
+          $version = '18.11.1098'
           Write-Host "Installing pinned Marketplace publishing tool (Microsoft.VSSDK.BuildTools $version)"
           $archive = Join-Path $env:RUNNER_TEMP "vssdk-publisher-$version.zip"
           $tools = Join-Path $env:RUNNER_TEMP "vssdk-publisher-$version"
@@ -295,11 +298,13 @@ jobs:
       - name: Publish both VSIX packages to Marketplace with OIDC
         run: |
           # Perform Marketplace OIDC token exchange explicitly in PowerShell and pass the resulting
-          # short-lived Marketplace credential to VsixPublisher 18.12.1606 via -personalAccessToken:
-          # - 18.13.1091 is avoided due to a VS30063 upload authentication regression:
+          # short-lived Marketplace credential to VsixPublisher 18.11.1098 via -personalAccessToken:
+          # - 18.13.1091 has a Marketplace authentication regression resulting in VS30063:
           #   https://github.com/madskristensen/publish-marketplace/issues/4
-          # - 18.12.1606's built-in -oidc flag omits api-version on the token exchange request
-          #   (VsixPub0047), so we follow vscode-vsce's OIDC exchange contract directly:
+          # - 18.12.1606 has a Microsoft.Identity.Client assembly version mismatch resulting in
+          #   VsixPub0031 and HRESULT 0x80131040.
+          # - 18.11.1098 is pinned for publishing with explicit Marketplace OIDC token exchange
+          #   because its built-in -oidc omits api-version (VsixPub0047):
           #   https://github.com/microsoft/vsmarketplace/issues/2310
           # - The -personalAccessToken argument receives a short-lived OIDC session credential,
           #   not a long-lived PAT.
