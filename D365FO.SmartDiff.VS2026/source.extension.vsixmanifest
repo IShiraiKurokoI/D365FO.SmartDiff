@@ -10,7 +10,7 @@
         <ReleaseNotes>https://github.com/IShiraiKurokoI/D365FO.SmartDiff/releases</ReleaseNotes>
         <Icon>FilesFromShared\Resources\ExtensionIcon.png</Icon>
         <PreviewImage>FilesFromShared\Resources\PreviewImage.png</PreviewImage>
-        <Tags>D365, Dynamics 365, F&amp;O, X++, Diff, Compare, Review, TFVC, Pending Changes, Changeset, Shelveset, Code Review</Tags>
+        <Tags>D365;Dynamics 365;F&amp;O;X++;Diff;Compare;Review;TFVC;Pending Changes;Changeset;Shelveset;Code Review</Tags>
     </Metadata>
     <Installation>
         <InstallationTarget Id="Microsoft.VisualStudio.Community" Version="[18.0,19.0)">

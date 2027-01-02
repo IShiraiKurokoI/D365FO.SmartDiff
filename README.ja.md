@@ -2,6 +2,8 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | **日本語**
 
+[![CI/CD](https://github.com/IShiraiKurokoI/D365FO.SmartDiff/actions/workflows/build-and-release.yml/badge.svg?branch=main&event=push)](https://github.com/IShiraiKurokoI/D365FO.SmartDiff/actions/workflows/build-and-release.yml)
+
 ![Visual Studio で X++ コードと AOT プロパティの差分を表示](docs/images/SmartDiff-ja.png)
 
 **Dynamics 365 FnO Smart Diff**（`D365FO.SmartDiff`）は、TFVC で管理している Dynamics 365 Finance & Operations の変更をレビューするための Visual Studio 拡張機能です。**Visual Studio 2022 (17.x)** および **Visual Studio 2026 (18.x)** に対応しています。

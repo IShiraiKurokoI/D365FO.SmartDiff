@@ -2,6 +2,8 @@
 
 [English](README.md) | **简体中文** | [日本語](README.ja.md)
 
+[![CI/CD](https://github.com/IShiraiKurokoI/D365FO.SmartDiff/actions/workflows/build-and-release.yml/badge.svg?branch=main&event=push)](https://github.com/IShiraiKurokoI/D365FO.SmartDiff/actions/workflows/build-and-release.yml)
+
 ![在 Visual Studio 中查看 X++ 代码和 AOT 属性的差异](docs/images/SmartDiff-zh-CN.png)
 
 **Dynamics 365 FnO Smart Diff**（`D365FO.SmartDiff`）是一款专为 Dynamics 365 Finance & Operations TFVC 代码评审打造的 Visual Studio 扩展，支持 **Visual Studio 2022 (17.x)** 与 **Visual Studio 2026 (18.x)**。
