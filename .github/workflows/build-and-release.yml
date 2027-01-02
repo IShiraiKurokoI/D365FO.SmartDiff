@@ -138,20 +138,54 @@ jobs:
 
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           foreach ($vs in 2022, 2026) {
-            $source = [xml](Get-Content "D365FO.SmartDiff.VS$vs\source.extension.vsixmanifest" -Raw -Encoding utf8)
+            $projectDir = "D365FO.SmartDiff.VS$vs"
+            $source = [xml](Get-Content "$projectDir\source.extension.vsixmanifest" -Raw -Encoding utf8)
+            $publish = Get-Content "$projectDir\vs-publish.json" -Raw -Encoding utf8 | ConvertFrom-Json
             $archive = [System.IO.Compression.ZipFile]::OpenRead((Join-Path $distDir "D365FO.SmartDiff.VS$vs-v$env:BUILD_VERSION.vsix"))
             try {
               $entry = $archive.GetEntry("extension.vsixmanifest")
               if (-not $entry) { throw "VS $vs package is missing extension.vsixmanifest." }
               $reader = [System.IO.StreamReader]::new($entry.Open())
               try { $packaged = [xml]$reader.ReadToEnd() } finally { $reader.Dispose() }
-              $identity = $packaged.PackageManifest.Metadata.Identity
+              $metadata = $packaged.PackageManifest.Metadata
+              $identity = $metadata.Identity
               if ($identity.Version -cne $env:BUILD_VERSION -or
                   $identity.Publisher -cne 'Kurokawa-Nene' -or
                   $identity.Id -cne $source.PackageManifest.Metadata.Identity.Id) {
                 throw "VS $vs package identity does not match the expected version, publisher and extension ID."
               }
+              if ([string]::IsNullOrWhiteSpace($metadata.DisplayName) -or $metadata.DisplayName.Length -gt 50 -or
+                  [string]::IsNullOrWhiteSpace($identity.Language)) {
+                throw "VS $vs package must specify a display name of at most 50 characters and a language."
+              }
+              $description = $metadata.SelectSingleNode("*[local-name()='Description']").InnerText
+              if ([string]::IsNullOrWhiteSpace($description) -or $description.Length -ge 280) {
+                throw "VS $vs package description must be nonblank and shorter than 280 characters (found $($description.Length))."
+              }
+              $tags = $metadata.Tags
+              if ($tags.Length -gt 100 -or ($tags -and ($tags.Split(';') | Where-Object {
+                [string]::IsNullOrWhiteSpace($_) -or $_.Length -gt 50
+              }))) {
+                throw "VS $vs package tags must be semicolon-delimited, with at most 50 characters per tag and 100 in total."
+              }
+              foreach ($file in @($metadata.License, $metadata.Icon, $metadata.PreviewImage) + @($packaged.PackageManifest.Assets.Asset.Path)) {
+                if ([string]::IsNullOrWhiteSpace($file) -or -not $archive.GetEntry($file.Replace('\', '/'))) {
+                  throw "VS $vs package is missing a referenced file: '$file'."
+                }
+              }
             } finally { $archive.Dispose() }
+
+            if ($publish.publisher -cne $identity.Publisher -or
+                $publish.identity.internalName -cnotmatch '^[A-Za-z0-9][A-Za-z0-9-]{0,62}$' -or
+                @($publish.identity.PSObject.Properties.Name).Count -ne 1 -or
+                $publish.categories.Count -lt 1 -or $publish.categories.Count -gt 3) {
+              throw "VS $vs Marketplace manifest must specify the package publisher, only an internal name in identity, and 1-3 categories."
+            }
+            foreach ($file in @($publish.overview) + @($publish.assetFiles.pathOnDisk)) {
+              if ([string]::IsNullOrWhiteSpace($file) -or -not (Test-Path -LiteralPath (Join-Path $projectDir $file) -PathType Leaf)) {
+                throw "VS $vs Marketplace manifest references a missing overview or asset: '$file'."
+              }
+            }
           }
 
           $hashes = @(

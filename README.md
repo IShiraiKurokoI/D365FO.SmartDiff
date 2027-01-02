@@ -1,6 +1,6 @@
 # Dynamics 365 FnO Smart Diff (`D365FO.SmartDiff`)
 
-**English** | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
+**English** | [简体中文](https://github.com/IShiraiKurokoI/D365FO.SmartDiff/blob/main/README.zh-CN.md) | [日本語](https://github.com/IShiraiKurokoI/D365FO.SmartDiff/blob/main/README.ja.md)
 
 [![CI/CD](https://github.com/IShiraiKurokoI/D365FO.SmartDiff/actions/workflows/build-and-release.yml/badge.svg?branch=main&event=push)](https://github.com/IShiraiKurokoI/D365FO.SmartDiff/actions/workflows/build-and-release.yml)
 
@@ -45,6 +45,7 @@ A single D365 AOT XML file can contain both X++ code and metadata properties. Sm
   - Combines fresh `BPCheck.xml` logs, out-of-process `xppbp.exe` (via `SERVICEDRIVE` / `DynamicsVSTools`), and symmetric static X++/metadata rules, separating workspace-side `xppbp.exe` diagnostics from baseline delta issues.
 - **Optional One-Click AI Code Review (Opt-In · Zero Network When Disabled)**
   - Strictly disabled by default—**zero outbound network traffic** unless you explicitly enable it and configure a provider.
+  - **Privacy**: When you run an AI review, the extension sends the selected code and metadata changes, file names, and related review context to your configured endpoint. For remote providers, their data handling and retention policies apply.
   - Supports **OpenAI Compatible**, **Azure OpenAI**, **Anthropic (Claude)**, and local **Ollama**, plus an extensible `IAiCodeReviewProvider` interface.
   - API keys are read from an environment variable or stored locally using **Windows DPAPI** encryption (never stored in plain-text settings).
   - Supports both PR-level and per-file one-click AI review with clickable findings that jump directly to the referenced file card.
@@ -132,4 +133,4 @@ msbuild D365FO.SmartDiff.VS2022\D365FO.SmartDiff.VS2022.csproj /t:Restore;Build 
 - Published by **黒川寧々** (`Kurokawa-Nene`) ([IShiraiKurokoI/D365FO.SmartDiff](https://github.com/IShiraiKurokoI/D365FO.SmartDiff)).
 - Team Explorer host infrastructure, TFVC adapters, and external diff tool integration are derived from [deadlydog/VS.DiffAllFiles](https://github.com/deadlydog/VS.DiffAllFiles) by **Daniel Schroeder** (MIT License).
 - `D365FO.SmartDiff` uses independent VSIX identities, package/section/tool-window GUIDs, and signing keys, so it installs cleanly alongside or independently of `VS.DiffAllFiles`.
-- Licensed under the [MIT License](LICENSE).
+- Licensed under the [MIT License](https://github.com/IShiraiKurokoI/D365FO.SmartDiff/blob/main/LICENSE).

@@ -45,6 +45,7 @@
   - 结合最新 `BPCheck.xml`、进程外官方 `xppbp.exe`（经 `SERVICEDRIVE` / `DynamicsVSTools` 动态定位）与对称静态规则，并区分当前工作区 `xppbp.exe` 诊断与基线增量问题。
 - **可选一键 AI 代码审阅（默认关闭 · 未启用时零网络外联）**
   - 严格按需启用：**未在设置中开启并配置 Provider 时不产生任何网络请求**。
+  - **隐私说明**：主动运行 AI 审阅时，扩展会将所选代码和元数据差异、文件名及相关审阅上下文发送到所配置的端点。使用远程服务时，数据处理和保留遵循服务商的政策。
   - 内置 **OpenAI 兼容接口**、**Azure OpenAI**、**Anthropic (Claude)** 与本地 **Ollama**，同时预留可扩展的 `IAiCodeReviewProvider` 接口。
   - API Key 支持从环境变量读取或通过 **Windows DPAPI** 本机加密存储（绝不明文落盘）。
   - 支持在 PR 评审视图中一键执行整单 PR 审阅或单文件审阅，点击 AI 发现项可直接定位到对应文件卡片。
