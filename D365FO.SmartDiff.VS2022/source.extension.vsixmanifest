@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
     <Metadata>
-        <Identity Id="09FCC9E4-6C2E-484A-9EFD-099B500B2B00" Version="1.0.0" Language="en-US" Publisher="Kurokawa_Nene" />
+        <Identity Id="09FCC9E4-6C2E-484A-9EFD-099B500B2B00" Version="1.0.0" Language="en-US" Publisher="Kurokawa-Nene" />
         <DisplayName>D365FO SmartDiff (VS 2022)</DisplayName>
         <Description xml:space="preserve">Smart TFVC diff and GitHub PR-style code review for Dynamics 365 Finance &amp; Operations in Visual Studio 2022. Extracts clean X++ methods, shows noise-free AOT metadata diffs with exact XPath and inline label hints, supports per-file Raw XML toggle, on-demand Best Practice checks, configurable concurrency/preferences, and EN/ZH/JA localization.</Description>
         <MoreInfo>https://github.com/IShiraiKurokoI/D365FO.SmartDiff#readme</MoreInfo>

@@ -1,4 +1,4 @@
-name: Build and Release VSIX
+name: DEV Build and Production Release VSIX
 
 on:
   push:
@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Optional custom version override (leave blank for automatic 1.yymmdd.hhmmss in UTC+8)'
+        description: 'Optional custom version override (leave blank for commit-time 1.yymmdd.hhmmss in UTC+8)'
         required: false
         type: string
       prerelease:
@@ -20,15 +20,17 @@ on:
         type: boolean
 
 permissions:
-  contents: write
-
-concurrency:
-  group: build-and-release-${{ github.ref }}
-  cancel-in-progress: false
+  contents: read
 
 jobs:
-  build-and-release:
+  dev:
+    name: DEV - Test, Build and Validate
     runs-on: windows-latest
+    environment: DEV
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+      commit: ${{ steps.ver.outputs.commit }}
     defaults:
       run:
         shell: pwsh
@@ -38,6 +40,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Setup .NET 10 SDK (for Core & Tests)
         uses: actions/setup-dotnet@v4
@@ -47,27 +50,35 @@ jobs:
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
-      - name: Compute build version (1.yymmdd.hhmmss)
+      - name: Compute commit-time version (1.yymmdd.hhmmss)
         id: ver
+        env:
+          MANUAL_VERSION: ${{ inputs.version }}
         run: |
-          $manual = "${{ inputs.version }}".Trim()
+          $commit = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $commitTime = git show -s --format=%cI HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $manual = "$env:MANUAL_VERSION".Trim()
           if (-not [string]::IsNullOrWhiteSpace($manual)) {
             if ($manual -notmatch '^\d+\.\d+\.\d+(\.\d+)?$') {
               throw "Invalid version format '$manual'. Expected numeric segments like 1.261231.090541."
             }
             $version = $manual
           } else {
-            $nowUtc8 = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTimeOffset]::UtcNow, 'China Standard Time')
-            $version = "1." + $nowUtc8.ToString("yyMMdd.HHmmss")
+            $commitUtc8 = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTimeOffset]::Parse($commitTime), 'China Standard Time')
+            $version = "1." + $commitUtc8.ToString("yyMMdd.HHmmss")
           }
           $tag = "v$version"
           Write-Host "Build Version: $version (Tag: $tag)"
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "commit=$commit" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
       - name: Run Core unit tests
         run: |
           dotnet test D365FO.SmartDiff.Core.Tests\D365FO.SmartDiff.Core.Tests.csproj -c Release --nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Stamp VSIX manifest versions
         env:
@@ -100,13 +111,10 @@ jobs:
           msbuild D365FO.SmartDiff.VS2026\D365FO.SmartDiff.VS2026.csproj /t:Restore /v:minimal /nologo
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          $vssdkPkg = Get-ChildItem "$env:USERPROFILE\.nuget\packages\microsoft.vssdk.buildtools" -Directory |
-            Sort-Object Name -Descending |
-            Select-Object -First 1
-          if (-not $vssdkPkg) {
+          $vsTools = Join-Path $env:USERPROFILE ".nuget\packages\microsoft.vssdk.buildtools\17.14.2120\tools"
+          if (-not (Test-Path $vsTools)) {
             throw "Microsoft.VSSDK.BuildTools NuGet package was not found after restore."
           }
-          $vsTools = Join-Path $vssdkPkg.FullName "tools"
           Write-Host "Using VSToolsPath: $vsTools"
 
           msbuild D365FO.SmartDiff.VS2022\D365FO.SmartDiff.VS2022.csproj /p:Configuration=Release /p:DeployExtension=false /p:VSToolsPath="$vsTools" /v:minimal /nologo
@@ -128,6 +136,24 @@ jobs:
           Copy-Item "D365FO.SmartDiff.VS2022\bin\Release\D365FO.SmartDiff.VS2022.vsix" $vs2022Out -Force
           Copy-Item "D365FO.SmartDiff.VS2026\bin\Release\D365FO.SmartDiff.VS2026.vsix" $vs2026Out -Force
 
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          foreach ($vs in 2022, 2026) {
+            $source = [xml](Get-Content "D365FO.SmartDiff.VS$vs\source.extension.vsixmanifest" -Raw -Encoding utf8)
+            $archive = [System.IO.Compression.ZipFile]::OpenRead((Join-Path $distDir "D365FO.SmartDiff.VS$vs-v$env:BUILD_VERSION.vsix"))
+            try {
+              $entry = $archive.GetEntry("extension.vsixmanifest")
+              if (-not $entry) { throw "VS $vs package is missing extension.vsixmanifest." }
+              $reader = [System.IO.StreamReader]::new($entry.Open())
+              try { $packaged = [xml]$reader.ReadToEnd() } finally { $reader.Dispose() }
+              $identity = $packaged.PackageManifest.Metadata.Identity
+              if ($identity.Version -cne $env:BUILD_VERSION -or
+                  $identity.Publisher -cne 'Kurokawa-Nene' -or
+                  $identity.Id -cne $source.PackageManifest.Metadata.Identity.Id) {
+                throw "VS $vs package identity does not match the expected version, publisher and extension ID."
+              }
+            } finally { $archive.Dispose() }
+          }
+
           $hashes = @(
             (Get-FileHash $vs2022Out -Algorithm SHA256),
             (Get-FileHash $vs2026Out -Algorithm SHA256)
@@ -144,14 +170,90 @@ jobs:
         with:
           name: D365FO.SmartDiff-v${{ steps.ver.outputs.version }}
           path: dist/*
+          if-no-files-found: error
           retention-days: 30
 
-      - name: Publish GitHub Release
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+  production:
+    name: Production - Publish Approved Artifacts
+    needs: dev
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: windows-latest
+    environment: Production
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      BUILD_VERSION: ${{ needs.dev.outputs.version }}
+      RELEASE_TAG: ${{ needs.dev.outputs.tag }}
+
+    steps:
+      - name: Require recorded Production approval
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BUILD_VERSION: ${{ steps.ver.outputs.version }}
-          RELEASE_TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          $reviews = Invoke-RestMethod `
+            -Uri "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID/approvals" `
+            -Headers @{ Authorization = "Bearer $env:GH_TOKEN" } -ErrorAction Stop
+          $approved = $reviews | Where-Object {
+            $_.state -eq 'approved' -and $_.environments.name -contains 'Production'
+          }
+          if (-not $approved) {
+            throw "No Production approval recorded for this run. Configure Required reviewers on the Production environment."
+          }
+
+      - name: Checkout the validated commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.dev.outputs.commit }}
+          fetch-depth: 0
+
+      - name: Download DEV artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: D365FO.SmartDiff-v${{ needs.dev.outputs.version }}
+          path: dist
+
+      - name: Verify DEV artifact checksums
+        run: |
+          $expected = @(2022, 2026) | ForEach-Object {
+            $name = "D365FO.SmartDiff.VS$_-v$env:BUILD_VERSION.vsix"
+            $hash = (Get-FileHash (Join-Path "dist" $name) -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $name"
+          }
+          $actual = @(Get-Content "dist\SHA256SUMS.txt")
+          if ($actual.Count -ne 2 -or (Compare-Object $expected $actual -CaseSensitive)) {
+            throw "Downloaded VSIX artifacts do not match the DEV checksums."
+          }
+
+      - name: Install OIDC-capable Marketplace publishing tool
+        run: |
+          $version = '18.13.1091'
+          $archive = Join-Path $env:RUNNER_TEMP "vssdk-publisher-$version.zip"
+          $tools = Join-Path $env:RUNNER_TEMP "vssdk-publisher-$version"
+          Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/microsoft.vssdk.buildtools/$version/microsoft.vssdk.buildtools.$version.nupkg" -OutFile $archive
+          Expand-Archive $archive -DestinationPath $tools -Force
+          $publisher = Join-Path $tools "tools\vssdk\bin\VsixPublisher.exe"
+          if (-not (Test-Path $publisher)) { throw "VsixPublisher.exe was not found in the publishing tool package." }
+          "VSIX_PUBLISHER=$publisher" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Publish both VSIX packages to Marketplace with OIDC
+        run: |
+          foreach ($vs in 2022, 2026) {
+            & $env:VSIX_PUBLISHER publish `
+              -payload "dist\D365FO.SmartDiff.VS$vs-v$env:BUILD_VERSION.vsix" `
+              -publishManifest "D365FO.SmartDiff.VS$vs\vs-publish.json" `
+              -oidc
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOURCE_COMMIT: ${{ needs.dev.outputs.commit }}
           IS_PRERELEASE: ${{ inputs.prerelease == true }}
         run: |
           $notesLines = @(
@@ -162,9 +264,7 @@ jobs:
             "- **Visual Studio 2022 (17.x)**: ``D365FO.SmartDiff.VS2022-v$env:BUILD_VERSION.vsix``",
             "- **Checksums**: ``SHA256SUMS.txt``",
             "",
-            "> Close all Visual Studio instances, then double-click the matching ``.vsix`` file to install or upgrade.",
-            "",
-            "---"
+            "> Close all Visual Studio instances, then double-click the matching ``.vsix`` file to install or upgrade."
           )
 
           $notesFile = Join-Path $env:RUNNER_TEMP "release-notes.md"
@@ -175,10 +275,9 @@ jobs:
             "dist\D365FO.SmartDiff.VS2022-v$env:BUILD_VERSION.vsix",
             "dist\D365FO.SmartDiff.VS2026-v$env:BUILD_VERSION.vsix",
             "dist\SHA256SUMS.txt",
-            "--target", $env:GITHUB_SHA,
+            "--target", $env:SOURCE_COMMIT,
             "--title", "D365FO SmartDiff $env:RELEASE_TAG",
-            "--notes-file", $notesFile,
-            "--generate-notes"
+            "--notes-file", $notesFile
           )
 
           if ($env:IS_PRERELEASE -eq 'true') {

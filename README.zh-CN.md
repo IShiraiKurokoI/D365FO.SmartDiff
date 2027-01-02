@@ -127,7 +127,7 @@ msbuild D365FO.SmartDiff.VS2022\D365FO.SmartDiff.VS2022.csproj /t:Restore;Build 
 
 ## 致谢与开源许可
 
-- 发布者：**Kurokawa_Nene**（[IShiraiKurokoI/D365FO.SmartDiff](https://github.com/IShiraiKurokoI/D365FO.SmartDiff)）。
+- 发布者：**黒川寧々**（`Kurokawa-Nene`）· [IShiraiKurokoI/D365FO.SmartDiff](https://github.com/IShiraiKurokoI/D365FO.SmartDiff)。
 - 本项目的 Team Explorer 面板宿主框架、TFVC 适配器及外部 Diff 工具调用机制衍生自 **Daniel Schroeder** 的开源项目 [deadlydog/VS.DiffAllFiles](https://github.com/deadlydog/VS.DiffAllFiles)（MIT License）。
 - `D365FO.SmartDiff` 已全面独立分配 VSIX Identity、Package / Section / ToolWindow GUID 及强命名密钥，不会与原版 `VS.DiffAllFiles` 产生冲突。
 - 本项目基于 [MIT License](LICENSE) 开源。

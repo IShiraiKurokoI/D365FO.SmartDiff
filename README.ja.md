@@ -127,7 +127,7 @@ msbuild D365FO.SmartDiff.VS2022\D365FO.SmartDiff.VS2022.csproj /t:Restore;Build 
 
 ## 謝辞とライセンス
 
-- パブリッシャー：**Kurokawa_Nene**（[IShiraiKurokoI/D365FO.SmartDiff](https://github.com/IShiraiKurokoI/D365FO.SmartDiff)）
+- パブリッシャー：**黒川寧々**（`Kurokawa-Nene`）・[IShiraiKurokoI/D365FO.SmartDiff](https://github.com/IShiraiKurokoI/D365FO.SmartDiff)
 - チーム エクスプローラー ホスト基盤、TFVC アダプター、外部差分ツール連携機能は **Daniel Schroeder** 氏のオープンソース プロジェクト [deadlydog/VS.DiffAllFiles](https://github.com/deadlydog/VS.DiffAllFiles)（MIT License）をベースに派生開発しています。
 - `D365FO.SmartDiff` は VSIX Identity、Package / Section / ToolWindow GUID、署名キーをすべて新規発行しているため、オリジナルの `VS.DiffAllFiles` と競合せず独立してインストールできます。
 - 本プロジェクトは [MIT License](LICENSE) の下で公開されています。

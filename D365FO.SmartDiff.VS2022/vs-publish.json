@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json.schemastore.org/vsix-publish",
+  "categories": ["coding"],
+  "identity": {
+    "internalName": "D365FO-SmartDiff-VS2022"
+  },
+  "overview": "..\\README.md",
+  "priceCategory": "free",
+  "publisher": "Kurokawa-Nene",
+  "private": false,
+  "qna": false,
+  "repo": "https://github.com/IShiraiKurokoI/D365FO.SmartDiff",
+  "assetFiles": [
+    {
+      "pathOnDisk": "..\\docs\\images\\SmartDiff-en.png",
+      "targetPath": "docs/images/SmartDiff-en.png"
+    }
+  ]
+}
