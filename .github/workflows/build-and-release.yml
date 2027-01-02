@@ -268,25 +268,237 @@ jobs:
             throw "Downloaded VSIX artifacts do not match the DEV checksums."
           }
 
-      - name: Install OIDC-capable Marketplace publishing tool
+      - name: Install pinned Marketplace publishing tool
         run: |
-          $version = '18.13.1091'
+          # Pin Microsoft.VSSDK.BuildTools to 18.12.1606 for Marketplace publishing.
+          # Do not use 18.13.1091 here: its VsixPublisher.exe has an auth regression that fails
+          # uploads with VS30063 even with valid OIDC or PAT credentials.
+          # See: https://github.com/madskristensen/publish-marketplace/issues/4
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $version = '18.12.1606'
+          Write-Host "Installing pinned Marketplace publishing tool (Microsoft.VSSDK.BuildTools $version)"
           $archive = Join-Path $env:RUNNER_TEMP "vssdk-publisher-$version.zip"
           $tools = Join-Path $env:RUNNER_TEMP "vssdk-publisher-$version"
           Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/microsoft.vssdk.buildtools/$version/microsoft.vssdk.buildtools.$version.nupkg" -OutFile $archive
           Expand-Archive $archive -DestinationPath $tools -Force
           $publisher = Join-Path $tools "tools\vssdk\bin\VsixPublisher.exe"
-          if (-not (Test-Path $publisher)) { throw "VsixPublisher.exe was not found in the publishing tool package." }
+          if (-not (Test-Path -LiteralPath $publisher -PathType Leaf)) {
+            throw "VsixPublisher.exe was not found in Microsoft.VSSDK.BuildTools $version."
+          }
+          $binaryVersion = (Get-Item -LiteralPath $publisher).VersionInfo.ProductVersion
+          Write-Host "Installed VsixPublisher.exe (package $version, binary $binaryVersion)"
+          & $publisher version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           "VSIX_PUBLISHER=$publisher" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Publish both VSIX packages to Marketplace with OIDC
         run: |
-          foreach ($vs in 2022, 2026) {
-            & $env:VSIX_PUBLISHER publish `
-              -payload "dist\D365FO.SmartDiff.VS$vs-v$env:BUILD_VERSION.vsix" `
-              -publishManifest "D365FO.SmartDiff.VS$vs\vs-publish.json" `
-              -oidc
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Perform Marketplace OIDC token exchange explicitly in PowerShell and pass the resulting
+          # short-lived Marketplace credential to VsixPublisher 18.12.1606 via -personalAccessToken:
+          # - 18.13.1091 is avoided due to a VS30063 upload authentication regression:
+          #   https://github.com/madskristensen/publish-marketplace/issues/4
+          # - 18.12.1606's built-in -oidc flag omits api-version on the token exchange request
+          #   (VsixPub0047), so we follow vscode-vsce's OIDC exchange contract directly:
+          #   https://github.com/microsoft/vsmarketplace/issues/2310
+          # - The -personalAccessToken argument receives a short-lived OIDC session credential,
+          #   not a long-lived PAT.
+          $ErrorActionPreference = 'Stop'
+          $VerbosePreference = 'SilentlyContinue'
+          $DebugPreference = 'SilentlyContinue'
+          $PSNativeCommandUseErrorActionPreference = $false
+
+          function Get-SafeHttpErrorSummary {
+            param(
+              [Parameter(Mandatory = $true)]
+              [System.Management.Automation.ErrorRecord]$ErrorRecord,
+              [string[]]$SecretsToRedact = @()
+            )
+
+            $redact = {
+              param([string]$Text)
+              if ([string]::IsNullOrEmpty($Text)) { return '' }
+              $clean = $Text
+              foreach ($secret in $SecretsToRedact) {
+                if (-not [string]::IsNullOrEmpty($secret)) {
+                  $clean = $clean.Replace($secret, '***')
+                }
+              }
+              $clean = [regex]::Replace($clean, '(?i)\b(Bearer|FederatedToken)\s+\S+', '$1 ***')
+              $clean = [regex]::Replace($clean, 'eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+', '***')
+              return $clean
+            }
+
+            $statusText = $null
+            $response = $null
+            if ($ErrorRecord.Exception -and $ErrorRecord.Exception.PSObject.Properties['Response']) {
+              $response = $ErrorRecord.Exception.Response
+            }
+            if ($null -ne $response -and $response.PSObject.Properties['StatusCode']) {
+              $code = [int]$response.StatusCode
+              $reason = if ($response.PSObject.Properties['ReasonPhrase'] -and $response.ReasonPhrase) {
+                [string]$response.ReasonPhrase
+              } else {
+                [string]$response.StatusCode
+              }
+              $statusText = "HTTP $code ($reason)"
+            }
+
+            $detailText = ''
+            if ($ErrorRecord.ErrorDetails -and -not [string]::IsNullOrWhiteSpace($ErrorRecord.ErrorDetails.Message)) {
+              try {
+                $parsed = $ErrorRecord.ErrorDetails.Message | ConvertFrom-Json -ErrorAction Stop
+                foreach ($field in 'message', 'error_description', 'error') {
+                  if ($parsed -and $parsed.PSObject.Properties[$field] -and $parsed.$field -is [string] -and -not [string]::IsNullOrWhiteSpace($parsed.$field)) {
+                    $detailText = & $redact $parsed.$field
+                    break
+                  }
+                }
+              } catch {
+                # Do not expose raw non-JSON response bodies.
+              }
+            }
+
+            if ($statusText) {
+              if ($detailText) {
+                if ($detailText.Length -gt 200) { $detailText = $detailText.Substring(0, 200) + '...' }
+                return "$statusText - $detailText"
+              }
+              return $statusText
+            }
+
+            $exType = if ($ErrorRecord.Exception) { $ErrorRecord.Exception.GetType().Name } else { 'Error' }
+            $exMsg = if ($ErrorRecord.Exception) { & $redact $ErrorRecord.Exception.Message } else { 'Unknown error' }
+            if ($exMsg.Length -gt 200) { $exMsg = $exMsg.Substring(0, 200) + '...' }
+            return "$exType - $exMsg"
+          }
+
+          $requestToken = $null
+          $oidcToken = $null
+          $marketplaceCredential = $null
+
+          try {
+            if ([string]::IsNullOrWhiteSpace($env:VSIX_PUBLISHER) -or -not (Test-Path -LiteralPath $env:VSIX_PUBLISHER -PathType Leaf)) {
+              throw "VsixPublisher upload failed: VSIX_PUBLISHER executable path is missing or invalid."
+            }
+
+            Write-Host "Validating Marketplace publisher configuration"
+            $manifestPaths = @(
+              "D365FO.SmartDiff.VS2022\vs-publish.json",
+              "D365FO.SmartDiff.VS2026\vs-publish.json"
+            )
+            $publisherIds = @()
+            foreach ($manifestPath in $manifestPaths) {
+              if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
+                throw "Marketplace publish manifest not found: $manifestPath"
+              }
+              $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding utf8 | ConvertFrom-Json
+              if (-not $manifest -or -not $manifest.PSObject.Properties['publisher'] -or [string]::IsNullOrWhiteSpace([string]$manifest.publisher)) {
+                throw "Marketplace publish manifest '$manifestPath' is missing the 'publisher' property."
+              }
+              $publisherIds += [string]$manifest.publisher
+            }
+            if ($publisherIds[0] -cne $publisherIds[1] -or $publisherIds[0] -cne 'Kurokawa-Nene') {
+              throw "Marketplace publisher IDs in vs-publish.json must match and equal 'Kurokawa-Nene' (found '$($publisherIds[0])' and '$($publisherIds[1])')."
+            }
+            $publisherId = $publisherIds[0]
+
+            foreach ($vs in 2022, 2026) {
+              $payloadPath = "dist\D365FO.SmartDiff.VS$vs-v$env:BUILD_VERSION.vsix"
+              if (-not (Test-Path -LiteralPath $payloadPath -PathType Leaf)) {
+                throw "VSIX payload not found: $payloadPath"
+              }
+            }
+
+            $requestUrl = $env:ACTIONS_ID_TOKEN_REQUEST_URL
+            $requestToken = $env:ACTIONS_ID_TOKEN_REQUEST_TOKEN
+            if ([string]::IsNullOrWhiteSpace($requestUrl) -or [string]::IsNullOrWhiteSpace($requestToken)) {
+              throw "Missing GitHub Actions OIDC environment variables: ACTIONS_ID_TOKEN_REQUEST_URL and ACTIONS_ID_TOKEN_REQUEST_TOKEN are required."
+            }
+
+            Write-Host "Requesting GitHub Actions OIDC token"
+            $audience = 'marketplace.visualstudio.com'
+            $parsedRequestUri = $null
+            if (-not [System.Uri]::TryCreate($requestUrl, [System.UriKind]::Absolute, [ref]$parsedRequestUri)) {
+              throw "GitHub OIDC token acquisition failed: ACTIONS_ID_TOKEN_REQUEST_URL is not a valid absolute URI."
+            }
+            $querySeparator = if ($requestUrl.Contains('?')) {
+              if ($requestUrl.EndsWith('?') -or $requestUrl.EndsWith('&')) { '' } else { '&' }
+            } else {
+              '?'
+            }
+            $oidcRequestUri = "${requestUrl}${querySeparator}audience=$([System.Uri]::EscapeDataString($audience))"
+
+            try {
+              $oidcResponse = Invoke-RestMethod `
+                -Method Get `
+                -Uri $oidcRequestUri `
+                -Headers @{
+                  Authorization = "Bearer $requestToken"
+                  Accept        = 'application/json'
+                } `
+                -ErrorAction Stop
+            } catch {
+              $summary = Get-SafeHttpErrorSummary -ErrorRecord $_ -SecretsToRedact @($requestToken)
+              throw "GitHub OIDC token acquisition failed: $summary"
+            }
+
+            if ($oidcResponse -and $oidcResponse.PSObject.Properties['value']) {
+              $oidcToken = [string]$oidcResponse.value
+            }
+            if ([string]::IsNullOrWhiteSpace($oidcToken)) {
+              throw "GitHub OIDC token acquisition failed: response did not include a non-empty token value."
+            }
+            Write-Host "::add-mask::$oidcToken"
+            Write-Host "GitHub Actions OIDC token acquired successfully"
+
+            Write-Host "Exchanging OIDC token for Marketplace credential"
+            $exchangeUri = 'https://marketplace.visualstudio.com/_apis/gallery/token?api-version=7.2-preview.1'
+            $exchangeBody = @{ publisherName = $publisherId } | ConvertTo-Json -Compress
+
+            try {
+              $exchangeResponse = Invoke-RestMethod `
+                -Method Post `
+                -Uri $exchangeUri `
+                -Headers @{
+                  Authorization = "FederatedToken $oidcToken"
+                  Accept        = 'application/json'
+                } `
+                -ContentType 'application/json' `
+                -Body $exchangeBody `
+                -ErrorAction Stop
+            } catch {
+              $summary = Get-SafeHttpErrorSummary -ErrorRecord $_ -SecretsToRedact @($requestToken, $oidcToken)
+              throw "Marketplace token exchange failed: $summary"
+            }
+
+            if ($exchangeResponse -and $exchangeResponse.PSObject.Properties['credential']) {
+              $marketplaceCredential = [string]$exchangeResponse.credential
+            }
+            if ([string]::IsNullOrWhiteSpace($marketplaceCredential)) {
+              throw "Invalid Marketplace credential response: token exchange response did not include a non-empty credential."
+            }
+            Write-Host "::add-mask::$marketplaceCredential"
+            Write-Host "Marketplace credential acquired successfully"
+
+            foreach ($vs in 2022, 2026) {
+              Write-Host "Publishing Visual Studio $vs extension"
+              $payloadPath = "dist\D365FO.SmartDiff.VS$vs-v$env:BUILD_VERSION.vsix"
+              $manifestPath = "D365FO.SmartDiff.VS$vs\vs-publish.json"
+              & $env:VSIX_PUBLISHER publish `
+                -payload $payloadPath `
+                -publishManifest $manifestPath `
+                -personalAccessToken $marketplaceCredential
+              if ($LASTEXITCODE -ne 0) {
+                throw "VsixPublisher upload failed for Visual Studio $vs extension (exit code $LASTEXITCODE)."
+              }
+            }
+
+            Write-Host "Marketplace publishing completed successfully"
+          } finally {
+            $requestToken = $null
+            $oidcToken = $null
+            $marketplaceCredential = $null
           }
 
       - name: Publish GitHub Release
