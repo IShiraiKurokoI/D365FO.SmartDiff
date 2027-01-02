@@ -3,13 +3,18 @@
 [English](README.md) | [简体中文](README.zh-CN.md) | **日本語**
 
 [![CI/CD](https://github.com/IShiraiKurokoI/D365FO.SmartDiff/actions/workflows/build-and-release.yml/badge.svg?branch=main&event=push)](https://github.com/IShiraiKurokoI/D365FO.SmartDiff/actions/workflows/build-and-release.yml)
+[![VS 2022 Version](https://img.shields.io/visual-studio-marketplace/v/Kurokawa-Nene.D365FO-SmartDiff-VS2022?label=VS%202022)](https://marketplace.visualstudio.com/items?itemName=Kurokawa-Nene.D365FO-SmartDiff-VS2022)
+[![VS 2022 Installs](https://img.shields.io/visual-studio-marketplace/i/Kurokawa-Nene.D365FO-SmartDiff-VS2022?label=VS%202022%20installs)](https://marketplace.visualstudio.com/items?itemName=Kurokawa-Nene.D365FO-SmartDiff-VS2022)
+[![VS 2026 Version](https://img.shields.io/visual-studio-marketplace/v/Kurokawa-Nene.D365FO-SmartDiff-VS2026?label=VS%202026)](https://marketplace.visualstudio.com/items?itemName=Kurokawa-Nene.D365FO-SmartDiff-VS2026)
+[![VS 2026 Installs](https://img.shields.io/visual-studio-marketplace/i/Kurokawa-Nene.D365FO-SmartDiff-VS2026?label=VS%202026%20installs)](https://marketplace.visualstudio.com/items?itemName=Kurokawa-Nene.D365FO-SmartDiff-VS2026)
 
-![Visual Studio で X++ コードと AOT プロパティの差分を表示](docs/images/SmartDiff-ja.png)
+![Visual Studio で X++ コードと AOT プロパティの差分を表示](https://raw.githubusercontent.com/IShiraiKurokoI/D365FO.SmartDiff/main/docs/images/SmartDiff-ja.png)
 
 **Dynamics 365 FnO Smart Diff**（`D365FO.SmartDiff`）は、TFVC で管理している Dynamics 365 Finance & Operations の変更をレビューするための Visual Studio 拡張機能です。**Visual Studio 2022 (17.x)** および **Visual Studio 2026 (18.x)** に対応しています。
 
 D365 AOT の XML ファイルには X++ コードとメタデータ プロパティが混在しています。Smart Diff は両者を分離し、Visual Studio 標準の X++ エディターと同じ構造でコード差分を表示しつつ、メタデータの変更を公式プロパティ表示名と完全な XML XPath 付きで整理して比較します。元の XML を確認したいときは、ファイルごとにワンクリックで **生 XML** へ切り替えられます。
 
+- **Visual Studio Marketplace からインストール**: [Visual Studio 2022](https://marketplace.visualstudio.com/items?itemName=Kurokawa-Nene.D365FO-SmartDiff-VS2022) | [Visual Studio 2026](https://marketplace.visualstudio.com/items?itemName=Kurokawa-Nene.D365FO-SmartDiff-VS2026)
 - **不具合報告・機能要望**: [GitHub Issues](https://github.com/IShiraiKurokoI/D365FO.SmartDiff/issues/new/choose)
 
 ## クイック スタート：変更セット / シェルブセットのレビュー
@@ -123,7 +128,8 @@ msbuild D365FO.SmartDiff.VS2022\D365FO.SmartDiff.VS2022.csproj /t:Restore;Build 
 ```
 
 ### 3. インストールとデバッグ
-- **インストール**：すべての Visual Studio を終了し、対応バージョンの `.vsix` をダブルクリックしてインストールします。再起動後、チーム エクスプローラーの各画面に **D365FO SmartDiff** が表示されます。
+- **Marketplace からインストール（推奨）**：Visual Studio の **拡張機能 -> 拡張機能の管理**、または Visual Studio Marketplace（[VS 2022](https://marketplace.visualstudio.com/items?itemName=Kurokawa-Nene.D365FO-SmartDiff-VS2022) / [VS 2026](https://marketplace.visualstudio.com/items?itemName=Kurokawa-Nene.D365FO-SmartDiff-VS2026)）から直接インストールできます。
+- **ローカル `.vsix` インストール**：すべての Visual Studio を終了し、対応バージョンの `.vsix` をダブルクリックしてインストールします。再起動後、チーム エクスプローラーの各画面に **D365FO SmartDiff** が表示されます。
 - **F5 デバッグ**：`D365FO.SmartDiff.VS2022`（または `VS2026`）をスタートアップ プロジェクトに設定し、**F5** で実験用インスタンス（`devenv.exe /rootsuffix Exp`）を起動してデバッグできます。
 
 ---

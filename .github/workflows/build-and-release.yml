@@ -111,16 +111,21 @@ jobs:
           msbuild D365FO.SmartDiff.VS2026\D365FO.SmartDiff.VS2026.csproj /t:Restore /v:minimal /nologo
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          $vsTools = Join-Path $env:USERPROFILE ".nuget\packages\microsoft.vssdk.buildtools\17.14.2120\tools"
-          if (-not (Test-Path $vsTools)) {
-            throw "Microsoft.VSSDK.BuildTools NuGet package was not found after restore."
+          $vsTools2022 = Join-Path $env:USERPROFILE ".nuget\packages\microsoft.vssdk.buildtools\17.14.2120\tools"
+          if (-not (Test-Path $vsTools2022)) {
+            throw "Microsoft.VSSDK.BuildTools 17.14.2120 NuGet package was not found after restore."
           }
-          Write-Host "Using VSToolsPath: $vsTools"
+          $vsTools2026 = Join-Path $env:USERPROFILE ".nuget\packages\microsoft.vssdk.buildtools\18.13.1091\tools"
+          if (-not (Test-Path $vsTools2026)) {
+            throw "Microsoft.VSSDK.BuildTools 18.13.1091 NuGet package was not found after restore."
+          }
+          Write-Host "Using VS 2022 VSToolsPath: $vsTools2022"
+          Write-Host "Using VS 2026 VSToolsPath: $vsTools2026"
 
-          msbuild D365FO.SmartDiff.VS2022\D365FO.SmartDiff.VS2022.csproj /p:Configuration=Release /p:DeployExtension=false /p:VSToolsPath="$vsTools" /v:minimal /nologo
+          msbuild D365FO.SmartDiff.VS2022\D365FO.SmartDiff.VS2022.csproj /p:Configuration=Release /p:DeployExtension=false /p:VSToolsPath="$vsTools2022" /v:minimal /nologo
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          msbuild D365FO.SmartDiff.VS2026\D365FO.SmartDiff.VS2026.csproj /p:Configuration=Release /p:DeployExtension=false /p:VSToolsPath="$vsTools" /v:minimal /nologo
+          msbuild D365FO.SmartDiff.VS2026\D365FO.SmartDiff.VS2026.csproj /p:Configuration=Release /p:DeployExtension=false /p:VSToolsPath="$vsTools2026" /v:minimal /nologo
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Collect VSIX artifacts and SHA-256 checksums
