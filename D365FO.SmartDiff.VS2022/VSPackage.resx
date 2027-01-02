@@ -118,7 +118,7 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="110" xml:space="preserve">
-    <value>D365FO SmartDiff (VS 2022)</value>
+    <value>Dynamics 365 FnO Smart Diff (VS 2022)</value>
   </data>
   <data name="112" xml:space="preserve">
     <value>Dynamics 365 Finance &amp; Operations smart TFVC diff and GitHub PR-style code review extension for Visual Studio 2022.</value>

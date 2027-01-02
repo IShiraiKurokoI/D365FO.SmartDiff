@@ -37,20 +37,29 @@ namespace D365FO.SmartDiff.ReviewWindow
 			string title,
 			IEnumerable<D365ReviewFileModel> files,
 			List<string> sessionTempDirectories,
-			Action<D365ReviewFileModel, bool> openSingleFileDiffAction)
+			Action<D365ReviewFileModel, bool> openSingleFileDiffAction,
+			Action<D365ReviewFileModel> openLocalFileAction = null,
+			Func<Task> refreshSessionFunc = null)
 		{
 			ThreadHelper.ThrowIfNotOnUIThread();
 			UiStrings.SyncFromVisualStudio();
+
+			bool isSameSession = !string.IsNullOrWhiteSpace(SessionKey) &&
+				string.Equals(SessionKey, sessionKey, StringComparison.OrdinalIgnoreCase);
+			HashSet<string> preservedViewed = isSameSession
+				? _control.ViewModel.CaptureViewedLogicalPaths()
+				: null;
+
 			SessionKey = sessionKey;
 			this.Caption = string.IsNullOrWhiteSpace(title) ? D365Localization.Get("ReviewDefaultTitle") : title;
 
 			ReplaceOwnedTempDirectories(sessionTempDirectories);
-			_control.LoadReviewSession(title, files, openSingleFileDiffAction);
+			_control.LoadReviewSession(title, files, openSingleFileDiffAction, openLocalFileAction, refreshSessionFunc, preservedViewed);
 		}
 
 		protected override void OnClose()
 		{
-			_control.CancelRunningBpCheck();
+			_control.Cleanup();
 			ReplaceOwnedTempDirectories(null);
 			base.OnClose();
 		}
@@ -59,7 +68,7 @@ namespace D365FO.SmartDiff.ReviewWindow
 		{
 			if (disposing)
 			{
-				_control.CancelRunningBpCheck();
+				_control.Cleanup();
 				ReplaceOwnedTempDirectories(null);
 			}
 			base.Dispose(disposing);

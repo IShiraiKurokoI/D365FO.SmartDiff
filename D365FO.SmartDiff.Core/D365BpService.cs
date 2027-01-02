@@ -81,8 +81,24 @@ namespace D365FO.SmartDiff.Core
     /// </summary>
     public sealed class D365BpService
     {
+        private sealed class CachedBpLogEntry
+        {
+            public DateTime LastWriteTimeUtc { get; set; }
+            public List<ParsedBpLogRecord> Records { get; set; }
+        }
+
+        private sealed class ParsedBpLogRecord
+        {
+            public string Path { get; set; }
+            public string ElementName { get; set; }
+            public BpDiagnosticItem Item { get; set; }
+        }
+
         private static readonly ConcurrentDictionary<string, BpCheckReport> ReportCache =
             new ConcurrentDictionary<string, BpCheckReport>(StringComparer.Ordinal);
+
+        private static readonly ConcurrentDictionary<string, CachedBpLogEntry> BpLogCache =
+            new ConcurrentDictionary<string, CachedBpLogEntry>(StringComparer.OrdinalIgnoreCase);
 
         private static readonly Regex HardcodedInfoLogRegex = new Regex(
             @"\b(error|warning|info|checkFailed)\s*\(\s*""(?!@)([^""\\]{3,})""",
@@ -129,11 +145,12 @@ namespace D365FO.SmartDiff.Core
             RegexOptions.Compiled);
 
         /// <summary>
-        /// Clears the in-memory BP result cache.
+        /// Clears the in-memory BP report and parsed BPCheck.xml caches.
         /// </summary>
         public static void ClearCache()
         {
             ReportCache.Clear();
+            BpLogCache.Clear();
         }
 
         /// <summary>
@@ -192,8 +209,7 @@ namespace D365FO.SmartDiff.Core
 
                         if (bpWriteUtc >= xmlWriteUtc)
                         {
-                            string bpXml = File.ReadAllText(location.BpCheckXmlPath);
-                            var logIssues = ParseBpCheckXml(bpXml, objectType, objectName);
+                            var logIssues = GetDiagnosticsFromCachedBpLog(location.BpCheckXmlPath, objectType, objectName);
                             report.Diagnostics.AddRange(logIssues);
                             report.StatusNote = string.Format("BP Source: Cached BPCheck.xml ({0}) + StaticBP", Path.GetFileName(location.BpCheckXmlPath));
                             usedExistingLog = true;
@@ -237,13 +253,62 @@ namespace D365FO.SmartDiff.Core
         }
 
         /// <summary>
+        /// Reads and caches parsed <c>BPCheck.xml</c> records keyed by file path and <see cref="File.GetLastWriteTimeUtc"/>,
+        /// avoiding repeated XML parsing when checking dozens of objects in the same D365 model.
+        /// </summary>
+        public static List<BpDiagnosticItem> GetDiagnosticsFromCachedBpLog(string bpCheckXmlPath, string objectType, string objectName)
+        {
+            var results = new List<BpDiagnosticItem>();
+            if (string.IsNullOrWhiteSpace(bpCheckXmlPath) || !File.Exists(bpCheckXmlPath))
+            {
+                return results;
+            }
+
+            DateTime writeUtc;
+            try
+            {
+                writeUtc = File.GetLastWriteTimeUtc(bpCheckXmlPath);
+            }
+            catch
+            {
+                return results;
+            }
+
+            CachedBpLogEntry entry;
+            if (!BpLogCache.TryGetValue(bpCheckXmlPath, out entry) || entry.LastWriteTimeUtc != writeUtc)
+            {
+                string bpXml = File.ReadAllText(bpCheckXmlPath);
+                entry = new CachedBpLogEntry
+                {
+                    LastWriteTimeUtc = writeUtc,
+                    Records = ParseAllBpCheckRecords(bpXml)
+                };
+                BpLogCache[bpCheckXmlPath] = entry;
+            }
+
+            string targetPathToken = string.IsNullOrWhiteSpace(objectType) || string.IsNullOrWhiteSpace(objectName)
+                ? string.Empty
+                : string.Format("{0}/{1}", objectType, objectName);
+
+            foreach (var rec in entry.Records)
+            {
+                if (MatchesTargetObject(rec.Path, rec.ElementName, objectType, objectName, targetPathToken))
+                {
+                    results.Add(rec.Item);
+                }
+            }
+
+            return results;
+        }
+
+        /// <summary>
         /// Parses a D365 F&amp;O BPCheck.xml log file and returns diagnostics matching the target object.
         /// </summary>
         public static List<BpDiagnosticItem> ParseBpCheckXml(string bpXmlContent, string objectType, string objectName)
         {
             var results = new List<BpDiagnosticItem>();
-            var doc = D365XmlDetector.TryParseXmlSafe(bpXmlContent);
-            if (doc == null || doc.Root == null)
+            var records = ParseAllBpCheckRecords(bpXmlContent);
+            if (records.Count == 0)
             {
                 return results;
             }
@@ -251,6 +316,26 @@ namespace D365FO.SmartDiff.Core
             string targetPathToken = string.IsNullOrWhiteSpace(objectType) || string.IsNullOrWhiteSpace(objectName)
                 ? string.Empty
                 : string.Format("{0}/{1}", objectType, objectName);
+
+            foreach (var rec in records)
+            {
+                if (MatchesTargetObject(rec.Path, rec.ElementName, objectType, objectName, targetPathToken))
+                {
+                    results.Add(rec.Item);
+                }
+            }
+
+            return results;
+        }
+
+        private static List<ParsedBpLogRecord> ParseAllBpCheckRecords(string bpXmlContent)
+        {
+            var records = new List<ParsedBpLogRecord>();
+            var doc = D365XmlDetector.TryParseXmlSafe(bpXmlContent);
+            if (doc == null || doc.Root == null)
+            {
+                return records;
+            }
 
             foreach (var diag in doc.Descendants().Where(e => e.Name.LocalName == "Diagnostic"))
             {
@@ -261,28 +346,28 @@ namespace D365FO.SmartDiff.Core
                 string message = GetElementOrAttributeValue(diag, "Message");
                 string line = GetElementOrAttributeValue(diag, "Line");
 
-                if (!MatchesTargetObject(path, elemName, objectType, objectName, targetPathToken))
-                {
-                    continue;
-                }
-
                 string location = path;
                 if (!string.IsNullOrWhiteSpace(line) && line != "0")
                 {
                     location = string.IsNullOrWhiteSpace(location) ? ("Line " + line) : (location + ":L" + line);
                 }
 
-                results.Add(new BpDiagnosticItem
+                records.Add(new ParsedBpLogRecord
                 {
-                    Source = "xppbp",
-                    Severity = string.IsNullOrWhiteSpace(severity) ? "Warning" : severity,
-                    Moniker = string.IsNullOrWhiteSpace(moniker) ? "BPWarning" : moniker,
-                    Location = location,
-                    Message = string.IsNullOrWhiteSpace(message) ? "(No message)" : message.Trim()
+                    Path = path,
+                    ElementName = elemName,
+                    Item = new BpDiagnosticItem
+                    {
+                        Source = "xppbp",
+                        Severity = string.IsNullOrWhiteSpace(severity) ? "Warning" : severity,
+                        Moniker = string.IsNullOrWhiteSpace(moniker) ? "BPWarning" : moniker,
+                        Location = location,
+                        Message = string.IsNullOrWhiteSpace(message) ? "(No message)" : message.Trim()
+                    }
                 });
             }
 
-            return results;
+            return records;
         }
 
         /// <summary>

@@ -1,8 +1,14 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using D365FO.SmartDiff.Core;
+using D365FO.SmartDiff.Core.AiReview;
 using Xunit;
 
 namespace D365FO.SmartDiff.Core.Tests
@@ -862,6 +868,8 @@ public final class BadTxHelper
                 Assert.Equal(D365UiLanguage.English, D365Localization.CurrentLanguage);
                 Assert.Equal("All Files", D365Localization.Get("BtnAllFiles"));
                 Assert.Contains("Native XML", D365Localization.Get("CtxMenuRawXmlDiff"));
+                Assert.Equal("D365 Smart Diff", D365Localization.Get("DiffBarSmartBadge"));
+                Assert.Equal("Switch to Raw XML", D365Localization.Get("DiffBarSwitchToRawXml"));
                 var enGap = UnifiedDiffEngine.ComputeDiff(leftText, rightText, 2).Hunks.Single(h => h.IsCollapsedGap);
                 Assert.Contains("Expand", enGap.HunkHeaderText);
                 Assert.True(D365LabelResolver.TryResolve("@MyModel:OrderTitle", out string enLabel, tempPkgRoot));
@@ -872,6 +880,8 @@ public final class BadTxHelper
                 Assert.Equal(D365UiLanguage.Chinese, D365Localization.CurrentLanguage);
                 Assert.Equal("全部文件", D365Localization.Get("BtnAllFiles"));
                 Assert.Contains("原生 XML", D365Localization.Get("CtxMenuRawXmlDiff"));
+                Assert.Equal("D365 智能对比", D365Localization.Get("DiffBarSmartBadge"));
+                Assert.Equal("切换为原生 XML", D365Localization.Get("DiffBarSwitchToRawXml"));
                 var zhGap = UnifiedDiffEngine.ComputeDiff(leftText, rightText, 2).Hunks.Single(h => h.IsCollapsedGap);
                 Assert.Contains("展开", zhGap.HunkHeaderText);
                 Assert.True(D365LabelResolver.TryResolve("@MyModel:OrderTitle", out string zhLabel, tempPkgRoot));
@@ -884,6 +894,8 @@ public final class BadTxHelper
                 Assert.Equal(D365UiLanguage.Japanese, D365Localization.CurrentLanguage);
                 Assert.Equal("すべてのファイル", D365Localization.Get("BtnAllFiles"));
                 Assert.Contains("ネイティブ XML", D365Localization.Get("CtxMenuRawXmlDiff"));
+                Assert.Equal("D365 スマート比較", D365Localization.Get("DiffBarSmartBadge"));
+                Assert.Equal("生 XML に切替", D365Localization.Get("DiffBarSwitchToRawXml"));
                 var jaGap = UnifiedDiffEngine.ComputeDiff(leftText, rightText, 2).Hunks.Single(h => h.IsCollapsedGap);
                 Assert.Contains("展開", jaGap.HunkHeaderText);
                 Assert.True(D365LabelResolver.TryResolve("@MyModel:OrderTitle", out string jaLabel, tempPkgRoot));
@@ -1051,7 +1063,8 @@ public class BrokenDraftClass
             // Literal tab inside string literal must be preserved!
             Assert.Contains("\"Col1\tCol2\"", brokenCode.UnparsableSource);
             string renderedBroken = D365XppExtractor.RenderXppSection(brokenCode);
-            Assert.Contains("// [UnparsableSource]", renderedBroken);
+            Assert.StartsWith("public class BrokenDraftClass", renderedBroken);
+            Assert.DoesNotContain("// [UnparsableSource]", renderedBroken);
 
             // 2. AxForm with <Members>/<Conflict> (AxFormParentNotFoundForMethodPropertyCollection)
             const string formWithConflictXml = @"<?xml version=""1.0"" encoding=""utf-8""?>
@@ -1316,5 +1329,957 @@ public final class OptTestClass
                 try { Directory.Delete(tempDir, true); } catch { }
             }
         }
+
+        [Fact]
+        public void LabelDiffEngine_AlignsEntriesByKeyIgnoresOrderAndTracksComments()
+        {
+            var defaultOptions = new D365DiffOptions();
+            Assert.True(defaultOptions.EnableStructuredLabelDiff);
+            Assert.False(defaultOptions.EnableMissingLabelTranslationCheck);
+            Assert.True(defaultOptions.SeparateWorkspaceBpDiagnostics);
+
+            string leftLabel =
+                "OrderTitle=Sales order\n" +
+                " ;Main form title\n" +
+                "RemovedKey=Legacy text\n" +
+                "UnchangedKey=Keep me\n";
+
+            // Reorder UnchangedKey and OrderTitle, edit OrderTitle + comment, remove RemovedKey, add NewKey
+            string rightLabel =
+                "UnchangedKey=Keep me\n" +
+                "OrderTitle=Sales order header\n" +
+                " ;Updated form title\n" +
+                "NewKey=New button caption\n" +
+                " ;Added button\n";
+
+            var changes = D365LabelDiffEngine.ComputeLabelChanges(leftLabel, rightLabel);
+
+            Assert.Equal(3, changes.Count);
+            Assert.DoesNotContain(changes, c => c.LabelId == "UnchangedKey");
+
+            var added = Assert.Single(changes, c => c.LabelId == "NewKey");
+            Assert.Equal(MetadataChangeKind.Added, added.ChangeKind);
+            Assert.Equal("New button caption", added.NewText);
+            Assert.Equal("Added button", added.NewComment);
+
+            var modified = Assert.Single(changes, c => c.LabelId == "OrderTitle");
+            Assert.Equal(MetadataChangeKind.Modified, modified.ChangeKind);
+            Assert.Equal("Sales order", modified.OldText);
+            Assert.Equal("Sales order header", modified.NewText);
+            Assert.Equal("Main form title", modified.OldComment);
+            Assert.Equal("Updated form title", modified.NewComment);
+
+            var removed = Assert.Single(changes, c => c.LabelId == "RemovedKey");
+            Assert.Equal(MetadataChangeKind.Removed, removed.ChangeKind);
+            Assert.Equal("Legacy text", removed.OldText);
+        }
+
+        [Fact]
+        public void LabelDiffEngine_PopulatesMissingCrossLanguageTranslationsFromSessionAndDisk()
+        {
+            string tempRoot = Path.Combine(Path.GetTempPath(), "D365MissingLblTest_" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                string enDir = Path.Combine(tempRoot, "MyModel", "AxLabelFile", "LabelResources", "en-US");
+                string zhDir = Path.Combine(tempRoot, "MyModel", "AxLabelFile", "LabelResources", "zh-Hans");
+                string jaDir = Path.Combine(tempRoot, "MyModel", "AxLabelFile", "LabelResources", "ja");
+                Directory.CreateDirectory(enDir);
+                Directory.CreateDirectory(zhDir);
+                Directory.CreateDirectory(jaDir);
+
+                string enFile = Path.Combine(enDir, "MyModel.en-US.label.txt");
+                string zhFile = Path.Combine(zhDir, "MyModel.zh-Hans.label.txt");
+                string jaFile = Path.Combine(jaDir, "MyModel.ja.label.txt");
+
+                string enOld = "ExistingKey=Existing\n";
+                string enNew = "ExistingKey=Existing\nSharedNewKey=Shared\nMissingInJaKey=Only EN and ZH\n";
+                string zhNew = "ExistingKey=已有\nSharedNewKey=共享\nMissingInJaKey=仅中英\n";
+                string jaDisk = "ExistingKey=既存\nSharedNewKey=共有\n";
+
+                File.WriteAllText(enFile, enNew);
+                File.WriteAllText(zhFile, zhNew);
+                File.WriteAllText(jaFile, jaDisk);
+
+                var enModel = new D365ReviewFileModel
+                {
+                    DisplayFileName = "MyModel.en-US.label.txt",
+                    LogicalPath = enFile,
+                    LocalWorkspaceFilePath = enFile,
+                    IsLabelFile = true,
+                    LabelFileId = "MyModel",
+                    LabelCulture = "en-US",
+                    RawLeftXml = enOld,
+                    RawRightXml = enNew,
+                    LabelChanges = D365LabelDiffEngine.ComputeLabelChanges(enOld, enNew)
+                };
+
+                var zhModel = new D365ReviewFileModel
+                {
+                    DisplayFileName = "MyModel.zh-Hans.label.txt",
+                    LogicalPath = zhFile,
+                    LocalWorkspaceFilePath = zhFile,
+                    IsLabelFile = true,
+                    LabelFileId = "MyModel",
+                    LabelCulture = "zh-Hans",
+                    RawLeftXml = "ExistingKey=已有\n",
+                    RawRightXml = zhNew,
+                    LabelChanges = D365LabelDiffEngine.ComputeLabelChanges("ExistingKey=已有\n", zhNew)
+                };
+
+                var models = new List<D365ReviewFileModel> { enModel, zhModel };
+                D365LabelDiffEngine.PopulateMissingTranslations(models);
+
+                // SharedNewKey exists in en-US, zh-Hans (in-session), and ja (on disk) -> NOT missing
+                Assert.DoesNotContain(enModel.MissingLabelTranslations, m => m.LabelId == "SharedNewKey");
+
+                // MissingInJaKey exists in en-US and zh-Hans, missing in ja -> reported cleanly!
+                var missing = Assert.Single(enModel.MissingLabelTranslations, m => m.LabelId == "MissingInJaKey");
+                Assert.Equal("en-US", missing.SourceCulture);
+                Assert.Contains("ja", missing.MissingCultures);
+            }
+            finally
+            {
+                try { Directory.Delete(tempRoot, true); } catch { }
+            }
+        }
+
+        [Fact]
+        public async Task Preprocessor_BuildsStructuredLabelReviewModelAndRespectsToggle()
+        {
+            string tempDir = Path.Combine(Path.GetTempPath(), "D365LabelReviewTest_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+
+            try
+            {
+                string srcPath = Path.Combine(tempDir, "source_MyMod.en-US.label.txt");
+                string tgtPath = Path.Combine(tempDir, "target_MyMod.en-US.label.txt");
+                File.WriteAllText(srcPath, "Alpha=First\nBeta=Second\n");
+                File.WriteAllText(tgtPath, "Beta=Second\nAlpha=First updated\nGamma=Third\n");
+
+                var preprocessor = new D365DiffPreprocessor();
+                var req = new D365PreprocessRequest
+                {
+                    SourceFilePath = srcPath,
+                    TargetFilePath = tgtPath,
+                    OriginalLogicalPath = @"$/Main/Metadata/MyPkg/MyMod/AxLabelFile/LabelResources/en-US/MyMod.en-US.label.txt",
+                    OutputDirectory = tempDir
+                };
+
+                // 1. Enabled (default)
+                var structuredModel = await preprocessor.BuildReviewFileAsync(req, new D365DiffOptions { EnableStructuredLabelDiff = true }, contextLines: 3);
+                Assert.True(structuredModel.IsLabelFile);
+                Assert.Equal("AxLabel", structuredModel.ObjectType);
+                Assert.Equal("MyMod", structuredModel.LabelFileId);
+                Assert.Equal("en-US", structuredModel.LabelCulture);
+                Assert.Equal(2, structuredModel.LabelChanges.Count);
+
+                // 2. Disabled -> plain text fallback
+                var rawModel = await preprocessor.BuildReviewFileAsync(req, new D365DiffOptions { EnableStructuredLabelDiff = false }, contextLines: 3);
+                Assert.False(rawModel.IsLabelFile);
+                Assert.Empty(rawModel.LabelChanges);
+            }
+            finally
+            {
+                try { Directory.Delete(tempDir, true); } catch { }
+            }
+        }
+
+        [Fact]
+        public void BpService_CachesParsedBpCheckXmlAndInvalidatesOnTimestampChange()
+        {
+            D365BpService.ClearCache();
+            string tempDir = Path.Combine(Path.GetTempPath(), "D365BpCacheTest_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+
+            try
+            {
+                string bpXmlPath = Path.Combine(tempDir, "BPCheck.xml");
+                string xmlV1 = @"<?xml version=""1.0"" encoding=""utf-8""?>
+<Results>
+  <Diagnostics>
+    <Diagnostic>
+      <DiagnosticType>BestPractices</DiagnosticType>
+      <Severity>Warning</Severity>
+      <Path>dynamics://Class/CachedHelper/Method/run</Path>
+      <Moniker>BPOldRule</Moniker>
+      <Line>10</Line>
+      <Message>Old message</Message>
+    </Diagnostic>
+  </Diagnostics>
+</Results>";
+
+                File.WriteAllText(bpXmlPath, xmlV1);
+                var t1 = new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
+                File.SetLastWriteTimeUtc(bpXmlPath, t1);
+
+                var firstRead = D365BpService.GetDiagnosticsFromCachedBpLog(bpXmlPath, "AxClass", "CachedHelper");
+                Assert.Single(firstRead);
+                Assert.Equal("BPOldRule", firstRead[0].Moniker);
+
+                // Rewrite file with updated timestamp -> cache must invalidate and return new diagnostic
+                string xmlV2 = xmlV1.Replace("BPOldRule", "BPNewRule").Replace("Old message", "New message");
+                File.WriteAllText(bpXmlPath, xmlV2);
+                File.SetLastWriteTimeUtc(bpXmlPath, t1.AddMinutes(5));
+
+                var secondRead = D365BpService.GetDiagnosticsFromCachedBpLog(bpXmlPath, "AxClass", "CachedHelper");
+                Assert.Single(secondRead);
+                Assert.Equal("BPNewRule", secondRead[0].Moniker);
+            }
+            finally
+            {
+                D365BpService.ClearCache();
+                try { Directory.Delete(tempDir, true); } catch { }
+            }
+        }
+
+        [Fact]
+        public void ReviewMarkdownExporter_GeneratesLocalizedMarkdownWithMetadataLabelsAndBp()
+        {
+            var prevLang = D365Localization.CurrentLanguage;
+            try
+            {
+                D365Localization.SetLanguage(D365UiLanguage.English);
+
+                var model1 = new D365ReviewFileModel
+                {
+                    DisplayFileName = "SalesOrderHelper.xml",
+                    LogicalPath = "$/Main/SalesOrderHelper.xml",
+                    ObjectType = "AxClass",
+                    ChangeStatusLabel = "Modified",
+                    CodeDiff = UnifiedDiffEngine.ComputeDiff("int a = 1;", "int a = 2;\nint b = 3;", 3),
+                    MetadataChanges = new List<D365MetadataPropertyChange>
+                    {
+                        new D365MetadataPropertyChange
+                        {
+                            ElementPath = "Fields › CustAccount",
+                            PropertyDisplayName = "Mandatory",
+                            OldValue = "No",
+                            NewValue = "Yes",
+                            ChangeKind = MetadataChangeKind.Modified
+                        }
+                    },
+                    BpAddedIssues = new List<BpDiagnosticItem>
+                    {
+                        new BpDiagnosticItem { Severity = "Warning", Moniker = "BPNew", Location = "L12", Message = "Avoid nested loop" }
+                    },
+                    BpWorkspaceIssues = new List<BpDiagnosticItem>
+                    {
+                        new BpDiagnosticItem { Severity = "Warning", Moniker = "BPExisting", Location = "L5", Message = "Existing xppbp warning" }
+                    }
+                };
+
+                var model2 = new D365ReviewFileModel
+                {
+                    DisplayFileName = "MyMod.en-US.label.txt",
+                    LogicalPath = "$/Main/MyMod.en-US.label.txt",
+                    ObjectType = "AxLabel",
+                    IsLabelFile = true,
+                    ChangeStatusLabel = "Modified",
+                    LabelChanges = new List<D365LabelEntryChange>
+                    {
+                        new D365LabelEntryChange { LabelId = "NewBtn", OldText = string.Empty, NewText = "Save", ChangeKind = MetadataChangeKind.Added }
+                    },
+                    MissingLabelTranslations = new List<D365MissingLabelTranslation>
+                    {
+                        new D365MissingLabelTranslation { LabelId = "NewBtn", SourceCulture = "en-US", MissingCultures = new List<string> { "zh-Hans", "ja" } }
+                    }
+                };
+
+                string mdEn = D365ReviewMarkdownExporter.BuildMarkdownSummary("Shelveset 'PR-101'", new[] { model1, model2 });
+                Assert.Contains("## Shelveset 'PR-101'", mdEn);
+                Assert.Contains("SalesOrderHelper.xml", mdEn);
+                Assert.Contains("Fields › CustAccount", mdEn);
+                Assert.Contains("`NewBtn`", mdEn);
+                Assert.Contains("zh-Hans, ja", mdEn);
+                Assert.Contains("BPNew", mdEn);
+                Assert.Contains("BPExisting", mdEn);
+
+                D365Localization.SetLanguage(D365UiLanguage.Chinese);
+                string mdZh = D365ReviewMarkdownExporter.BuildMarkdownSummary("搁置集 'PR-101'", new[] { model1, model2 });
+                Assert.Contains("变更文件列表", mdZh);
+                Assert.Contains("标签变更", mdZh);
+
+                D365Localization.SetLanguage(D365UiLanguage.Japanese);
+                string mdJa = D365ReviewMarkdownExporter.BuildMarkdownSummary("シェルブセット 'PR-101'", new[] { model1, model2 });
+                Assert.Contains("変更ファイル一覧", mdJa);
+                Assert.Contains("ラベル変更", mdJa);
+            }
+            finally
+            {
+                D365Localization.SetLanguage(prevLang);
+            }
+        }
+
+        [Fact]
+        public void AiReviewConfiguration_DefaultsDisabled_AndValidatesAllProviders()
+        {
+            var def = new AiReviewConfiguration();
+            Assert.False(def.Enabled);
+            Assert.Equal(AiReviewProviderKind.None, def.Provider);
+            Assert.False(def.IsConfigured());
+
+            // OpenAI Compatible requires Model + API Key (endpoint defaults to https://api.openai.com/v1)
+            Assert.False(new AiReviewConfiguration { Enabled = true, Provider = AiReviewProviderKind.OpenAiCompatible, ModelName = "gpt-4o" }.IsConfigured());
+            Assert.True(new AiReviewConfiguration { Enabled = true, Provider = AiReviewProviderKind.OpenAiCompatible, ModelName = "gpt-4o", ApiKey = "sk-test" }.IsConfigured());
+
+            // Azure OpenAI requires Endpoint + Deployment + API Key
+            Assert.False(new AiReviewConfiguration { Enabled = true, Provider = AiReviewProviderKind.AzureOpenAi, EndpointUrl = "https://res.openai.azure.com", ApiKey = "k" }.IsConfigured());
+            Assert.True(new AiReviewConfiguration { Enabled = true, Provider = AiReviewProviderKind.AzureOpenAi, EndpointUrl = "https://res.openai.azure.com", AzureDeploymentName = "gpt4o-dep", ApiKey = "k" }.IsConfigured());
+
+            // Anthropic requires Model + API Key
+            Assert.True(new AiReviewConfiguration { Enabled = true, Provider = AiReviewProviderKind.Anthropic, ModelName = "claude-sonnet-4-20250514", ApiKey = "sk-ant-test" }.IsConfigured());
+
+            // Ollama (local) requires Model only (no API key needed; endpoint defaults to http://localhost:11434)
+            Assert.True(new AiReviewConfiguration { Enabled = true, Provider = AiReviewProviderKind.Ollama, ModelName = "qwen2.5-coder:14b" }.IsConfigured());
+        }
+
+        [Fact]
+        public async Task AiReviewService_BlocksAllNetworkCallsWhenDisabled()
+        {
+            bool networkCalled = false;
+            var service = new AiCodeReviewService(() => new MockAiHttpHandler((req, body) =>
+            {
+                networkCalled = true;
+                throw new InvalidOperationException("Network must never be called when disabled!");
+            }));
+
+            var disabledCfg = new AiReviewConfiguration
+            {
+                Enabled = false,
+                Provider = AiReviewProviderKind.OpenAiCompatible,
+                ModelName = "gpt-4o",
+                ApiKey = "sk-test"
+            };
+
+            var res = await service.ReviewAsync(new AiReviewRequest { SessionTitle = "Test" }, disabledCfg);
+            Assert.False(res.Success);
+            Assert.False(networkCalled);
+        }
+
+        [Fact]
+        public void AiReviewPromptBuilder_BuildsPromptTruncatesAndParsesJsonAndProseFallback()
+        {
+            var req = new AiReviewRequest
+            {
+                SessionTitle = "Shelveset 'SalesOrderFix'",
+                ResponseLanguage = D365UiLanguage.Chinese,
+                Files = new List<D365ReviewFileModel>
+                {
+                    new D365ReviewFileModel
+                    {
+                        DisplayFileName = "SalesOrderHelper.xml",
+                        ObjectType = "AxClass",
+                        ChangeStatusLabel = "Modified",
+                        CodeDiff = UnifiedDiffEngine.ComputeDiff("int a = 1;", "while select forupdate salesTable\n{\n    ttsbegin;\n    salesTable.update();\n}", 3),
+                        MetadataChanges = new List<D365MetadataPropertyChange>
+                        {
+                            new D365MetadataPropertyChange
+                            {
+                                ElementPath = "Fields › CustAccount",
+                                XPath = "/AxTable/Fields/AxTableField[Name='CustAccount']/Mandatory",
+                                PropertyDisplayName = "Mandatory",
+                                OldValue = "No",
+                                NewValue = "Yes",
+                                ChangeKind = MetadataChangeKind.Modified
+                            }
+                        }
+                    }
+                }
+            };
+
+            string sys = AiReviewPromptBuilder.BuildSystemPrompt(new AiReviewConfiguration { CustomSystemPrompt = "Enforce prefix Custom_" }, D365UiLanguage.Chinese);
+            Assert.Contains("Simplified Chinese", sys);
+            Assert.Contains("Enforce prefix Custom_", sys);
+
+            string userPrompt = AiReviewPromptBuilder.BuildUserPrompt(req, 48000, out bool truncated);
+            Assert.False(truncated);
+            Assert.Contains("SalesOrderHelper.xml", userPrompt);
+            Assert.Contains("ttsbegin;", userPrompt);
+            Assert.Contains("Mandatory", userPrompt);
+
+            // Structured JSON wrapped in markdown fences -> parses and sorts Critical before Suggestion
+            string fencedJson = "```json\n{\"summary\":\"Found transaction risk.\",\"findings\":[" +
+                "{\"severity\":\"suggestion\",\"category\":\"BestPractice\",\"file\":\"SalesOrderHelper.xml\",\"location\":\"calc\",\"title\":\"Use label\",\"detail\":\"Hardcoded text\",\"suggestion\":\"Use @MyMod:Txt\"}," +
+                "{\"severity\":\"critical\",\"category\":\"Transaction\",\"file\":\"SalesOrderHelper.xml\",\"location\":\"process\",\"title\":\"Unmatched ttsbegin\",\"detail\":\"Missing ttscommit inside loop\",\"suggestion\":\"Move ttsbegin/ttscommit outside while select\"}" +
+                "]}\n```";
+            var parsed = AiReviewPromptBuilder.ParseModelResponse(fencedJson, "OpenAI Compatible", "gpt-4o", false);
+            Assert.True(parsed.Success);
+            Assert.Equal("Found transaction risk.", parsed.Summary);
+            Assert.Equal(2, parsed.Findings.Count);
+            Assert.Equal(AiReviewFindingSeverity.Critical, parsed.Findings[0].Severity);
+            Assert.Equal(AiReviewFindingSeverity.Suggestion, parsed.Findings[1].Severity);
+
+            // Plain prose fallback
+            var prose = AiReviewPromptBuilder.ParseModelResponse("Looks good overall, no blocking issues.", "Ollama", "qwen", false);
+            Assert.True(prose.Success);
+            Assert.Empty(prose.Findings);
+            Assert.Contains("Looks good overall", prose.Summary);
+        }
+
+        [Fact]
+        public async Task AiCodeReviewProviders_AllFourBuiltInProvidersFormatRequestsAndParseResponses()
+        {
+            var reviewReq = new AiReviewRequest
+            {
+                SessionTitle = "PR-42",
+                ResponseLanguage = D365UiLanguage.English,
+                Files = new List<D365ReviewFileModel>
+                {
+                    new D365ReviewFileModel
+                    {
+                        DisplayFileName = "OrderService.xml",
+                        ObjectType = "AxClass",
+                        CodeDiff = UnifiedDiffEngine.ComputeDiff("return 0;", "return 1;", 3)
+                    }
+                }
+            };
+
+            string findingJson = "{\\\"summary\\\":\\\"Clean change.\\\",\\\"findings\\\":[{\\\"severity\\\":\\\"warning\\\",\\\"category\\\":\\\"Performance\\\",\\\"file\\\":\\\"OrderService.xml\\\",\\\"location\\\":\\\"run\\\",\\\"title\\\":\\\"Check index\\\",\\\"detail\\\":\\\"Verify index coverage\\\",\\\"suggestion\\\":\\\"Add index\\\"}]}";
+
+            // 1. OpenAI Compatible
+            Uri openAiUri = null;
+            string openAiAuth = null;
+            var openAiSvc = new AiCodeReviewService(() => new MockAiHttpHandler((req, body) =>
+            {
+                openAiUri = req.RequestUri;
+                openAiAuth = req.Headers.Authorization != null ? req.Headers.Authorization.ToString() : null;
+                return "{\"choices\":[{\"message\":{\"content\":\"" + findingJson + "\"}}]}";
+            }));
+            var openAiRes = await openAiSvc.ReviewAsync(reviewReq, new AiReviewConfiguration
+            {
+                Enabled = true,
+                Provider = AiReviewProviderKind.OpenAiCompatible,
+                EndpointUrl = "https://api.example.com/v1",
+                ModelName = "gpt-4o",
+                ApiKey = "sk-demo"
+            });
+            Assert.True(openAiRes.Success);
+            Assert.Equal("https://api.example.com/v1/chat/completions", openAiUri.ToString());
+            Assert.Equal("Bearer sk-demo", openAiAuth);
+            Assert.Single(openAiRes.Findings);
+
+            // 2. Azure OpenAI
+            Uri azureUri = null;
+            string azureKeyHeader = null;
+            var azureSvc = new AiCodeReviewService(() => new MockAiHttpHandler((req, body) =>
+            {
+                azureUri = req.RequestUri;
+                azureKeyHeader = req.Headers.TryGetValues("api-key", out var vals) ? vals.FirstOrDefault() : null;
+                return "{\"choices\":[{\"message\":{\"content\":\"" + findingJson + "\"}}]}";
+            }));
+            var azureRes = await azureSvc.ReviewAsync(reviewReq, new AiReviewConfiguration
+            {
+                Enabled = true,
+                Provider = AiReviewProviderKind.AzureOpenAi,
+                EndpointUrl = "https://myres.openai.azure.com",
+                AzureDeploymentName = "d365-gpt4o",
+                AzureApiVersion = "2024-10-21",
+                ApiKey = "az-secret"
+            });
+            Assert.True(azureRes.Success);
+            Assert.Equal("https://myres.openai.azure.com/openai/deployments/d365-gpt4o/chat/completions?api-version=2024-10-21", azureUri.ToString());
+            Assert.Equal("az-secret", azureKeyHeader);
+            Assert.Single(azureRes.Findings);
+
+            // 3. Anthropic Claude
+            Uri anthUri = null;
+            string anthKey = null;
+            string anthVer = null;
+            var anthSvc = new AiCodeReviewService(() => new MockAiHttpHandler((req, body) =>
+            {
+                anthUri = req.RequestUri;
+                anthKey = req.Headers.TryGetValues("x-api-key", out var kv) ? kv.FirstOrDefault() : null;
+                anthVer = req.Headers.TryGetValues("anthropic-version", out var vv) ? vv.FirstOrDefault() : null;
+                return "{\"content\":[{\"type\":\"text\",\"text\":\"" + findingJson + "\"}]}";
+            }));
+            var anthRes = await anthSvc.ReviewAsync(reviewReq, new AiReviewConfiguration
+            {
+                Enabled = true,
+                Provider = AiReviewProviderKind.Anthropic,
+                EndpointUrl = "https://api.anthropic.com",
+                ModelName = "claude-sonnet-4-20250514",
+                ApiKey = "sk-ant-demo"
+            });
+            Assert.True(anthRes.Success);
+            Assert.Equal("https://api.anthropic.com/v1/messages", anthUri.ToString());
+            Assert.Equal("sk-ant-demo", anthKey);
+            Assert.Equal("2023-06-01", anthVer);
+            Assert.Single(anthRes.Findings);
+
+            // 4. Local Ollama (no API key)
+            Uri ollamaUri = null;
+            var ollamaSvc = new AiCodeReviewService(() => new MockAiHttpHandler((req, body) =>
+            {
+                ollamaUri = req.RequestUri;
+                return "{\"message\":{\"role\":\"assistant\",\"content\":\"" + findingJson + "\"}}";
+            }));
+            var ollamaRes = await ollamaSvc.ReviewAsync(reviewReq, new AiReviewConfiguration
+            {
+                Enabled = true,
+                Provider = AiReviewProviderKind.Ollama,
+                ModelName = "qwen2.5-coder:14b"
+            });
+            Assert.True(ollamaRes.Success);
+            Assert.Equal("http://localhost:11434/api/chat", ollamaUri.ToString());
+            Assert.Single(ollamaRes.Findings);
+        }
+
+        [Fact]
+        public async Task AiCodeReviewService_SupportsCustomRegisteredProvider()
+        {
+            var svc = new AiCodeReviewService();
+            svc.RegisterProvider(new StubCustomAiProvider());
+
+            var res = await svc.ReviewAsync(
+                new AiReviewRequest { SessionTitle = "CustomTest" },
+                new AiReviewConfiguration
+                {
+                    Enabled = true,
+                    Provider = AiReviewProviderKind.OpenAiCompatible,
+                    ModelName = "custom-model",
+                    ApiKey = "k"
+                });
+
+            Assert.True(res.Success);
+            Assert.Equal("Custom Enterprise AI", res.ProviderDisplayName);
+            Assert.Equal("Reviewed by custom provider.", res.Summary);
+        }
+
+        [Fact]
+        public void XppExtractor_RendersMethodsInsideClassBracesMatchingMicrosoftSourceBuilder()
+        {
+            // 1. Standard AxClass with empty declaration body + multiple methods
+            const string classXml = @"<?xml version=""1.0"" encoding=""utf-8""?>
+<AxClass xmlns:i=""http://www.w3.org/2001/XMLSchema-instance"">
+  <Name>ORION_SysUserManagement</Name>
+  <SourceCode>
+    <Declaration><![CDATA[
+/// <summary>
+/// Event handlers for SysUserManagement.
+/// </summary>
+class ORION_SysUserManagement
+{
+}
+]]></Declaration>
+    <Methods>
+      <Method>
+        <Name>UserInfo_OnValidatingWrite</Name>
+        <Source><![CDATA[
+    public static void UserInfo_OnValidatingWrite()
+    {
+        info(""ok"");
+    }
+]]></Source>
+      </Method>
+      <Method>
+        <Name>Alpha_Init</Name>
+        <Source><![CDATA[
+    public void Alpha_Init()
+    {
+        return;
+    }
+]]></Source>
+      </Method>
+    </Methods>
+  </SourceCode>
+</AxClass>";
+
+            var extracted = D365XppExtractor.Extract(D365XmlDetector.TryParseXmlSafe(classXml));
+            string rendered = D365XppExtractor.RenderXppSection(extracted);
+
+            // Must NOT close the class right after '{' and must NOT emit synthetic // [Declaration] / // [Method] markers
+            Assert.DoesNotContain("// [Declaration]", rendered);
+            Assert.DoesNotContain("// [Method]", rendered);
+            Assert.DoesNotContain("{\r\n}", rendered);
+            Assert.EndsWith("\r\n}", rendered);
+            Assert.Contains("class ORION_SysUserManagement\r\n{\r\n    public void Alpha_Init()", rendered);
+            Assert.Contains("    public static void UserInfo_OnValidatingWrite()\r\n    {\r\n        info(\"ok\");\r\n    }\r\n}", rendered);
+
+            // 2. Declaration containing '}' inside a comment and string literal must still split at the real class closing '}'
+            const string commentBraceXml = @"<?xml version=""1.0"" encoding=""utf-8""?>
+<AxClass xmlns:i=""http://www.w3.org/2001/XMLSchema-instance"">
+  <Name>CommentBraceClass</Name>
+  <SourceCode>
+    <Declaration><![CDATA[
+class CommentBraceClass
+{
+    str marker = ""}""; // trailing comment with }
+    /* block comment with } */
+}
+]]></Declaration>
+    <Methods>
+      <Method>
+        <Name>run</Name>
+        <Source><![CDATA[
+    public void run()
+    {
+    }
+]]></Source>
+      </Method>
+    </Methods>
+  </SourceCode>
+</AxClass>";
+
+            string commentRendered = D365XppExtractor.RenderXppSection(D365XppExtractor.Extract(D365XmlDetector.TryParseXmlSafe(commentBraceXml)));
+            Assert.Contains("/* block comment with } */\r\n\r\n    public void run()", commentRendered);
+            Assert.EndsWith("\r\n}", commentRendered);
+
+            // 3. Namespace-wrapped class must insert methods inside the inner class '}' with 8-space indentation
+            const string namespacedClassXml = @"<?xml version=""1.0"" encoding=""utf-8""?>
+<AxClass xmlns:i=""http://www.w3.org/2001/XMLSchema-instance"">
+  <Name>Contoso.Sales.SalesHelper</Name>
+  <SourceCode>
+    <Declaration><![CDATA[
+namespace Contoso.Sales
+{
+    public class SalesHelper
+    {
+        int count;
     }
 }
+]]></Declaration>
+    <Methods>
+      <Method>
+        <Name>execute</Name>
+        <Source><![CDATA[
+        public void execute()
+        {
+            count++;
+        }
+]]></Source>
+      </Method>
+    </Methods>
+  </SourceCode>
+</AxClass>";
+
+            string nsRendered = D365XppExtractor.RenderXppSection(D365XppExtractor.Extract(D365XmlDetector.TryParseXmlSafe(namespacedClassXml)));
+            Assert.Contains("        int count;\r\n\r\n        public void execute()\r\n        {\r\n            count++;\r\n        }\r\n    }\r\n}", nsRendered);
+        }
+
+        [Fact]
+        public async Task DiffPreprocessor_StructuredXmlVsUnparsableSource_ProducesMinimalNoiseFreeDiff()
+        {
+            // Reproduces real VS scenario: Left (TFVC baseline) has structured <Declaration> + <Methods>,
+            // while Right (local draft with syntax error) has unified <UnparsableSource>.
+            const string leftStructuredXml = @"<?xml version=""1.0"" encoding=""utf-8""?>
+<AxClass xmlns:i=""http://www.w3.org/2001/XMLSchema-instance"">
+  <Name>ORION_SysUserManagement</Name>
+  <SourceCode>
+    <Declaration><![CDATA[
+/// <summary>
+/// Event handlers for SysUserManagement.
+/// </summary>
+class ORION_SysUserManagement
+{
+}
+]]></Declaration>
+    <Methods>
+      <Method>
+        <Name>UserInfo_OnValidatingWrite</Name>
+        <Source><![CDATA[
+    public static void UserInfo_OnValidatingWrite()
+    {
+        info(""before"");
+    }
+]]></Source>
+      </Method>
+      <Method>
+        <Name>Alpha_AfterInXml</Name>
+        <Source><![CDATA[
+    public static void Alpha_AfterInXml()
+    {
+        info(""unchanged"");
+    }
+]]></Source>
+      </Method>
+    </Methods>
+  </SourceCode>
+</AxClass>";
+
+            const string rightUnparsableXml = @"<?xml version=""1.0"" encoding=""utf-8""?>
+<AxClass xmlns:i=""http://www.w3.org/2001/XMLSchema-instance"">
+  <Name>ORION_SysUserManagement</Name>
+  <SourceCode>
+    <UnparsableSource><![CDATA[
+/// <summary>
+/// Event handlers for SysUserManagement.
+/// </summary>
+class ORION_SysUserManagement
+{
+    public static void UserInfo_OnValidatingWrite()
+    {
+        info(""after"");
+    }
+
+    public static void Alpha_AfterInXml()
+    {
+        info(""unchanged"");
+    }
+}
+]]></UnparsableSource>
+  </SourceCode>
+</AxClass>";
+
+            string tempDir = Path.Combine(Path.GetTempPath(), "d365smartdiff_unparsable_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+            try
+            {
+                string leftPath = Path.Combine(tempDir, "left.xml");
+                string rightPath = Path.Combine(tempDir, "right.xml");
+                File.WriteAllText(leftPath, leftStructuredXml, Encoding.UTF8);
+                File.WriteAllText(rightPath, rightUnparsableXml, Encoding.UTF8);
+
+                var preprocessor = new D365DiffPreprocessor();
+                var model = await preprocessor.BuildReviewFileAsync(
+                    new D365PreprocessRequest
+                    {
+                        SourceFilePath = leftPath,
+                        TargetFilePath = rightPath,
+                        OriginalLogicalPath = "AxClass/ORION_SysUserManagement.xml",
+                        OutputDirectory = tempDir
+                    },
+                    new D365DiffOptions { EnableSmartDiff = true, EnableBpCheck = false },
+                    contextLines: 3);
+
+                // ONLY the single changed line info("before") -> info("after") should differ!
+                Assert.Equal(1, model.CodeDiff.AddedLines);
+                Assert.Equal(1, model.CodeDiff.RemovedLines);
+                var changeHunk = Assert.Single(model.CodeDiff.Hunks, h => !h.IsCollapsedGap);
+                Assert.Equal(1, changeHunk.Lines.Count(l => l.Kind == DiffLineKind.Added));
+                Assert.Equal(1, changeHunk.Lines.Count(l => l.Kind == DiffLineKind.Removed));
+                Assert.DoesNotContain("// [Declaration]", model.PureLeftCode);
+                Assert.DoesNotContain("// [UnparsableSource]", model.PureRightCode);
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+        }
+
+        [Fact]
+        public void XppExtractor_AxForm_PromotesClassDeclarationAndRendersNestedDataSourceFieldAndControlClasses()
+        {
+            const string formXml = @"<?xml version=""1.0"" encoding=""utf-8""?>
+<AxForm xmlns:i=""http://www.w3.org/2001/XMLSchema-instance"">
+  <Name>DemoOrderForm</Name>
+  <SourceCode>
+    <Methods>
+      <Method>
+        <Name>classDeclaration</Name>
+        <Source><![CDATA[
+[Form]
+public class DemoOrderForm extends FormRun
+{
+    SalesId activeSalesId;
+}
+]]></Source>
+      </Method>
+      <Method>
+        <Name>init</Name>
+        <Source><![CDATA[
+    public void init()
+    {
+        super();
+    }
+]]></Source>
+      </Method>
+    </Methods>
+    <DataSources>
+      <DataSource>
+        <Name>SalesTable</Name>
+        <Methods>
+          <Method>
+            <Name>active</Name>
+            <Source><![CDATA[
+        public int active()
+        {
+            return super();
+        }
+]]></Source>
+          </Method>
+        </Methods>
+        <Fields>
+          <Field>
+            <DataField>CustAccount</DataField>
+            <Methods>
+              <Method>
+                <Name>modified</Name>
+                <Source><![CDATA[
+            public void modified()
+            {
+                super();
+            }
+]]></Source>
+              </Method>
+            </Methods>
+          </Field>
+        </Fields>
+      </DataSource>
+    </DataSources>
+    <DataControls>
+      <Control>
+        <Name>SubmitBtn</Name>
+        <Methods>
+          <Method>
+            <Name>clicked</Name>
+            <Source><![CDATA[
+        public void clicked()
+        {
+            super();
+        }
+]]></Source>
+          </Method>
+        </Methods>
+      </Control>
+    </DataControls>
+  </SourceCode>
+  <Design>
+    <Controls>
+      <AxFormControl xmlns="""" i:type=""AxFormButtonControl"">
+        <Name>SubmitBtn</Name>
+        <Type>Button</Type>
+      </AxFormControl>
+    </Controls>
+  </Design>
+</AxForm>";
+
+            var extracted = D365XppExtractor.Extract(D365XmlDetector.TryParseXmlSafe(formXml));
+            Assert.Contains("public class DemoOrderForm extends FormRun", extracted.Declaration);
+            Assert.DoesNotContain(extracted.Methods, m => string.Equals(m.Name, "classDeclaration", StringComparison.OrdinalIgnoreCase));
+
+            string rendered = D365XppExtractor.RenderXppSection(extracted);
+            Assert.Contains("    SalesId activeSalesId;\r\n\r\n    public void init()", rendered);
+            Assert.Contains("    [DataSource]\r\n    class SalesTable\r\n    {\r\n        public int active()", rendered);
+            Assert.Contains("        [DataField]\r\n        class CustAccount\r\n        {\r\n            public void modified()", rendered);
+            Assert.Contains("    [Control(\"Button\")]\r\n    class SubmitBtn\r\n    {\r\n        public void clicked()", rendered);
+            Assert.EndsWith("\r\n}", rendered);
+        }
+
+        [Fact]
+        public void UnifiedDiffEngine_HunkHeader_DetectsRealXppMethodSignatureContext()
+        {
+            var left = new List<string>
+            {
+                "class DemoClass",
+                "{",
+                "    public static void UserInfo_OnValidatingWrite(FormDataSource sender)"
+            };
+            left.Add("    {");
+            for (int i = 0; i < 15; i++)
+            {
+                left.Add("        int line" + i + " = " + i + ";");
+            }
+            left.Add("    }");
+            left.Add("}");
+
+            var right = new List<string>(left);
+            right[15] = "        int line11 = 999;";
+
+            var diff = UnifiedDiffEngine.ComputeDiff(string.Join("\r\n", left), string.Join("\r\n", right), contextLines: 3);
+            var activeHunk = Assert.Single(diff.Hunks, h => !h.IsCollapsedGap);
+            Assert.Contains("public static void UserInfo_OnValidatingWrite(FormDataSource sender)", activeHunk.HunkHeaderText);
+        }
+
+        [Fact]
+        public void OfficialSourceBridge_AdaptsCompatibleSignaturesAndFallsBackOnBreakingChanges()
+        {
+            var fakeObj = new FakeMetaModelSub();
+
+            // 1. Compatible 2-arg (current D365 10.0.x) and future 3-arg optional signatures are selected & invoked cleanly
+            var compatibleMethods = typeof(FakeFutureSourceBuilder).GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+            var selectedExact = D365OfficialSourceBridge.SelectCompatibleGetCompleteSourceMethod(compatibleMethods, typeof(FakeMetaModelSub));
+            Assert.NotNull(selectedExact);
+            Assert.True(D365OfficialSourceBridge.TryBuildInvocationArgs(selectedExact, fakeObj, out object[] argsExact));
+            Assert.Equal("sub-3arg-True", selectedExact.Invoke(null, argsExact));
+
+            // 2. Assignable base-type overload (e.g. AxTable -> AxDataEntity) with 2 args works
+            var baseOnlyMethods = compatibleMethods.Where(m => m.GetParameters()[0].ParameterType == typeof(FakeMetaModelBase));
+            var selectedBase = D365OfficialSourceBridge.SelectCompatibleGetCompleteSourceMethod(baseOnlyMethods, typeof(FakeMetaModelSub));
+            Assert.NotNull(selectedBase);
+            Assert.True(D365OfficialSourceBridge.TryBuildInvocationArgs(selectedBase, fakeObj, out object[] argsBase));
+            Assert.Equal("base-2arg", selectedBase.Invoke(null, argsBase));
+
+            // 3. Breaking signature changes (required value-type param or out param) MUST be rejected -> clean fallback
+            var breakingMethods = typeof(FakeBreakingSourceBuilder).GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+            var selectedBreaking = D365OfficialSourceBridge.SelectCompatibleGetCompleteSourceMethod(breakingMethods, typeof(FakeMetaModelSub));
+            Assert.Null(selectedBreaking);
+
+            // 4. Absent official DLLs in non-D365 environment returns false without throwing
+            D365OfficialSourceBridge.ResetCache();
+            Assert.False(D365OfficialSourceBridge.TryGetCompleteSource("<AxClass><Name>A</Name></AxClass>", "AxClass", out string unused));
+            Assert.Null(unused);
+        }
+
+        private class FakeMetaModelBase { }
+        private sealed class FakeMetaModelSub : FakeMetaModelBase { }
+
+        private static class FakeFutureSourceBuilder
+        {
+            public static string GetCompleteSource(FakeMetaModelBase entity, object collector)
+            {
+                return "base-2arg";
+            }
+
+            public static string GetCompleteSource(FakeMetaModelSub sub, object collector, bool includeRegions = true)
+            {
+                return "sub-3arg-" + includeRegions;
+            }
+        }
+
+        private static class FakeBreakingSourceBuilder
+        {
+            public static string GetCompleteSource(FakeMetaModelSub sub, int requiredNewFlags)
+            {
+                return "breaking-int-" + requiredNewFlags;
+            }
+
+            public static string GetCompleteSource(FakeMetaModelSub sub, out string diagnostics)
+            {
+                diagnostics = "none";
+                return "breaking-out";
+            }
+        }
+
+        private sealed class MockAiHttpHandler : HttpMessageHandler
+        {
+            private readonly Func<HttpRequestMessage, string, string> _responder;
+
+            public MockAiHttpHandler(Func<HttpRequestMessage, string, string> responder)
+            {
+                _responder = responder;
+            }
+
+            protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            {
+                string reqBody = request.Content != null ? await request.Content.ReadAsStringAsync() : string.Empty;
+                string respJson = _responder(request, reqBody);
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(respJson, Encoding.UTF8, "application/json")
+                };
+            }
+        }
+
+        private sealed class StubCustomAiProvider : IAiCodeReviewProvider
+        {
+            public AiReviewProviderKind ProviderKind { get { return AiReviewProviderKind.OpenAiCompatible; } }
+            public string DisplayName { get { return "Custom Enterprise AI"; } }
+
+            public Task<AiReviewResult> ReviewAsync(AiReviewRequest request, AiReviewConfiguration config, CancellationToken cancellationToken)
+            {
+                return Task.FromResult(new AiReviewResult
+                {
+                    Success = true,
+                    ProviderDisplayName = DisplayName,
+                    ModelName = config.ModelName,
+                    Summary = "Reviewed by custom provider."
+                });
+            }
+        }
+    }
+}
+
+

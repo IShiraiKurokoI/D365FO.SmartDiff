@@ -108,8 +108,9 @@ namespace D365FO.SmartDiff.Core
         }
 
         /// <summary>
-        /// Attempts to find an already-loaded official Dynamics assembly in the current Visual Studio AppDomain.
-        /// Falls back to locating the DLL path via DynamicsVSTools or SERVICEDRIVE without hard-binding versions.
+        /// Attempts to find an already-loaded official Dynamics assembly in the current Visual Studio AppDomain
+        /// by simple name (version-agnostic, ignoring AssemblyVersion/PublicKeyToken, and also matching
+        /// version-suffixed names such as <c>Name.17.0</c> or <c>Name.18.0</c> when an exact match is absent).
         /// </summary>
         public static Assembly TryFindLoadedDynamicsAssembly(string assemblySimpleName)
         {
@@ -120,25 +121,163 @@ namespace D365FO.SmartDiff.Core
 
             try
             {
-                return AppDomain.CurrentDomain
-                    .GetAssemblies()
-                    .FirstOrDefault(a =>
+                var assemblies = AppDomain.CurrentDomain.GetAssemblies();
+                Assembly versionedFallback = null;
+
+                foreach (var asm in assemblies)
+                {
+                    try
                     {
-                        try
+                        string name = asm.GetName().Name;
+                        if (string.IsNullOrEmpty(name))
                         {
-                            var name = a.GetName().Name;
-                            return string.Equals(name, assemblySimpleName, StringComparison.OrdinalIgnoreCase);
+                            continue;
                         }
-                        catch
+
+                        if (string.Equals(name, assemblySimpleName, StringComparison.OrdinalIgnoreCase))
                         {
-                            return false;
+                            return asm;
                         }
-                    });
+
+                        if (versionedFallback == null && IsVersionSuffixedMatch(name, assemblySimpleName))
+                        {
+                            versionedFallback = asm;
+                        }
+                    }
+                    catch
+                    {
+                    }
+                }
+
+                return versionedFallback;
             }
             catch
             {
                 return null;
             }
+        }
+
+        /// <summary>
+        /// Finds an already-loaded official Dynamics assembly in the current Visual Studio AppDomain,
+        /// or lazily loads it from %DynamicsVSTools% or %SERVICEDRIVE%\AosService\PackagesLocalDirectory\bin
+        /// without hardcoding any absolute path or assembly version.
+        /// </summary>
+        public static Assembly TryFindOrLoadDynamicsAssembly(string assemblySimpleName)
+        {
+            var loaded = TryFindLoadedDynamicsAssembly(assemblySimpleName);
+            if (loaded != null)
+            {
+                return loaded;
+            }
+
+            if (string.IsNullOrWhiteSpace(assemblySimpleName))
+            {
+                return null;
+            }
+
+            string baseName = assemblySimpleName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
+                ? assemblySimpleName.Substring(0, assemblySimpleName.Length - 4)
+                : assemblySimpleName;
+
+            string vsToolsDir = GetDynamicsVsToolsDirectory();
+            var fromVsTools = TryLoadAssemblyFromDirectory(vsToolsDir, baseName);
+            if (fromVsTools != null)
+            {
+                return fromVsTools;
+            }
+
+            string packagesRoot = GetPackagesLocalDirectory();
+            if (!string.IsNullOrEmpty(packagesRoot))
+            {
+                var fromServiceDrive = TryLoadAssemblyFromDirectory(Path.Combine(packagesRoot, "bin"), baseName);
+                if (fromServiceDrive != null)
+                {
+                    return fromServiceDrive;
+                }
+            }
+
+            return null;
+        }
+
+        private static Assembly TryLoadAssemblyFromDirectory(string directory, string assemblyBaseName)
+        {
+            if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory))
+            {
+                return null;
+            }
+
+            // 1. Exact file name (e.g. Microsoft.Dynamics.AX.Metadata.Extensions.dll)
+            string exactPath = Path.Combine(directory, assemblyBaseName + ".dll");
+            if (File.Exists(exactPath))
+            {
+                try
+                {
+                    return Assembly.LoadFrom(exactPath);
+                }
+                catch
+                {
+                }
+            }
+
+            // 2. Version-suffixed file name (e.g. *.17.0.dll, *.18.0.dll), preferring highest version
+            try
+            {
+                var versionedCandidates = Directory.GetFiles(directory, assemblyBaseName + ".*.dll")
+                    .Where(p =>
+                    {
+                        string fileNoExt = Path.GetFileNameWithoutExtension(p);
+                        return IsVersionSuffixedMatch(fileNoExt, assemblyBaseName);
+                    })
+                    .OrderByDescending(p => p, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+
+                foreach (string candidate in versionedCandidates)
+                {
+                    try
+                    {
+                        return Assembly.LoadFrom(candidate);
+                    }
+                    catch
+                    {
+                    }
+                }
+            }
+            catch
+            {
+            }
+
+            return null;
+        }
+
+        private static bool IsVersionSuffixedMatch(string candidateName, string baseName)
+        {
+            if (string.IsNullOrEmpty(candidateName) || string.IsNullOrEmpty(baseName))
+            {
+                return false;
+            }
+
+            if (candidateName.Length <= baseName.Length + 1 ||
+                !candidateName.StartsWith(baseName + ".", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            // Only accept numeric version suffixes like ".17.0", ".18.0" (never ".Extensions" or ".resources")
+            string suffix = candidateName.Substring(baseName.Length + 1);
+            if (suffix.Length == 0 || !char.IsDigit(suffix[0]))
+            {
+                return false;
+            }
+
+            for (int i = 0; i < suffix.Length; i++)
+            {
+                if (!char.IsDigit(suffix[i]) && suffix[i] != '.')
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         /// <summary>

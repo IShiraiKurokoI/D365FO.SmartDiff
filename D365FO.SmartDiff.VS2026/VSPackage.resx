@@ -118,52 +118,64 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="110" xml:space="preserve">
-    <value>D365FO SmartDiff (VS 2026)</value>
+    <value>Dynamics 365 FnO Smart Diff (VS 2026)</value>
   </data>
   <data name="112" xml:space="preserve">
     <value>Dynamics 365 Finance &amp; Operations smart TFVC diff and GitHub PR-style code review extension for Visual Studio 2026.</value>
   </data>
   <data name="Setting_Category_Root" xml:space="preserve">
-    <value>D365FO SmartDiff</value>
+    <value>Dynamics 365 FnO Smart Diff</value>
   </data>
   <data name="Setting_Category_Root_Desc" xml:space="preserve">
-    <value>Dynamics 365 Finance &amp; Operations smart TFVC diff, X++ extraction, metadata comparison, and GitHub PR-style review settings.</value>
+    <value>Dynamics 365 Finance &amp; Operations smart TFVC diff, official X++ SourceBuilder integration, AOT metadata comparison, and GitHub PR-style code review settings.</value>
   </data>
   <data name="Setting_Category_General" xml:space="preserve">
-    <value>General</value>
+    <value>General &amp; Compare Modes</value>
   </data>
   <data name="Setting_Category_General_Desc" xml:space="preserve">
-    <value>Configure comparison modes, file filters, TFVC context menu interception, and UI language preferences.</value>
+    <value>Configure comparison modes, file filters, TFVC right-click menu interception, and UI language preferences.</value>
   </data>
   <data name="Setting_Category_SmartDiff" xml:space="preserve">
-    <value>D365 Smart Diff &amp; BP</value>
+    <value>X++ Parsing, Metadata &amp; Best Practice</value>
   </data>
   <data name="Setting_Category_SmartDiff_Desc" xml:space="preserve">
-    <value>Configure D365 F&amp;O AOT XML parsing, metadata filtering, inline label resolution, Best Practice checks, and PackagesLocalDirectory path.</value>
+    <value>Configure D365 F&amp;O AOT XML smart parsing, metadata property filtering, inline label hints, structured .label.txt diffs, Best Practice checks, and PackagesLocalDirectory path.</value>
   </data>
   <data name="Setting_Category_PrReview" xml:space="preserve">
-    <value>PR Review View</value>
+    <value>PR Review Experience</value>
   </data>
   <data name="Setting_Category_PrReview_Desc" xml:space="preserve">
-    <value>Configure default diff layout, context lines, whitespace handling, inline word diff, and auto-collapse thresholds for the GitHub PR-style review window.</value>
+    <value>Configure default diff layout, context lines, whitespace handling, inline word diff, sidebar grouping, scroll auto-expand, and auto-collapse thresholds.</value>
   </data>
   <data name="Setting_Category_Performance" xml:space="preserve">
-    <value>Performance &amp; Parallelism</value>
+    <value>Performance &amp; Caching</value>
   </data>
   <data name="Setting_Category_Performance_Desc" xml:space="preserve">
     <value>Tune concurrent download/parsing workers, BP check parallelism, temporary cache retention, and progress dialog behavior.</value>
   </data>
   <data name="Setting_Category_DiffTool" xml:space="preserve">
-    <value>Diff Tool &amp; Maintenance</value>
+    <value>External Diff Tool &amp; Maintenance</value>
   </data>
   <data name="Setting_Category_DiffTool_Desc" xml:space="preserve">
     <value>Configure TFVC external diff tool integration or clear cached Best Practice and D365 label indices.</value>
+  </data>
+  <data name="Setting_Category_About" xml:space="preserve">
+    <value>About &amp; Feedback</value>
+  </data>
+  <data name="Setting_Category_About_Desc" xml:space="preserve">
+    <value>Visit the Dynamics 365 FnO Smart Diff GitHub repository for documentation and releases, or report bugs and request features via GitHub Issues.</value>
   </data>
   <data name="Setting_Cmd_ConfigureTfvcDiffTool" xml:space="preserve">
     <value>Configure TFVC Diff Tool...</value>
   </data>
   <data name="Setting_Cmd_ClearCaches" xml:space="preserve">
     <value>Clear BP &amp; Label Caches</value>
+  </data>
+  <data name="Setting_Cmd_OpenGitHubRepo" xml:space="preserve">
+    <value>Open GitHub Repository</value>
+  </data>
+  <data name="Setting_Cmd_ReportGitHubIssue" xml:space="preserve">
+    <value>Report an Issue / Feedback</value>
   </data>
   <data name="Setting_DefaultCompareMode_Title" xml:space="preserve">
     <value>Default comparison mode in Team Explorer</value>
@@ -178,10 +190,10 @@
     <value>GitHub-style PR Review view</value>
   </data>
   <data name="Setting_InterceptContextMenu_Title" xml:space="preserve">
-    <value>Intercept TFVC right-click Compare menus for D365 XML files</value>
+    <value>Auto-switch VS Diff windows for D365 XML to Smart Diff</value>
   </data>
   <data name="Setting_InterceptContextMenu_Desc" xml:space="preserve">
-    <value>Automatically route Team Explorer right-click Compare commands through D365 Smart Diff for AOT XML files.</value>
+    <value>Automatically convert Visual Studio Diff windows for D365 AOT XML files (right-click Compare, double-click, History, Source Control Explorer, or Git) into D365 Smart Diff with a top Raw XML toggle bar.</value>
   </data>
   <data name="Setting_UiLanguage_Title" xml:space="preserve">
     <value>UI and label resolution language</value>
@@ -371,6 +383,135 @@
   </data>
   <data name="Setting_ExtensionsToIgnore_Desc" xml:space="preserve">
     <value>Comma-separated list of file extensions to skip during multi-file comparisons (for example: dll,exe,png,zip).</value>
+  </data>
+  <data name="Setting_EnableStructuredLabelDiff_Title" xml:space="preserve">
+    <value>Parse D365 .label.txt files into a key-aligned structured table</value>
+  </data>
+  <data name="Setting_EnableStructuredLabelDiff_Desc" xml:space="preserve">
+    <value>Align D365 .label.txt entries by Label ID to display Added, Modified, and Removed labels cleanly without line-order noise.</value>
+  </data>
+  <data name="Setting_EnableMissingLabelTranslation_Title" xml:space="preserve">
+    <value>Warn on missing cross-language label translations</value>
+  </data>
+  <data name="Setting_EnableMissingLabelTranslation_Desc" xml:space="preserve">
+    <value>Check sibling culture .label.txt files (e.g. en-US vs zh-Hans / ja) for missing translations of added or modified label IDs. Disabled by default.</value>
+  </data>
+  <data name="Setting_SeparateWorkspaceBp_Title" xml:space="preserve">
+    <value>Separate local xppbp.exe diagnostics from StaticBP delta</value>
+  </data>
+  <data name="Setting_SeparateWorkspaceBp_Desc" xml:space="preserve">
+    <value>Display symmetric StaticBP changes as + New / - Fixed and show local xppbp.exe results separately as Current BP so pre-existing compiler warnings are not mislabeled as newly introduced.</value>
+  </data>
+  <data name="Setting_AutoExpandOnScroll_Title" xml:space="preserve">
+    <value>Auto-expand auto-collapsed cards when scrolling down</value>
+  </data>
+  <data name="Setting_AutoExpandOnScroll_Desc" xml:space="preserve">
+    <value>Automatically expand file cards that were auto-collapsed by large-session thresholds as you scroll down to them. Never re-expands Viewed or manually collapsed cards.</value>
+  </data>
+  <data name="Setting_DefaultPrGroupSidebar_Title" xml:space="preserve">
+    <value>Group PR sidebar files by D365 object type by default</value>
+  </data>
+  <data name="Setting_DefaultPrGroupSidebar_Desc" xml:space="preserve">
+    <value>Start the PR Review sidebar grouped by D365 object type (AxClass, AxTable, AxForm, AxLabel, etc.).</value>
+  </data>
+  <data name="Setting_DefaultPrHideUnchanged_Title" xml:space="preserve">
+    <value>Hide files with no effective changes by default</value>
+  </data>
+  <data name="Setting_DefaultPrHideUnchanged_Desc" xml:space="preserve">
+    <value>Hide files with +0/-0 lines and no metadata, label, or BP changes when opening the PR Review window.</value>
+  </data>
+  <data name="Setting_EnablePrFullTextSearch_Title" xml:space="preserve">
+    <value>Search inside changed code and metadata values by default</value>
+  </data>
+  <data name="Setting_EnablePrFullTextSearch_Desc" xml:space="preserve">
+    <value>Include changed code lines, metadata property values, XPaths, and label entries in PR Review search results in addition to file names.</value>
+  </data>
+  <data name="Setting_EnablePrKeyboardShortcuts_Title" xml:space="preserve">
+    <value>Enable PR Review keyboard shortcuts</value>
+  </data>
+  <data name="Setting_EnablePrKeyboardShortcuts_Desc" xml:space="preserve">
+    <value>Enable single-key navigation shortcuts (J/K next/prev file, N/P next/prev unviewed, V mark Viewed, Ctrl+F focus search) inside the PR Review window.</value>
+  </data>
+  <data name="Setting_Category_AiReview" xml:space="preserve">
+    <value>AI Code Review (Optional)</value>
+  </data>
+  <data name="Setting_Category_AiReview_Desc" xml:space="preserve">
+    <value>Optional one-click D365 F&amp;O AI Code Review inside PR Review (disabled by default; zero outbound requests unless enabled and configured).</value>
+  </data>
+  <data name="Setting_EnableAiReview_Title" xml:space="preserve">
+    <value>Enable one-click AI Code Review in PR Review</value>
+  </data>
+  <data name="Setting_EnableAiReview_Desc" xml:space="preserve">
+    <value>Opt-in switch (default: Off). When disabled, AI buttons are hidden and no AI network calls are ever made.</value>
+  </data>
+  <data name="Setting_AiProvider_Title" xml:space="preserve">
+    <value>AI provider</value>
+  </data>
+  <data name="Setting_AiProvider_Desc" xml:space="preserve">
+    <value>Select the AI backend provider used for PR code review.</value>
+  </data>
+  <data name="Setting_AiProvider_None" xml:space="preserve">
+    <value>None (Disabled)</value>
+  </data>
+  <data name="Setting_AiProvider_OpenAi" xml:space="preserve">
+    <value>OpenAI Compatible</value>
+  </data>
+  <data name="Setting_AiProvider_Azure" xml:space="preserve">
+    <value>Azure OpenAI</value>
+  </data>
+  <data name="Setting_AiProvider_Anthropic" xml:space="preserve">
+    <value>Anthropic Claude</value>
+  </data>
+  <data name="Setting_AiProvider_Ollama" xml:space="preserve">
+    <value>Ollama (Local)</value>
+  </data>
+  <data name="Setting_AiEndpointUrl_Title" xml:space="preserve">
+    <value>Endpoint URL</value>
+  </data>
+  <data name="Setting_AiEndpointUrl_Desc" xml:space="preserve">
+    <value>Base API endpoint URL (e.g. https://api.openai.com/v1, https://&lt;resource&gt;.openai.azure.com, https://api.anthropic.com, or http://localhost:11434).</value>
+  </data>
+  <data name="Setting_AiModelName_Title" xml:space="preserve">
+    <value>Model name</value>
+  </data>
+  <data name="Setting_AiModelName_Desc" xml:space="preserve">
+    <value>Model identifier (e.g. gpt-4o, claude-sonnet-4-20250514, qwen2.5-coder:14b).</value>
+  </data>
+  <data name="Setting_AiAzureDeployment_Title" xml:space="preserve">
+    <value>Azure OpenAI deployment name</value>
+  </data>
+  <data name="Setting_AiAzureDeployment_Desc" xml:space="preserve">
+    <value>Deployment name configured in your Azure OpenAI resource.</value>
+  </data>
+  <data name="Setting_AiAzureApiVersion_Title" xml:space="preserve">
+    <value>Azure OpenAI API version</value>
+  </data>
+  <data name="Setting_AiAzureApiVersion_Desc" xml:space="preserve">
+    <value>Azure OpenAI api-version query parameter (default: 2024-10-21).</value>
+  </data>
+  <data name="Setting_AiApiKeyEnvVar_Title" xml:space="preserve">
+    <value>API key environment variable name</value>
+  </data>
+  <data name="Setting_AiApiKeyEnvVar_Desc" xml:space="preserve">
+    <value>Name of an environment variable storing your API key (e.g. OPENAI_API_KEY) so secrets never reside in plaintext settings.json. Local Windows DPAPI key entry is also available in classic Options.</value>
+  </data>
+  <data name="Setting_AiCustomPrompt_Title" xml:space="preserve">
+    <value>Additional custom review instructions</value>
+  </data>
+  <data name="Setting_AiCustomPrompt_Desc" xml:space="preserve">
+    <value>Optional team-specific D365 F&amp;O coding rules appended to the AI system prompt.</value>
+  </data>
+  <data name="Setting_AiTimeoutSeconds_Title" xml:space="preserve">
+    <value>AI request timeout (seconds)</value>
+  </data>
+  <data name="Setting_AiTimeoutSeconds_Desc" xml:space="preserve">
+    <value>Maximum seconds to wait for an AI review response (15–300, default: 90).</value>
+  </data>
+  <data name="Setting_AiMaxDiffChars_Title" xml:space="preserve">
+    <value>Maximum diff characters sent to AI</value>
+  </data>
+  <data name="Setting_AiMaxDiffChars_Desc" xml:space="preserve">
+    <value>Maximum diff context characters sent per AI review request (4000–200000, default: 48000).</value>
   </data>
   <assembly alias="System.Windows.Forms" name="System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" />
   <data name="400" type="System.Resources.ResXFileRef, System.Windows.Forms">

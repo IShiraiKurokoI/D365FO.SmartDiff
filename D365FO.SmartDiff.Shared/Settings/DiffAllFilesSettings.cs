@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Runtime.InteropServices;
 using D365FO.SmartDiff.Core;
+using D365FO.SmartDiff.Core.AiReview;
 using D365FO.SmartDiff.DiffAllFilesBaseClasses;
 using Microsoft.VisualStudio.Shell;
 using D365FO.SmartDiff.StructuresAndEnums;
@@ -90,7 +91,10 @@ namespace D365FO.SmartDiff.Settings
 			EnableD365SmartDiff = true;
 			OnlyShowChangedMetadataProperties = true;
 			EnableLabelHints = true;
+			EnableStructuredLabelDiff = true;
+			EnableMissingLabelTranslationCheck = false;
 			EnableD365BpCheck = false;
+			SeparateWorkspaceBpDiagnostics = true;
 			BpCheckTimeoutSeconds = 45;
 			PackagesLocalDirectoryOverride = string.Empty;
 
@@ -101,7 +105,12 @@ namespace D365FO.SmartDiff.Settings
 			EnableInlineWordDiff = true;
 			AutoCollapseFileThreshold = 15;
 			AutoCollapseLineThreshold = 350;
+			AutoExpandCardsOnScroll = true;
 			CollapseCardWhenMarkedViewed = true;
+			DefaultPrGroupSidebarByType = false;
+			DefaultPrHideUnchangedFiles = false;
+			EnablePrFullTextSearch = true;
+			EnablePrKeyboardShortcuts = true;
 
 			// Performance & parallelism defaults
 			MaxDownloadAndParseConcurrency = 4;
@@ -111,6 +120,18 @@ namespace D365FO.SmartDiff.Settings
 
 			// External diff tool default
 			UseExternalDiffTool = true;
+
+			// AI Code Review defaults (strictly opt-in; zero outbound requests unless enabled & configured)
+			EnableAiCodeReview = false;
+			AiReviewProvider = AiReviewProviderKind.None;
+			AiEndpointUrl = string.Empty;
+			AiModelName = string.Empty;
+			AiAzureDeploymentName = string.Empty;
+			AiAzureApiVersion = "2024-10-21";
+			AiApiKeyEnvVar = string.Empty;
+			AiCustomPrompt = string.Empty;
+			AiReviewTimeoutSeconds = 90;
+			AiMaxDiffChars = 48000;
 		}
 
 		/// <summary>
@@ -365,6 +386,329 @@ namespace D365FO.SmartDiff.Settings
 		private bool _useExternalDiffTool = true;
 
 		/// <summary>
+		/// Parse D365 .label.txt files into a key-aligned structured diff table. Default: true.
+		/// </summary>
+		public bool EnableStructuredLabelDiff
+		{
+			get { return _enableStructuredLabelDiff; }
+			set { _enableStructuredLabelDiff = value; NotifyPropertyChanged(nameof(EnableStructuredLabelDiff)); }
+		}
+		private bool _enableStructuredLabelDiff = true;
+
+		/// <summary>
+		/// Warn when an added or modified label ID is missing in sibling culture .label.txt files. Default: false.
+		/// </summary>
+		public bool EnableMissingLabelTranslationCheck
+		{
+			get { return _enableMissingLabelTranslationCheck; }
+			set { _enableMissingLabelTranslationCheck = value; NotifyPropertyChanged(nameof(EnableMissingLabelTranslationCheck)); }
+		}
+		private bool _enableMissingLabelTranslationCheck = false;
+
+		/// <summary>
+		/// Separate symmetric StaticBP delta (+ New / - Fixed) from local xppbp.exe workspace diagnostics. Default: true.
+		/// </summary>
+		public bool SeparateWorkspaceBpDiagnostics
+		{
+			get { return _separateWorkspaceBpDiagnostics; }
+			set { _separateWorkspaceBpDiagnostics = value; NotifyPropertyChanged(nameof(SeparateWorkspaceBpDiagnostics)); }
+		}
+		private bool _separateWorkspaceBpDiagnostics = true;
+
+		/// <summary>
+		/// Automatically expand auto-collapsed file cards when the user scrolls down to them. Default: true.
+		/// </summary>
+		public bool AutoExpandCardsOnScroll
+		{
+			get { return _autoExpandCardsOnScroll; }
+			set { _autoExpandCardsOnScroll = value; NotifyPropertyChanged(nameof(AutoExpandCardsOnScroll)); }
+		}
+		private bool _autoExpandCardsOnScroll = true;
+
+		/// <summary>
+		/// Group PR Review sidebar files by D365 object type by default. Default: false.
+		/// </summary>
+		public bool DefaultPrGroupSidebarByType
+		{
+			get { return _defaultPrGroupSidebarByType; }
+			set { _defaultPrGroupSidebarByType = value; NotifyPropertyChanged(nameof(DefaultPrGroupSidebarByType)); }
+		}
+		private bool _defaultPrGroupSidebarByType = false;
+
+		/// <summary>
+		/// Hide files with no effective changes by default in PR Review. Default: false.
+		/// </summary>
+		public bool DefaultPrHideUnchangedFiles
+		{
+			get { return _defaultPrHideUnchangedFiles; }
+			set { _defaultPrHideUnchangedFiles = value; NotifyPropertyChanged(nameof(DefaultPrHideUnchangedFiles)); }
+		}
+		private bool _defaultPrHideUnchangedFiles = false;
+
+		/// <summary>
+		/// Updates and persists <see cref="DefaultPrGroupSidebarByType"/> immediately when toggled from the PR Review UI.
+		/// Syncs to both classic DialogPage storage (VS 2022 / VS 2026) and VS 2026 Unified Settings.
+		/// </summary>
+		public void SetAndPersistPrGroupSidebarByType(bool value)
+		{
+			if (_defaultPrGroupSidebarByType == value)
+			{
+				return;
+			}
+
+			DefaultPrGroupSidebarByType = value;
+			try
+			{
+				SaveSettingsToStorage();
+			}
+			catch
+			{
+			}
+			UnifiedSettingsBridge.PersistDefaultPrGroupSidebarByType(value);
+		}
+
+		/// <summary>
+		/// Updates and persists <see cref="DefaultPrHideUnchangedFiles"/> immediately when toggled from the PR Review UI.
+		/// Syncs to both classic DialogPage storage (VS 2022 / VS 2026) and VS 2026 Unified Settings.
+		/// </summary>
+		public void SetAndPersistPrHideUnchangedFiles(bool value)
+		{
+			if (_defaultPrHideUnchangedFiles == value)
+			{
+				return;
+			}
+
+			DefaultPrHideUnchangedFiles = value;
+			try
+			{
+				SaveSettingsToStorage();
+			}
+			catch
+			{
+			}
+			UnifiedSettingsBridge.PersistDefaultPrHideUnchangedFiles(value);
+		}
+
+		/// <summary>
+		/// Include changed code lines, metadata values, XPaths, and label entries in PR Review search by default. Default: true.
+		/// </summary>
+		public bool EnablePrFullTextSearch
+		{
+			get { return _enablePrFullTextSearch; }
+			set { _enablePrFullTextSearch = value; NotifyPropertyChanged(nameof(EnablePrFullTextSearch)); }
+		}
+		private bool _enablePrFullTextSearch = true;
+
+		/// <summary>
+		/// Enable PR Review single-key navigation shortcuts (J/K, N/P, V, Ctrl+F). Default: true.
+		/// </summary>
+		public bool EnablePrKeyboardShortcuts
+		{
+			get { return _enablePrKeyboardShortcuts; }
+			set { _enablePrKeyboardShortcuts = value; NotifyPropertyChanged(nameof(EnablePrKeyboardShortcuts)); }
+		}
+		private bool _enablePrKeyboardShortcuts = true;
+
+		/// <summary>
+		/// Updates and persists <see cref="AutoExpandCardsOnScroll"/> immediately when toggled from the PR Review UI.
+		/// Syncs to both classic DialogPage storage (VS 2022 / VS 2026) and VS 2026 Unified Settings.
+		/// </summary>
+		public void SetAndPersistAutoExpandCardsOnScroll(bool value)
+		{
+			if (_autoExpandCardsOnScroll == value)
+			{
+				return;
+			}
+
+			AutoExpandCardsOnScroll = value;
+			try
+			{
+				SaveSettingsToStorage();
+			}
+			catch
+			{
+			}
+			UnifiedSettingsBridge.PersistAutoExpandCardsOnScroll(value);
+		}
+
+		/// <summary>
+		/// Opt-in switch for one-click AI Code Review inside the PR Review window. Default: false (zero outbound calls).
+		/// </summary>
+		public bool EnableAiCodeReview
+		{
+			get { return _enableAiCodeReview; }
+			set
+			{
+				_enableAiCodeReview = value;
+				NotifyPropertyChanged(nameof(EnableAiCodeReview));
+				NotifyPropertyChanged(nameof(IsAiReviewReady));
+			}
+		}
+		private bool _enableAiCodeReview = false;
+
+		/// <summary>
+		/// Selected AI Code Review provider backend. Default: None.
+		/// </summary>
+		public AiReviewProviderKind AiReviewProvider
+		{
+			get { return _aiReviewProvider; }
+			set
+			{
+				_aiReviewProvider = value;
+				NotifyPropertyChanged(nameof(AiReviewProvider));
+				NotifyPropertyChanged(nameof(IsAiReviewReady));
+			}
+		}
+		private AiReviewProviderKind _aiReviewProvider = AiReviewProviderKind.None;
+
+		/// <summary>
+		/// Base endpoint URL for the configured AI provider.
+		/// </summary>
+		public string AiEndpointUrl
+		{
+			get { return _aiEndpointUrl; }
+			set
+			{
+				_aiEndpointUrl = value ?? string.Empty;
+				NotifyPropertyChanged(nameof(AiEndpointUrl));
+				NotifyPropertyChanged(nameof(IsAiReviewReady));
+			}
+		}
+		private string _aiEndpointUrl = string.Empty;
+
+		/// <summary>
+		/// Model name (e.g. gpt-4o, claude-sonnet-4-20250514, qwen2.5-coder:14b).
+		/// </summary>
+		public string AiModelName
+		{
+			get { return _aiModelName; }
+			set
+			{
+				_aiModelName = value ?? string.Empty;
+				NotifyPropertyChanged(nameof(AiModelName));
+				NotifyPropertyChanged(nameof(IsAiReviewReady));
+			}
+		}
+		private string _aiModelName = string.Empty;
+
+		/// <summary>
+		/// Azure OpenAI deployment name (used when <see cref="AiReviewProvider"/> is <see cref="AiReviewProviderKind.AzureOpenAi"/>).
+		/// </summary>
+		public string AiAzureDeploymentName
+		{
+			get { return _aiAzureDeploymentName; }
+			set
+			{
+				_aiAzureDeploymentName = value ?? string.Empty;
+				NotifyPropertyChanged(nameof(AiAzureDeploymentName));
+				NotifyPropertyChanged(nameof(IsAiReviewReady));
+			}
+		}
+		private string _aiAzureDeploymentName = string.Empty;
+
+		/// <summary>
+		/// Azure OpenAI api-version query parameter. Default: 2024-10-21.
+		/// </summary>
+		public string AiAzureApiVersion
+		{
+			get { return _aiAzureApiVersion; }
+			set
+			{
+				_aiAzureApiVersion = string.IsNullOrWhiteSpace(value) ? "2024-10-21" : value.Trim();
+				NotifyPropertyChanged(nameof(AiAzureApiVersion));
+			}
+		}
+		private string _aiAzureApiVersion = "2024-10-21";
+
+		/// <summary>
+		/// Name of an environment variable storing the AI API key (checked first before local DPAPI store).
+		/// </summary>
+		public string AiApiKeyEnvVar
+		{
+			get { return _aiApiKeyEnvVar; }
+			set
+			{
+				_aiApiKeyEnvVar = value ?? string.Empty;
+				NotifyPropertyChanged(nameof(AiApiKeyEnvVar));
+				NotifyPropertyChanged(nameof(IsAiReviewReady));
+			}
+		}
+		private string _aiApiKeyEnvVar = string.Empty;
+
+		/// <summary>
+		/// Optional team-specific review instructions appended to the AI system prompt.
+		/// </summary>
+		public string AiCustomPrompt
+		{
+			get { return _aiCustomPrompt; }
+			set
+			{
+				_aiCustomPrompt = value ?? string.Empty;
+				NotifyPropertyChanged(nameof(AiCustomPrompt));
+			}
+		}
+		private string _aiCustomPrompt = string.Empty;
+
+		/// <summary>
+		/// HTTP request timeout in seconds for AI code review (15-300, default: 90).
+		/// </summary>
+		public int AiReviewTimeoutSeconds
+		{
+			get { return _aiReviewTimeoutSeconds; }
+			set
+			{
+				_aiReviewTimeoutSeconds = Clamp(value, 15, 300);
+				NotifyPropertyChanged(nameof(AiReviewTimeoutSeconds));
+			}
+		}
+		private int _aiReviewTimeoutSeconds = 90;
+
+		/// <summary>
+		/// Maximum diff characters sent per AI review request (4000-200000, default: 48000).
+		/// </summary>
+		public int AiMaxDiffChars
+		{
+			get { return _aiMaxDiffChars; }
+			set
+			{
+				_aiMaxDiffChars = Clamp(value, 4000, 200000);
+				NotifyPropertyChanged(nameof(AiMaxDiffChars));
+			}
+		}
+		private int _aiMaxDiffChars = 48000;
+
+		/// <summary>
+		/// True only when AI Code Review is explicitly enabled and all required provider fields + credentials are ready.
+		/// </summary>
+		[DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+		public bool IsAiReviewReady
+		{
+			get { return CreateAiReviewConfiguration().IsConfigured(); }
+		}
+
+		public void NotifyAiReviewConfigurationChanged()
+		{
+			NotifyPropertyChanged(nameof(IsAiReviewReady));
+		}
+
+		public AiReviewConfiguration CreateAiReviewConfiguration()
+		{
+			return new AiReviewConfiguration
+			{
+				Enabled = this.EnableAiCodeReview,
+				Provider = this.AiReviewProvider,
+				EndpointUrl = this.AiEndpointUrl,
+				ModelName = this.AiModelName,
+				AzureDeploymentName = this.AiAzureDeploymentName,
+				AzureApiVersion = this.AiAzureApiVersion,
+				ApiKey = AiSecretStore.ResolveEffectiveApiKey(this.AiApiKeyEnvVar),
+				CustomSystemPrompt = this.AiCustomPrompt,
+				TimeoutSeconds = this.AiReviewTimeoutSeconds,
+				MaxDiffChars = this.AiMaxDiffChars
+			};
+		}
+
+		/// <summary>
 		/// Creates an immutable snapshot of D365 smart diff options for the preprocessing pipeline.
 		/// </summary>
 		public D365DiffOptions CreateD365DiffOptions()
@@ -374,7 +718,10 @@ namespace D365FO.SmartDiff.Settings
 				EnableSmartDiff = this.EnableD365SmartDiff,
 				OnlyShowChangedMetadataProperties = this.OnlyShowChangedMetadataProperties,
 				EnableLabelHints = this.EnableLabelHints,
+				EnableStructuredLabelDiff = this.EnableStructuredLabelDiff,
+				EnableMissingLabelTranslationCheck = this.EnableMissingLabelTranslationCheck,
 				EnableBpCheck = this.EnableD365BpCheck,
+				SeparateWorkspaceBpDiagnostics = this.SeparateWorkspaceBpDiagnostics,
 				BpCheckTimeoutSeconds = this.BpCheckTimeoutSeconds,
 				IgnoreWhitespace = this.DefaultPrIgnoreWhitespace,
 				EnableInlineWordDiff = this.EnableInlineWordDiff,

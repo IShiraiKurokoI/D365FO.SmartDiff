@@ -23,44 +23,6 @@ namespace D365FO.SmartDiff.Sections
 			// Get a handle to the View Model to use and set it up as the default binding data context.
 			_viewModel = parentSection;
 			this.DataContext = _viewModel;
-
-			// Attach right-click Compare overrides on Included Changes / Excluded Changes / Shelveset / Changeset lists
-			// once Team Explorer finishes rendering the sibling sections in the visual tree.
-			this.Loaded += DiffAllFilesSectionControl_Loaded;
-			this.IsVisibleChanged += DiffAllFilesSectionControl_IsVisibleChanged;
-		}
-
-		private void DiffAllFilesSectionControl_Loaded(object sender, RoutedEventArgs e)
-		{
-			ScheduleAttachContextMenuInterceptors();
-		}
-
-		private void DiffAllFilesSectionControl_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
-		{
-			if (this.IsVisible)
-			{
-				ScheduleAttachContextMenuInterceptors();
-			}
-		}
-
-		private void ScheduleAttachContextMenuInterceptors()
-		{
-			if (_viewModel == null)
-			{
-				return;
-			}
-
-			ScheduleAttachContextMenuInterceptorsAsync().FireAndForget();
-		}
-
-		private async Task ScheduleAttachContextMenuInterceptorsAsync()
-		{
-			await Task.Yield();
-			await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-			if (_viewModel != null)
-			{
-				await _viewModel.AttachContextMenuInterceptorsAsync();
-			}
 		}
 
 		/// <summary>

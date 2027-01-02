@@ -15,6 +15,8 @@ namespace D365FO.SmartDiff.Core
         public string Name { get; set; }
         public string Code { get; set; }
         public bool IsDeclaration { get; set; }
+        public int DocumentOrder { get; set; }
+        public string ControlType { get; set; }
     }
 
     /// <summary>
@@ -38,7 +40,8 @@ namespace D365FO.SmartDiff.Core
     }
 
     /// <summary>
-    /// Extracts clean, normalized, deterministically sorted X++ source code from D365 F&amp;O AOT XML files.
+    /// Extracts clean, normalized, deterministically sorted X++ source code from D365 F&amp;O AOT XML files,
+    /// assembling complete valid X++ classes matching Microsoft.Dynamics.AX.Metadata.Extensions.SourceBuilder.
     /// Supports Classes, Macros (AxMacroDictionary), Tables, Views, Data Entities, Maps, Queries,
     /// Forms (including nested DataSources, DataSource Fields, DataControls, Members/Conflicts, and DeltaMethods),
     /// UnparsableSource blocks, and Extensions.
@@ -63,6 +66,10 @@ namespace D365FO.SmartDiff.Core
             }
 
             var seenMethods = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var controlTypeLookup = rootName == "AxForm"
+                ? BuildFormControlTypeLookup(document.Root)
+                : null;
+            int orderCounter = 0;
 
             var rootSourceCode = document.Root.Elements()
                 .FirstOrDefault(e => e.Name.LocalName == "SourceCode");
@@ -96,7 +103,7 @@ namespace D365FO.SmartDiff.Core
                 // 3. Root <Methods>/<Method>
                 var rootMethods = rootSourceCode.Elements()
                     .FirstOrDefault(e => e.Name.LocalName == "Methods");
-                CollectMethods(rootMethods, string.Empty, result.Methods, seenMethods);
+                CollectMethods(rootMethods, string.Empty, null, result.Methods, seenMethods, ref orderCounter);
 
                 // 4. Form-style <DataSources>/<DataSource> (AxFormDataSourceProperyCollection)
                 var dataSourcesElem = rootSourceCode.Elements()
@@ -109,7 +116,7 @@ namespace D365FO.SmartDiff.Core
                         string dsScope = string.IsNullOrWhiteSpace(dsName) ? "DataSource" : "DataSource:" + dsName;
 
                         var dsMethods = ds.Elements().FirstOrDefault(e => e.Name.LocalName == "Methods");
-                        CollectMethods(dsMethods, dsScope, result.Methods, seenMethods);
+                        CollectMethods(dsMethods, dsScope, null, result.Methods, seenMethods, ref orderCounter);
 
                         // DataSource -> Fields -> Field -> Methods (AxFormDataSourceFieldPropertyCollection)
                         var dsFields = ds.Elements().FirstOrDefault(e => e.Name.LocalName == "Fields");
@@ -125,7 +132,7 @@ namespace D365FO.SmartDiff.Core
 
                                 string fieldScope = dsScope + ".Field:" + (string.IsNullOrWhiteSpace(fieldName) ? "Unknown" : fieldName);
                                 var fieldMethods = field.Elements().FirstOrDefault(e => e.Name.LocalName == "Methods");
-                                CollectMethods(fieldMethods, fieldScope, result.Methods, seenMethods);
+                                CollectMethods(fieldMethods, fieldScope, null, result.Methods, seenMethods, ref orderCounter);
                             }
                         }
                     }
@@ -140,8 +147,9 @@ namespace D365FO.SmartDiff.Core
                     {
                         string ctrlName = GetChildValue(ctrl, "Name");
                         string ctrlScope = string.IsNullOrWhiteSpace(ctrlName) ? "Control" : "Control:" + ctrlName;
+                        string ctrlType = ResolveControlType(ctrl, ctrlName, controlTypeLookup);
                         var ctrlMethods = ctrl.Elements().FirstOrDefault(e => e.Name.LocalName == "Methods");
-                        CollectMethods(ctrlMethods, ctrlScope, result.Methods, seenMethods);
+                        CollectMethods(ctrlMethods, ctrlScope, ctrlType, result.Methods, seenMethods, ref orderCounter);
                     }
                 }
 
@@ -157,7 +165,7 @@ namespace D365FO.SmartDiff.Core
                         var conflictMethod = conflict.Elements().FirstOrDefault(e => e.Name.LocalName == "Method");
                         if (conflictMethod != null)
                         {
-                            CollectSingleMethod(conflictMethod, conflictScope, result.Methods, seenMethods);
+                            CollectSingleMethod(conflictMethod, conflictScope, null, result.Methods, seenMethods, ref orderCounter);
                         }
                     }
                 }
@@ -187,14 +195,28 @@ namespace D365FO.SmartDiff.Core
 
                 var directMethods = document.Root.Elements()
                     .FirstOrDefault(e => e.Name.LocalName == "Methods");
-                CollectMethods(directMethods, string.Empty, result.Methods, seenMethods);
+                CollectMethods(directMethods, string.Empty, null, result.Methods, seenMethods, ref orderCounter);
             }
 
             // 7. DeltaMethods on AxForm (AxFormDataSourceRoot.DeltaMethods, AxFormDataSourceField.DeltaMethods, AxFormControl.DeltaMethods)
             // All three serialize with [DataMember(Name="Methods")] directly under DataSources / Design in delta/V1 forms.
             if (rootName == "AxForm")
             {
-                CollectFormDeltaMethods(document.Root, result.Methods, seenMethods);
+                CollectFormDeltaMethods(document.Root, controlTypeLookup, result.Methods, seenMethods, ref orderCounter);
+            }
+
+            // 8. Promote root "classDeclaration" method to Declaration when <Declaration> is absent
+            // (matches Microsoft SourceBuilder.GetCompleteSource for AxForm and AxQuery).
+            if (string.IsNullOrWhiteSpace(result.Declaration))
+            {
+                var classDeclMethod = result.Methods.FirstOrDefault(m =>
+                    string.IsNullOrEmpty(m.Scope) &&
+                    string.Equals(m.Name, "classDeclaration", StringComparison.OrdinalIgnoreCase));
+                if (classDeclMethod != null && !string.IsNullOrWhiteSpace(classDeclMethod.Code))
+                {
+                    result.Declaration = classDeclMethod.Code;
+                    result.Methods.Remove(classDeclMethod);
+                }
             }
 
             // Sort methods deterministically: root methods first (empty scope), then scoped methods alphabetically by Scope then Name.
@@ -208,58 +230,632 @@ namespace D365FO.SmartDiff.Core
         }
 
         /// <summary>
-        /// Renders extracted X++ code blocks into clean X++ text suitable for side-by-side diffing.
+        /// Renders extracted X++ code into a complete, valid X++ source document matching Microsoft's
+        /// <c>SourceBuilder.GetCompleteSource</c> (methods placed inside the class opening/closing braces
+        /// with proper 4-space indentation, rather than closing the class right after &lt;Declaration&gt;).
         /// </summary>
-        public static string RenderXppSection(XppExtractionResult extraction)
+        /// <param name="extraction">The extracted X++ code components.</param>
+        /// <param name="preserveDocumentOrder">
+        /// When true (e.g. when comparing a structured XML side against an &lt;UnparsableSource&gt; side),
+        /// preserves original XML document order instead of alphabetical sorting so the diff stays noise-free.
+        /// </param>
+        public static string RenderXppSection(XppExtractionResult extraction, bool preserveDocumentOrder = false)
         {
             if (extraction == null || !extraction.HasAnyCode)
             {
                 return "// (No X++ source code in this object)";
             }
 
-            var sb = new StringBuilder();
-            bool hasWrittenBlock = false;
-
-            if (!string.IsNullOrWhiteSpace(extraction.Declaration))
-            {
-                sb.AppendLine("// [Declaration]");
-                sb.AppendLine(extraction.Declaration);
-                hasWrittenBlock = true;
-            }
-
+            // Matches Microsoft SourceBuilder.GetCompleteSource:
+            // When <UnparsableSource> is present, it already contains the full unified X++ editor buffer.
             if (!string.IsNullOrWhiteSpace(extraction.UnparsableSource))
             {
-                if (hasWrittenBlock)
-                {
-                    sb.AppendLine();
-                }
-                sb.AppendLine("// [UnparsableSource]");
-                sb.AppendLine(extraction.UnparsableSource);
-                hasWrittenBlock = true;
+                return extraction.UnparsableSource;
             }
 
-            for (int i = 0; i < extraction.Methods.Count; i++)
+            var orderedMethods = preserveDocumentOrder
+                ? extraction.Methods.OrderBy(m => m.DocumentOrder).ToList()
+                : extraction.Methods;
+
+            // Declaration-only object (no methods at all)
+            if (orderedMethods.Count == 0)
             {
-                if (hasWrittenBlock || i > 0)
+                return extraction.Declaration ?? string.Empty;
+            }
+
+            bool hasDeclaration = !string.IsNullOrWhiteSpace(extraction.Declaration);
+            string declHead = null;
+            string declTail = null;
+            int memberIndentLevel = 0;
+            bool wrapInsideClassBraces = false;
+
+            if (hasDeclaration &&
+                TrySplitDeclarationAtClassClosingBrace(extraction.Declaration, out declHead, out declTail, out memberIndentLevel))
+            {
+                wrapInsideClassBraces = true;
+            }
+
+            var sb = new StringBuilder();
+
+            if (wrapInsideClassBraces)
+            {
+                sb.Append(declHead);
+                // If declaration has no member variables (ends directly with '{'), start first method on the next line
+                // (matches Microsoft SourceBuilder & VS X++ editor); otherwise leave one blank line after fields.
+                sb.Append(declHead.EndsWith("{", StringComparison.Ordinal) ? "\r\n" : "\r\n\r\n");
+            }
+            else if (hasDeclaration)
+            {
+                sb.Append(extraction.Declaration);
+                sb.Append("\r\n\r\n");
+            }
+
+            bool wroteAnyBodyMember = false;
+
+            // 1. Root-level methods
+            var rootMethods = orderedMethods.Where(m => string.IsNullOrEmpty(m.Scope)).ToList();
+            for (int i = 0; i < rootMethods.Count; i++)
+            {
+                if (wroteAnyBodyMember)
                 {
-                    sb.AppendLine();
+                    sb.Append("\r\n\r\n");
                 }
 
-                var method = extraction.Methods[i];
-                if (string.IsNullOrEmpty(method.Scope))
+                AppendIndentedBlock(sb, rootMethods[i].Code, memberIndentLevel);
+                wroteAnyBodyMember = true;
+            }
+
+            // 2. Form DataSource (+ nested DataField) classes (matches SourceBuilder.AppendFormDataSource / AppendFormDataSourceField)
+            var dataSourceMethods = orderedMethods
+                .Where(m => !string.IsNullOrEmpty(m.Scope) &&
+                            (m.Scope.StartsWith("DataSource:", StringComparison.Ordinal) ||
+                             string.Equals(m.Scope, "DataSource", StringComparison.Ordinal)))
+                .ToList();
+            if (dataSourceMethods.Count > 0)
+            {
+                var dsOrder = new List<string>();
+                var dsDirectMap = new Dictionary<string, List<XppCodeBlock>>(StringComparer.OrdinalIgnoreCase);
+                var dsFieldOrder = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+                var dsFieldMap = new Dictionary<string, Dictionary<string, List<XppCodeBlock>>>(StringComparer.OrdinalIgnoreCase);
+
+                foreach (var m in dataSourceMethods)
                 {
-                    sb.AppendLine(string.Format("// [Method] {0}", method.Name));
-                }
-                else
-                {
-                    sb.AppendLine(string.Format("// [{0} -> Method] {1}", method.Scope, method.Name));
+                    ParseDataSourceScope(m.Scope, out string dsName, out string fieldName);
+                    if (!dsDirectMap.ContainsKey(dsName))
+                    {
+                        dsOrder.Add(dsName);
+                        dsDirectMap[dsName] = new List<XppCodeBlock>();
+                        dsFieldOrder[dsName] = new List<string>();
+                        dsFieldMap[dsName] = new Dictionary<string, List<XppCodeBlock>>(StringComparer.OrdinalIgnoreCase);
+                    }
+
+                    if (string.IsNullOrEmpty(fieldName))
+                    {
+                        dsDirectMap[dsName].Add(m);
+                    }
+                    else
+                    {
+                        if (!dsFieldMap[dsName].ContainsKey(fieldName))
+                        {
+                            dsFieldOrder[dsName].Add(fieldName);
+                            dsFieldMap[dsName][fieldName] = new List<XppCodeBlock>();
+                        }
+                        dsFieldMap[dsName][fieldName].Add(m);
+                    }
                 }
 
-                sb.AppendLine(method.Code);
-                hasWrittenBlock = true;
+                foreach (string dsName in dsOrder)
+                {
+                    if (wroteAnyBodyMember)
+                    {
+                        sb.Append("\r\n\r\n");
+                    }
+
+                    string dsIndent = MakeIndent(memberIndentLevel);
+                    sb.Append(dsIndent).Append("[DataSource]\r\n");
+                    sb.Append(dsIndent).Append("class ").Append(dsName).Append("\r\n");
+                    sb.Append(dsIndent).Append("{\r\n");
+
+                    bool wroteInDs = false;
+                    foreach (var dm in dsDirectMap[dsName])
+                    {
+                        if (wroteInDs)
+                        {
+                            sb.Append("\r\n\r\n");
+                        }
+                        AppendIndentedBlock(sb, dm.Code, memberIndentLevel + 1);
+                        wroteInDs = true;
+                    }
+
+                    foreach (string fieldName in dsFieldOrder[dsName])
+                    {
+                        if (wroteInDs)
+                        {
+                            sb.Append("\r\n\r\n");
+                        }
+                        string fieldIndent = MakeIndent(memberIndentLevel + 1);
+                        sb.Append(fieldIndent).Append("[DataField]\r\n");
+                        sb.Append(fieldIndent).Append("class ").Append(fieldName).Append("\r\n");
+                        sb.Append(fieldIndent).Append("{\r\n");
+
+                        var fieldMethods = dsFieldMap[dsName][fieldName];
+                        for (int fi = 0; fi < fieldMethods.Count; fi++)
+                        {
+                            if (fi > 0)
+                            {
+                                sb.Append("\r\n\r\n");
+                            }
+                            AppendIndentedBlock(sb, fieldMethods[fi].Code, memberIndentLevel + 2);
+                        }
+
+                        sb.Append("\r\n").Append(fieldIndent).Append("}");
+                        wroteInDs = true;
+                    }
+
+                    sb.Append("\r\n").Append(dsIndent).Append("}");
+                    wroteAnyBodyMember = true;
+                }
+            }
+
+            // 3. Form Control classes (matches SourceBuilder.AppendFormControl)
+            var controlMethods = orderedMethods
+                .Where(m => !string.IsNullOrEmpty(m.Scope) &&
+                            (m.Scope.StartsWith("Control:", StringComparison.Ordinal) ||
+                             string.Equals(m.Scope, "Control", StringComparison.Ordinal)))
+                .ToList();
+            if (controlMethods.Count > 0)
+            {
+                var ctrlOrder = new List<string>();
+                var ctrlMap = new Dictionary<string, List<XppCodeBlock>>(StringComparer.OrdinalIgnoreCase);
+
+                foreach (var m in controlMethods)
+                {
+                    string ctrlName = m.Scope.StartsWith("Control:", StringComparison.Ordinal)
+                        ? m.Scope.Substring("Control:".Length)
+                        : "Control";
+                    if (!ctrlMap.ContainsKey(ctrlName))
+                    {
+                        ctrlOrder.Add(ctrlName);
+                        ctrlMap[ctrlName] = new List<XppCodeBlock>();
+                    }
+                    ctrlMap[ctrlName].Add(m);
+                }
+
+                foreach (string ctrlName in ctrlOrder)
+                {
+                    if (wroteAnyBodyMember)
+                    {
+                        sb.Append("\r\n\r\n");
+                    }
+
+                    var methodsForCtrl = ctrlMap[ctrlName];
+                    string ctrlType = methodsForCtrl.Select(m => m.ControlType).FirstOrDefault(t => !string.IsNullOrWhiteSpace(t));
+                    string ctrlIndent = MakeIndent(memberIndentLevel);
+
+                    if (!string.IsNullOrWhiteSpace(ctrlType))
+                    {
+                        sb.Append(ctrlIndent).Append("[Control(\"").Append(ctrlType).Append("\")]\r\n");
+                    }
+                    else
+                    {
+                        sb.Append(ctrlIndent).Append("[Control]\r\n");
+                    }
+
+                    sb.Append(ctrlIndent).Append("class ").Append(ctrlName).Append("\r\n");
+                    sb.Append(ctrlIndent).Append("{\r\n");
+
+                    for (int ci = 0; ci < methodsForCtrl.Count; ci++)
+                    {
+                        if (ci > 0)
+                        {
+                            sb.Append("\r\n\r\n");
+                        }
+                        AppendIndentedBlock(sb, methodsForCtrl[ci].Code, memberIndentLevel + 1);
+                    }
+
+                    sb.Append("\r\n").Append(ctrlIndent).Append("}");
+                    wroteAnyBodyMember = true;
+                }
+            }
+
+            // 4. Form Conflict / any other scoped methods
+            var otherMethods = orderedMethods
+                .Where(m => !string.IsNullOrEmpty(m.Scope) &&
+                            !m.Scope.StartsWith("DataSource:", StringComparison.Ordinal) &&
+                            !string.Equals(m.Scope, "DataSource", StringComparison.Ordinal) &&
+                            !m.Scope.StartsWith("Control:", StringComparison.Ordinal) &&
+                            !string.Equals(m.Scope, "Control", StringComparison.Ordinal))
+                .ToList();
+            for (int i = 0; i < otherMethods.Count; i++)
+            {
+                if (wroteAnyBodyMember)
+                {
+                    sb.Append("\r\n\r\n");
+                }
+
+                string indent = MakeIndent(memberIndentLevel);
+                sb.Append(indent).Append("// [").Append(otherMethods[i].Scope).Append("]\r\n");
+                AppendIndentedBlock(sb, otherMethods[i].Code, memberIndentLevel);
+                wroteAnyBodyMember = true;
+            }
+
+            if (wrapInsideClassBraces)
+            {
+                sb.Append("\r\n").Append(declTail);
             }
 
             return sb.ToString().TrimEnd();
+        }
+
+        /// <summary>
+        /// Splits an X++ class/table/form/query &lt;Declaration&gt; right before its closing '}'
+        /// (mirroring Microsoft.Dynamics.AX.Metadata.Extensions.SourceBuilder.AppendClassDeclaration),
+        /// ignoring '}' characters inside comments or string literals and supporting namespace wrappers.
+        /// </summary>
+        private static bool TrySplitDeclarationAtClassClosingBrace(
+            string declaration,
+            out string declHead,
+            out string declTail,
+            out int memberIndentLevel)
+        {
+            declHead = null;
+            declTail = null;
+            memberIndentLevel = 1;
+
+            if (string.IsNullOrWhiteSpace(declaration))
+            {
+                return false;
+            }
+
+            bool hasNamespace = HasTopLevelNamespaceDeclaration(declaration);
+            int lastBrace = FindLastCodeClosingBrace(declaration, declaration.Length - 1);
+            if (lastBrace < 0)
+            {
+                return false;
+            }
+
+            int classCloseIndex = lastBrace;
+            if (hasNamespace)
+            {
+                int innerBrace = FindLastCodeClosingBrace(declaration, lastBrace - 1);
+                if (innerBrace >= 0)
+                {
+                    classCloseIndex = innerBrace;
+                    memberIndentLevel = 2;
+                }
+            }
+
+            // Ensure there is an actual opening '{' before the closing brace (so macros/fragments are not split)
+            int openBraceBefore = declaration.LastIndexOf('{', classCloseIndex);
+            if (openBraceBefore < 0)
+            {
+                return false;
+            }
+
+            // If the closing '}' is on its own line (only horizontal spaces before it), keep its line indentation in declTail.
+            int lineStart = declaration.LastIndexOf('\n', classCloseIndex);
+            lineStart = lineStart < 0 ? 0 : lineStart + 1;
+
+            bool onlyIndentBeforeBrace = true;
+            for (int i = lineStart; i < classCloseIndex; i++)
+            {
+                if (declaration[i] != ' ' && declaration[i] != '\t')
+                {
+                    onlyIndentBeforeBrace = false;
+                    break;
+                }
+            }
+
+            int splitPos = onlyIndentBeforeBrace ? lineStart : classCloseIndex;
+            declHead = declaration.Substring(0, splitPos).TrimEnd('\r', '\n', ' ', '\t');
+            declTail = declaration.Substring(splitPos).TrimEnd();
+
+            return !string.IsNullOrWhiteSpace(declHead) && !string.IsNullOrWhiteSpace(declTail);
+        }
+
+        private static bool HasTopLevelNamespaceDeclaration(string declaration)
+        {
+            string[] lines = declaration.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+            foreach (string rawLine in lines)
+            {
+                string trimmed = rawLine.TrimStart();
+                if (trimmed.Length == 0 || trimmed.StartsWith("//", StringComparison.Ordinal) ||
+                    trimmed.StartsWith("/*", StringComparison.Ordinal) || trimmed.StartsWith("*", StringComparison.Ordinal) ||
+                    trimmed.StartsWith("[", StringComparison.Ordinal) || trimmed.StartsWith("#", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                if (trimmed.StartsWith("namespace ", StringComparison.Ordinal) ||
+                    trimmed.StartsWith("namespace\t", StringComparison.Ordinal))
+                {
+                    return true;
+                }
+
+                // First real non-using/non-comment statement is not a namespace declaration
+                if (!trimmed.StartsWith("using ", StringComparison.Ordinal))
+                {
+                    return false;
+                }
+            }
+
+            return false;
+        }
+
+        private static int FindLastCodeClosingBrace(string code, int startIndex)
+        {
+            if (string.IsNullOrEmpty(code) || startIndex < 0)
+            {
+                return -1;
+            }
+
+            int idx = code.LastIndexOf('}', Math.Min(startIndex, code.Length - 1));
+            while (idx >= 0 && IsInsideCommentOrString(code, idx))
+            {
+                idx = idx > 0 ? code.LastIndexOf('}', idx - 1) : -1;
+            }
+
+            return idx;
+        }
+
+        /// <summary>
+        /// Scans forward up to <paramref name="targetIndex"/> to accurately determine whether that character
+        /// lies inside a single-line comment (//), block comment (/* */), or string literal ("..." / '...').
+        /// </summary>
+        private static bool IsInsideCommentOrString(string text, int targetIndex)
+        {
+            bool inLineComment = false;
+            bool inBlockComment = false;
+            bool inDoubleQuote = false;
+            bool inSingleQuote = false;
+            bool verbatimString = false;
+
+            int limit = Math.Min(targetIndex, text.Length - 1);
+            for (int i = 0; i <= limit; i++)
+            {
+                char c = text[i];
+                char next = i + 1 < text.Length ? text[i + 1] : '\0';
+
+                if (inLineComment)
+                {
+                    if (c == '\n')
+                    {
+                        inLineComment = false;
+                    }
+                    continue;
+                }
+
+                if (inBlockComment)
+                {
+                    if (c == '*' && next == '/')
+                    {
+                        if (i == targetIndex || i + 1 == targetIndex)
+                        {
+                            return true;
+                        }
+                        inBlockComment = false;
+                        i++;
+                    }
+                    continue;
+                }
+
+                if (inDoubleQuote)
+                {
+                    if (!verbatimString && c == '\\' && next != '\0')
+                    {
+                        if (i + 1 == targetIndex)
+                        {
+                            return true;
+                        }
+                        i++;
+                        continue;
+                    }
+                    if (c == '"')
+                    {
+                        if (verbatimString && next == '"')
+                        {
+                            i++;
+                            continue;
+                        }
+                        if (i == targetIndex)
+                        {
+                            return true;
+                        }
+                        inDoubleQuote = false;
+                        verbatimString = false;
+                    }
+                    continue;
+                }
+
+                if (inSingleQuote)
+                {
+                    if (!verbatimString && c == '\\' && next != '\0')
+                    {
+                        if (i + 1 == targetIndex)
+                        {
+                            return true;
+                        }
+                        i++;
+                        continue;
+                    }
+                    if (c == '\'')
+                    {
+                        if (verbatimString && next == '\'')
+                        {
+                            i++;
+                            continue;
+                        }
+                        if (i == targetIndex)
+                        {
+                            return true;
+                        }
+                        inSingleQuote = false;
+                        verbatimString = false;
+                    }
+                    continue;
+                }
+
+                if (i == targetIndex)
+                {
+                    return false;
+                }
+
+                if (c == '/' && next == '/')
+                {
+                    inLineComment = true;
+                    i++;
+                }
+                else if (c == '/' && next == '*')
+                {
+                    inBlockComment = true;
+                    i++;
+                }
+                else if (c == '@' && (next == '"' || next == '\''))
+                {
+                    verbatimString = true;
+                    inDoubleQuote = next == '"';
+                    inSingleQuote = next == '\'';
+                    i++;
+                }
+                else if (c == '"')
+                {
+                    inDoubleQuote = true;
+                    verbatimString = false;
+                }
+                else if (c == '\'')
+                {
+                    inSingleQuote = true;
+                    verbatimString = false;
+                }
+            }
+
+            return inLineComment || inBlockComment || inDoubleQuote || inSingleQuote;
+        }
+
+        private static void ParseDataSourceScope(string scope, out string dsName, out string fieldName)
+        {
+            dsName = "DataSource";
+            fieldName = null;
+
+            if (string.IsNullOrEmpty(scope))
+            {
+                return;
+            }
+
+            string rest = scope.StartsWith("DataSource:", StringComparison.Ordinal)
+                ? scope.Substring("DataSource:".Length)
+                : (string.Equals(scope, "DataSource", StringComparison.Ordinal) ? "DataSource" : scope);
+
+            int fieldMarker = rest.IndexOf(".Field:", StringComparison.Ordinal);
+            if (fieldMarker >= 0)
+            {
+                dsName = rest.Substring(0, fieldMarker);
+                fieldName = rest.Substring(fieldMarker + ".Field:".Length);
+            }
+            else
+            {
+                dsName = rest;
+            }
+        }
+
+        private static void AppendIndentedBlock(StringBuilder sb, string code, int indentLevel)
+        {
+            if (string.IsNullOrEmpty(code))
+            {
+                return;
+            }
+
+            if (indentLevel <= 0)
+            {
+                sb.Append(code);
+                return;
+            }
+
+            string indent = MakeIndent(indentLevel);
+            string[] lines = code.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (i > 0)
+                {
+                    sb.Append("\r\n");
+                }
+                if (lines[i].Length > 0)
+                {
+                    sb.Append(indent).Append(lines[i]);
+                }
+            }
+        }
+
+        private static string MakeIndent(int indentLevel)
+        {
+            return indentLevel <= 0 ? string.Empty : new string(' ', indentLevel * 4);
+        }
+
+        private static Dictionary<string, string> BuildFormControlTypeLookup(XElement formRoot)
+        {
+            var lookup = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var design = formRoot.Elements().FirstOrDefault(e => e.Name.LocalName == "Design");
+            if (design == null)
+            {
+                return lookup;
+            }
+
+            foreach (var elem in design.Descendants())
+            {
+                string name = GetChildValue(elem, "Name").Trim();
+                if (string.IsNullOrEmpty(name))
+                {
+                    continue;
+                }
+
+                string ctrlType = GetChildValue(elem, "Type").Trim();
+                if (string.IsNullOrEmpty(ctrlType))
+                {
+                    var xsiType = elem.Attributes().FirstOrDefault(a => a.Name.LocalName == "type");
+                    if (xsiType != null && !string.IsNullOrWhiteSpace(xsiType.Value))
+                    {
+                        ctrlType = NormalizeFormControlTypeName(xsiType.Value);
+                    }
+                }
+
+                if (!string.IsNullOrEmpty(ctrlType) && !lookup.ContainsKey(name))
+                {
+                    lookup[name] = ctrlType;
+                }
+            }
+
+            return lookup;
+        }
+
+        private static string ResolveControlType(XElement ctrlElement, string ctrlName, Dictionary<string, string> lookup)
+        {
+            string directType = GetChildValue(ctrlElement, "Type").Trim();
+            if (!string.IsNullOrEmpty(directType))
+            {
+                return directType;
+            }
+
+            if (!string.IsNullOrWhiteSpace(ctrlName) && lookup != null && lookup.TryGetValue(ctrlName.Trim(), out string found))
+            {
+                return found;
+            }
+
+            return null;
+        }
+
+        private static string NormalizeFormControlTypeName(string rawType)
+        {
+            string t = rawType.Trim();
+            int colon = t.LastIndexOf(':');
+            if (colon >= 0)
+            {
+                t = t.Substring(colon + 1);
+            }
+            if (t.StartsWith("AxForm", StringComparison.Ordinal) && t.EndsWith("Control", StringComparison.Ordinal) && t.Length > 13)
+            {
+                t = t.Substring(6, t.Length - 13);
+            }
+            return t;
         }
 
         private static void ExtractMacroDictionary(XElement root, XppExtractionResult result)
@@ -297,7 +893,12 @@ namespace D365FO.SmartDiff.Core
             }
         }
 
-        private static void CollectFormDeltaMethods(XElement formRoot, List<XppCodeBlock> target, HashSet<string> seenMethods)
+        private static void CollectFormDeltaMethods(
+            XElement formRoot,
+            Dictionary<string, string> controlTypeLookup,
+            List<XppCodeBlock> target,
+            HashSet<string> seenMethods,
+            ref int orderCounter)
         {
             var dataSources = formRoot.Elements().FirstOrDefault(e => e.Name.LocalName == "DataSources");
             if (dataSources != null)
@@ -307,7 +908,7 @@ namespace D365FO.SmartDiff.Core
                     string dsName = GetChildValue(ds, "Name");
                     string dsScope = string.IsNullOrWhiteSpace(dsName) ? "DataSource" : "DataSource:" + dsName;
                     var dsMethods = ds.Elements().FirstOrDefault(e => e.Name.LocalName == "Methods");
-                    CollectMethods(dsMethods, dsScope, target, seenMethods);
+                    CollectMethods(dsMethods, dsScope, null, target, seenMethods, ref orderCounter);
 
                     var dsFields = ds.Elements().FirstOrDefault(e => e.Name.LocalName == "Fields");
                     if (dsFields != null)
@@ -321,7 +922,7 @@ namespace D365FO.SmartDiff.Core
                             }
                             string fieldScope = dsScope + ".Field:" + (string.IsNullOrWhiteSpace(fieldName) ? "Unknown" : fieldName);
                             var fieldMethods = field.Elements().FirstOrDefault(e => e.Name.LocalName == "Methods");
-                            CollectMethods(fieldMethods, fieldScope, target, seenMethods);
+                            CollectMethods(fieldMethods, fieldScope, null, target, seenMethods, ref orderCounter);
                         }
                     }
                 }
@@ -339,12 +940,19 @@ namespace D365FO.SmartDiff.Core
                     }
                     string ctrlName = GetChildValue(parentCtrl, "Name");
                     string ctrlScope = string.IsNullOrWhiteSpace(ctrlName) ? "Control" : "Control:" + ctrlName;
-                    CollectMethods(methodsElem, ctrlScope, target, seenMethods);
+                    string ctrlType = ResolveControlType(parentCtrl, ctrlName, controlTypeLookup);
+                    CollectMethods(methodsElem, ctrlScope, ctrlType, target, seenMethods, ref orderCounter);
                 }
             }
         }
 
-        private static void CollectMethods(XElement methodsContainer, string scope, List<XppCodeBlock> target, HashSet<string> seenMethods)
+        private static void CollectMethods(
+            XElement methodsContainer,
+            string scope,
+            string controlType,
+            List<XppCodeBlock> target,
+            HashSet<string> seenMethods,
+            ref int orderCounter)
         {
             if (methodsContainer == null)
             {
@@ -353,11 +961,17 @@ namespace D365FO.SmartDiff.Core
 
             foreach (var methodElem in methodsContainer.Elements().Where(e => e.Name.LocalName == "Method" || e.Name.LocalName == "AxMethod"))
             {
-                CollectSingleMethod(methodElem, scope, target, seenMethods);
+                CollectSingleMethod(methodElem, scope, controlType, target, seenMethods, ref orderCounter);
             }
         }
 
-        private static void CollectSingleMethod(XElement methodElem, string scope, List<XppCodeBlock> target, HashSet<string> seenMethods)
+        private static void CollectSingleMethod(
+            XElement methodElem,
+            string scope,
+            string controlType,
+            List<XppCodeBlock> target,
+            HashSet<string> seenMethods,
+            ref int orderCounter)
         {
             if (methodElem == null)
             {
@@ -385,7 +999,9 @@ namespace D365FO.SmartDiff.Core
                 Scope = scope,
                 Name = trimmedName,
                 Code = normalized,
-                IsDeclaration = false
+                IsDeclaration = false,
+                DocumentOrder = orderCounter++,
+                ControlType = controlType
             });
         }
 

@@ -59,52 +59,64 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="110" xml:space="preserve">
-    <value>D365FO SmartDiff (VS 2026)</value>
+    <value>Dynamics 365 FnO Smart Diff (VS 2026)</value>
   </data>
   <data name="112" xml:space="preserve">
     <value>适用于 Visual Studio 2026 的 Dynamics 365 Finance &amp; Operations 智能 TFVC 对比与 GitHub PR 风格代码评审扩展。</value>
   </data>
   <data name="Setting_Category_Root" xml:space="preserve">
-    <value>D365FO SmartDiff</value>
+    <value>Dynamics 365 FnO Smart Diff</value>
   </data>
   <data name="Setting_Category_Root_Desc" xml:space="preserve">
-    <value>Dynamics 365 Finance &amp; Operations 智能 TFVC 对比、X++ 源码提取、元数据属性对比与 GitHub PR 评审视图设置。</value>
+    <value>Dynamics 365 Finance &amp; Operations 智能 TFVC 对比、官方 X++ 源码拼装、元数据属性对比与 GitHub PR 评审视图设置。</value>
   </data>
   <data name="Setting_Category_General" xml:space="preserve">
-    <value>常规</value>
+    <value>常规与对比模式</value>
   </data>
   <data name="Setting_Category_General_Desc" xml:space="preserve">
     <value>配置对比模式、文件过滤、TFVC 右键菜单拦截以及界面与标签解析语言偏好。</value>
   </data>
   <data name="Setting_Category_SmartDiff" xml:space="preserve">
-    <value>D365 智能解析与 BP</value>
+    <value>X++ 解析、元数据与 BP 检查</value>
   </data>
   <data name="Setting_Category_SmartDiff_Desc" xml:space="preserve">
-    <value>配置 D365 F&amp;O AOT XML 解析、元数据属性过滤、行内标签提示、Best Practice 检查及 PackagesLocalDirectory 路径。</value>
+    <value>配置 D365 F&amp;O AOT XML 智能解析、元数据属性过滤、行内标签提示、结构化 .label.txt 对比、Best Practice 检查及 PackagesLocalDirectory 路径。</value>
   </data>
   <data name="Setting_Category_PrReview" xml:space="preserve">
-    <value>PR 评审视图</value>
+    <value>PR 评审视图体验</value>
   </data>
   <data name="Setting_Category_PrReview_Desc" xml:space="preserve">
-    <value>配置 GitHub 风格 PR 评审窗口的默认差异布局、上下文行数、忽略空白、词级高亮和自动折叠阈值。</value>
+    <value>配置 GitHub 风格 PR 评审窗口的默认差异布局、上下文行数、忽略空白、词级高亮、侧边栏分组、滚动自动展开与自动折叠阈值。</value>
   </data>
   <data name="Setting_Category_Performance" xml:space="preserve">
-    <value>性能与并行度</value>
+    <value>性能与缓存</value>
   </data>
   <data name="Setting_Category_Performance_Desc" xml:space="preserve">
     <value>调整文件下载与 XML 解析并行数、BP 检查并行数、临时缓存保留时长与进度对话框行为。</value>
   </data>
   <data name="Setting_Category_DiffTool" xml:space="preserve">
-    <value>对比工具与维护</value>
+    <value>外部对比工具与维护</value>
   </data>
   <data name="Setting_Category_DiffTool_Desc" xml:space="preserve">
     <value>配置 TFVC 外部对比工具集成，或清理内存中的 Best Practice 与 D365 标签缓存。</value>
+  </data>
+  <data name="Setting_Category_About" xml:space="preserve">
+    <value>关于与反馈</value>
+  </data>
+  <data name="Setting_Category_About_Desc" xml:space="preserve">
+    <value>访问 Dynamics 365 FnO Smart Diff GitHub 仓库查看文档与版本发布，或通过 GitHub Issues 反馈问题与提出新功能建议。</value>
   </data>
   <data name="Setting_Cmd_ConfigureTfvcDiffTool" xml:space="preserve">
     <value>配置 TFVC 外部对比工具...</value>
   </data>
   <data name="Setting_Cmd_ClearCaches" xml:space="preserve">
     <value>清除 BP 与标签缓存</value>
+  </data>
+  <data name="Setting_Cmd_OpenGitHubRepo" xml:space="preserve">
+    <value>打开 GitHub 项目仓库</value>
+  </data>
+  <data name="Setting_Cmd_ReportGitHubIssue" xml:space="preserve">
+    <value>提交 Issue / 问题反馈</value>
   </data>
   <data name="Setting_DefaultCompareMode_Title" xml:space="preserve">
     <value>Team Explorer 默认对比模式</value>
@@ -119,10 +131,10 @@
     <value>GitHub 风格 PR 汇总视图</value>
   </data>
   <data name="Setting_InterceptContextMenu_Title" xml:space="preserve">
-    <value>拦截 TFVC 右键比较菜单并自动走 D365 智能对比</value>
+    <value>自动将 D365 XML 的 VS 对比窗口切换为智能对比</value>
   </data>
   <data name="Setting_InterceptContextMenu_Desc" xml:space="preserve">
-    <value>对 Team Explorer 中的 D365 AOT XML 右键比较命令自动应用 X++ 与元数据智能解析。</value>
+    <value>自动将从右键比较、双击、历史记录、源码管理资源管理器或 Git 打开的 D365 AOT XML 对比窗口切换为 D365 智能对比，并在顶部提供「原生 XML」一键切换栏。</value>
   </data>
   <data name="Setting_UiLanguage_Title" xml:space="preserve">
     <value>界面与标签解析语言</value>
@@ -312,5 +324,134 @@
   </data>
   <data name="Setting_ExtensionsToIgnore_Desc" xml:space="preserve">
     <value>多文件对比时自动跳过的文件扩展名（逗号分隔，例如：dll,exe,png,zip）。</value>
+  </data>
+  <data name="Setting_EnableStructuredLabelDiff_Title" xml:space="preserve">
+    <value>将 D365 .label.txt 标签文件解析为结构化表格</value>
+  </data>
+  <data name="Setting_EnableStructuredLabelDiff_Desc" xml:space="preserve">
+    <value>按 Label ID 键值对齐展示新增、修改与删除的标签条目及注释，过滤行序重排噪音。</value>
+  </data>
+  <data name="Setting_EnableMissingLabelTranslation_Title" xml:space="preserve">
+    <value>启用跨语言标签缺失翻译提醒</value>
+  </data>
+  <data name="Setting_EnableMissingLabelTranslation_Desc" xml:space="preserve">
+    <value>检测新增或修改的标签 ID 是否在同模型其他语言（如 en-US / zh-Hans / ja）的 .label.txt 中缺失翻译。默认关闭。</value>
+  </data>
+  <data name="Setting_SeparateWorkspaceBp_Title" xml:space="preserve">
+    <value>区分本地 xppbp.exe 存量警告与 StaticBP 增量</value>
+  </data>
+  <data name="Setting_SeparateWorkspaceBp_Desc" xml:space="preserve">
+    <value>将双侧对称的 StaticBP 差异展示为「+ 新增 / - 消除」，将本地 xppbp.exe 结果单独展示为「当前 BP」，避免把历史编译警告误标为新增。</value>
+  </data>
+  <data name="Setting_AutoExpandOnScroll_Title" xml:space="preserve">
+    <value>向下滚动到自动折叠卡片时自动展开</value>
+  </data>
+  <data name="Setting_AutoExpandOnScroll_Desc" xml:space="preserve">
+    <value>在 PR 评审视图中向下滚动经过因大文件数阈值自动折叠的卡片时自动展开；不会自动展开已勾选「已审阅」或手动折叠的卡片。</value>
+  </data>
+  <data name="Setting_DefaultPrGroupSidebar_Title" xml:space="preserve">
+    <value>PR 侧边栏默认按 D365 对象类型分组</value>
+  </data>
+  <data name="Setting_DefaultPrGroupSidebar_Desc" xml:space="preserve">
+    <value>打开 PR 评审窗口时，左侧文件导航默认按对象类型（AxClass、AxTable、AxForm、AxLabel 等）分组显示。</value>
+  </data>
+  <data name="Setting_DefaultPrHideUnchanged_Title" xml:space="preserve">
+    <value>PR 评审默认隐藏无实质变更的文件</value>
+  </data>
+  <data name="Setting_DefaultPrHideUnchanged_Desc" xml:space="preserve">
+    <value>打开 PR 评审窗口时默认隐藏 +0/-0 且无元数据、标签或 BP 变更的文件。</value>
+  </data>
+  <data name="Setting_EnablePrFullTextSearch_Title" xml:space="preserve">
+    <value>PR 筛选框默认支持搜索代码内容与元数据属性值</value>
+  </data>
+  <data name="Setting_EnablePrFullTextSearch_Desc" xml:space="preserve">
+    <value>允许 PR 筛选框除文件名与路径外，同时匹配变更代码行、元数据属性值、XPath 与标签条目。</value>
+  </data>
+  <data name="Setting_EnablePrKeyboardShortcuts_Title" xml:space="preserve">
+    <value>启用 PR 评审快捷键</value>
+  </data>
+  <data name="Setting_EnablePrKeyboardShortcuts_Desc" xml:space="preserve">
+    <value>在 PR 评审窗口未聚焦文本框时启用单键快速导航快捷键（J/K 切文件、N/P 跳转未审阅、V 标记已审阅、Ctrl+F 搜索）。</value>
+  </data>
+  <data name="Setting_Category_AiReview" xml:space="preserve">
+    <value>AI 代码审阅（可选）</value>
+  </data>
+  <data name="Setting_Category_AiReview_Desc" xml:space="preserve">
+    <value>在 PR 评审视图中按需开启一键 D365 F&amp;O AI 代码审阅（默认关闭；未启用且未配置时不产生任何网络外联）。</value>
+  </data>
+  <data name="Setting_EnableAiReview_Title" xml:space="preserve">
+    <value>在 PR 评审窗口中启用一键 AI 代码审阅</value>
+  </data>
+  <data name="Setting_EnableAiReview_Desc" xml:space="preserve">
+    <value>按需开启开关（默认：关闭）。关闭时隐藏 AI 审阅按钮且绝不发起任何 AI 网络请求。</value>
+  </data>
+  <data name="Setting_AiProvider_Title" xml:space="preserve">
+    <value>AI Provider</value>
+  </data>
+  <data name="Setting_AiProvider_Desc" xml:space="preserve">
+    <value>选择用于 PR 代码审阅的 AI 后端服务。</value>
+  </data>
+  <data name="Setting_AiProvider_None" xml:space="preserve">
+    <value>无（禁用）</value>
+  </data>
+  <data name="Setting_AiProvider_OpenAi" xml:space="preserve">
+    <value>OpenAI Compatible</value>
+  </data>
+  <data name="Setting_AiProvider_Azure" xml:space="preserve">
+    <value>Azure OpenAI</value>
+  </data>
+  <data name="Setting_AiProvider_Anthropic" xml:space="preserve">
+    <value>Anthropic Claude</value>
+  </data>
+  <data name="Setting_AiProvider_Ollama" xml:space="preserve">
+    <value>Ollama（本地模型）</value>
+  </data>
+  <data name="Setting_AiEndpointUrl_Title" xml:space="preserve">
+    <value>Endpoint URL</value>
+  </data>
+  <data name="Setting_AiEndpointUrl_Desc" xml:space="preserve">
+    <value>服务端点地址（如 https://api.openai.com/v1、https://&lt;资源&gt;.openai.azure.com、https://api.anthropic.com 或 http://localhost:11434）。</value>
+  </data>
+  <data name="Setting_AiModelName_Title" xml:space="preserve">
+    <value>模型名称</value>
+  </data>
+  <data name="Setting_AiModelName_Desc" xml:space="preserve">
+    <value>模型标识（如 gpt-4o、claude-sonnet-4-20250514、qwen2.5-coder:14b）。</value>
+  </data>
+  <data name="Setting_AiAzureDeployment_Title" xml:space="preserve">
+    <value>Azure OpenAI 部署名称</value>
+  </data>
+  <data name="Setting_AiAzureDeployment_Desc" xml:space="preserve">
+    <value>在 Azure OpenAI 资源中配置的 Deployment Name。</value>
+  </data>
+  <data name="Setting_AiAzureApiVersion_Title" xml:space="preserve">
+    <value>Azure OpenAI API 版本</value>
+  </data>
+  <data name="Setting_AiAzureApiVersion_Desc" xml:space="preserve">
+    <value>Azure OpenAI 请求参数 api-version（默认：2024-10-21）。</value>
+  </data>
+  <data name="Setting_AiApiKeyEnvVar_Title" xml:space="preserve">
+    <value>API Key 环境变量名称</value>
+  </data>
+  <data name="Setting_AiApiKeyEnvVar_Desc" xml:space="preserve">
+    <value>存储 API Key 的环境变量名（如 OPENAI_API_KEY），确保密钥不以明文存入 settings.json；也可在经典选项页使用 Windows DPAPI 本机加密存储。</value>
+  </data>
+  <data name="Setting_AiCustomPrompt_Title" xml:space="preserve">
+    <value>附加自定义审阅规范</value>
+  </data>
+  <data name="Setting_AiCustomPrompt_Desc" xml:space="preserve">
+    <value>可选的团队 D365 F&amp;O 编码规范，将附加到 AI 系统提示词末尾。</value>
+  </data>
+  <data name="Setting_AiTimeoutSeconds_Title" xml:space="preserve">
+    <value>AI 请求超时时间（秒）</value>
+  </data>
+  <data name="Setting_AiTimeoutSeconds_Desc" xml:space="preserve">
+    <value>等待 AI 审阅响应的最大秒数（15–300，默认：90）。</value>
+  </data>
+  <data name="Setting_AiMaxDiffChars_Title" xml:space="preserve">
+    <value>单次发送给 AI 的最大字符数</value>
+  </data>
+  <data name="Setting_AiMaxDiffChars_Desc" xml:space="preserve">
+    <value>单次 AI 审阅请求中包含的差异文本最大字符上限（4000–200000，默认：48000）。</value>
   </data>
 </root>

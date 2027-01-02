@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using D365FO.SmartDiff.Core;
+using D365FO.SmartDiff.Core.AiReview;
 using D365FO.SmartDiff.StructuresAndEnums;
 using Microsoft.Win32;
 
@@ -31,6 +33,7 @@ namespace D365FO.SmartDiff.Settings
 			_settings.PropertyChanged += Settings_PropertyChanged;
 			this.Unloaded += (s, e) => _settings.PropertyChanged -= Settings_PropertyChanged;
 			SyncAllComboBoxesFromSettings();
+			UpdateAiKeyStatusLabel();
 		}
 
 		private void Settings_PropertyChanged(object sender, PropertyChangedEventArgs e)
@@ -38,6 +41,7 @@ namespace D365FO.SmartDiff.Settings
 			if (e == null)
 			{
 				SyncAllComboBoxesFromSettings();
+				UpdateAiKeyStatusLabel();
 				return;
 			}
 
@@ -47,7 +51,9 @@ namespace D365FO.SmartDiff.Settings
 				case nameof(DiffAllFilesSettings.CompareModeToUse):
 				case nameof(DiffAllFilesSettings.DefaultPrDiffLayout):
 				case nameof(DiffAllFilesSettings.DefaultPrContextLines):
+				case nameof(DiffAllFilesSettings.AiReviewProvider):
 					SyncAllComboBoxesFromSettings();
+					UpdateAiKeyStatusLabel();
 					break;
 			}
 		}
@@ -64,10 +70,21 @@ namespace D365FO.SmartDiff.Settings
 				SelectComboByTag(cmbDefaultCompareMode, defaultModeTag);
 				SelectComboByTag(cmbDefaultPrLayout, _settings.DefaultPrDiffLayout.ToString());
 				SelectComboByTag(cmbDefaultPrContextLines, _settings.DefaultPrContextLines.ToString());
+				SelectComboByTag(cmbAiProvider, _settings.AiReviewProvider.ToString());
 			}
 			finally
 			{
 				_isSyncingCombos = false;
+			}
+		}
+
+		private void UpdateAiKeyStatusLabel()
+		{
+			if (lblAiKeyStatus != null)
+			{
+				lblAiKeyStatus.Text = AiSecretStore.HasStoredKey()
+					? D365Localization.Get("OptAiKeyStatusSaved")
+					: D365Localization.Get("OptAiKeyStatusNotSet");
 			}
 		}
 
@@ -103,6 +120,16 @@ namespace D365FO.SmartDiff.Settings
 		private void btnClearCaches_Click(object sender, RoutedEventArgs e)
 		{
 			DiffToolActions.ClearAllCaches();
+		}
+
+		private void btnOpenGitHubRepo_Click(object sender, RoutedEventArgs e)
+		{
+			DiffToolActions.OpenGitHubRepository();
+		}
+
+		private void btnReportGitHubIssue_Click(object sender, RoutedEventArgs e)
+		{
+			DiffToolActions.OpenGitHubIssues();
 		}
 
 		private void btnBrowsePackagesDir_Click(object sender, RoutedEventArgs e)
@@ -194,6 +221,38 @@ namespace D365FO.SmartDiff.Settings
 			{
 				_settings.DefaultPrContextLines = lines;
 			}
+		}
+
+		private void cmbAiProvider_SelectionChanged(object sender, SelectionChangedEventArgs e)
+		{
+			if (_isSyncingCombos) return;
+			var cbi = cmbAiProvider.SelectedItem as ComboBoxItem;
+			if (cbi != null && cbi.Tag != null && Enum.TryParse(cbi.Tag.ToString(), out AiReviewProviderKind provider))
+			{
+				_settings.AiReviewProvider = provider;
+			}
+		}
+
+		private void btnSaveAiApiKey_Click(object sender, RoutedEventArgs e)
+		{
+			if (pwdAiApiKey != null)
+			{
+				AiSecretStore.SaveApiKey(pwdAiApiKey.Password);
+				pwdAiApiKey.Clear();
+				UpdateAiKeyStatusLabel();
+				_settings.NotifyAiReviewConfigurationChanged();
+			}
+		}
+
+		private void btnClearAiApiKey_Click(object sender, RoutedEventArgs e)
+		{
+			AiSecretStore.ClearApiKey();
+			if (pwdAiApiKey != null)
+			{
+				pwdAiApiKey.Clear();
+			}
+			UpdateAiKeyStatusLabel();
+			_settings.NotifyAiReviewConfigurationChanged();
 		}
 	}
 }

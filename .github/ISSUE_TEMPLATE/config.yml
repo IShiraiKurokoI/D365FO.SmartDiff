@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation (README)
+    url: https://github.com/IShiraiKurokoI/D365FO.SmartDiff#readme
+    about: Read installation instructions, feature overview, and settings reference (EN / 中文 / 日本語).
+  - name: Releases & VSIX Downloads
+    url: https://github.com/IShiraiKurokoI/D365FO.SmartDiff/releases
+    about: Check the latest releases for Visual Studio 2022 and Visual Studio 2026 before reporting an issue.

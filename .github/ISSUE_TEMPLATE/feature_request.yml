@@ -1,0 +1,46 @@
+name: Feature Request
+description: Suggest a new capability, workflow improvement, or UI polish for Dynamics 365 FnO Smart Diff.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea to make D365 F&O TFVC code reviews even faster or clearer? Share the details below!
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Feature Area
+      options:
+        - GitHub PR-Style Review Window
+        - X++ / Metadata / Label Diffing
+        - Best Practice (BP) Integration
+        - AI Code Review Providers & Prompts
+        - Team Explorer / TFVC Workflow
+        - Settings & Localization (EN / ZH / JA)
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Workflow Pain Point
+      description: What D365 F&O review task is currently slow, noisy, or missing?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe how you envision the feature working in Visual Studio.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Additional Context / Mockups
+      description: Add any screenshots, references, or settings preferences (e.g. should it be enabled or disabled by default?).

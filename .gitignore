@@ -15,8 +15,11 @@ _[Rr]e[Ss]harper.*
 *.backup
 *.nupkg
 *.scgdat
+*.vsix
+*.pfx
+*.p12
+*.binlog
 AppPackages/
-DansLibGit2SharpKey.snk
-LibGit2Sharp.il
+TestResults/
 packages/
 .vs/

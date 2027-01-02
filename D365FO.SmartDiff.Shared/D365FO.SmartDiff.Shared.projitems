@@ -49,6 +49,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Settings\DiffAllFilesSettingsPageControl.xaml.cs">
       <DependentUpon>DiffAllFilesSettingsPageControl.xaml</DependentUpon>
     </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)Settings\AiSecretStore.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Settings\DiffToolActions.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Settings\UnifiedSettingsBridge.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)StructuresAndEnums\SettingsPreferences.cs" />
@@ -60,7 +61,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)TeamExplorerBaseClasses\TeamExplorerBaseNavigationLink.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)TeamExplorerBaseClasses\TeamExplorerBasePage.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)TeamExplorerBaseClasses\TeamExplorerBaseSection.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)TfsContextMenuInterceptor.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)D365DiffViewerInterceptor.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)UiStrings.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ReviewWindow\XppInlineDiffFormatter.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ReviewWindow\D365ReviewDiffViewModels.cs" />

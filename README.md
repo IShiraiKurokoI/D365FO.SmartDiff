@@ -1,18 +1,20 @@
-# D365FO.SmartDiff
+# Dynamics 365 FnO Smart Diff (`D365FO.SmartDiff`)
 
 **English** | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
 ![X++ code and AOT property changes in Visual Studio](docs/images/SmartDiff-en.png)
 
-D365FO.SmartDiff is a Visual Studio extension for reviewing Dynamics 365 Finance & Operations changes in TFVC. It supports Visual Studio 2022 and 2026.
+**Dynamics 365 FnO Smart Diff** (`D365FO.SmartDiff`) is a Visual Studio extension for reviewing Dynamics 365 Finance & Operations changes in TFVC. It supports **Visual Studio 2022 (17.x)** and **Visual Studio 2026 (18.x)**.
 
-A single AOT XML file can contain both X++ methods and metadata. SmartDiff shows code changes by method and groups property changes by AOT element, with the old and new values side by side. You can switch any file back to **Raw XML** to check the source.
+A single D365 AOT XML file can contain both X++ code and metadata properties. Smart Diff separates X++ source code from metadata noise, shows clean class/method diffs matching Visual Studio's own X++ editor, and groups property changes by AOT element with official display names and exact XML XPaths. Any file can be toggled back to **Raw XML** with one click.
 
-## Review a changeset
+- **Bug Reports & Feature Requests**: [GitHub Issues](https://github.com/IShiraiKurokoI/D365FO.SmartDiff/issues/new/choose)
 
-1. Open **Changeset Details** in Team Explorer and expand **D365FO SmartDiff**.
-2. Set **Baseline** to **Previous Version**, enable **PR Review View**, and select **All Files**.
-3. Choose a file from the list on the left. When you're done reviewing it, check **Viewed** to collapse it.
+## Quick Start: Review a Changeset or Shelveset
+
+1. Open **Pending Changes**, **Changeset Details**, **Shelveset Details**, or **Code Review Details** in Team Explorer and expand **D365FO SmartDiff**.
+2. Set **Baseline** (e.g., **Previous Version** or **Unmodified Version**), enable **PR Review View**, and click **All Files** (or **Included** / **Excluded** / **Selected**).
+3. Click any file in the left sidebar (switchable between **Flat** and **Grouped by AOT Type**). Cards automatically expand as you scroll down, and checking **Viewed** collapses finished files.
 
 ---
 
@@ -20,57 +22,76 @@ A single AOT XML file can contain both X++ methods and metadata. SmartDiff shows
 
 - **GitHub PR-Style Multi-File Review Window**
   - **Multi-session document tabs**: Pending Changes, Changesets, Shelvesets, and Code Reviews (`ViewCodeReview`) open in separate MDI tabs without overwriting one another.
-  - **Per-file dynamic mode toggle (`D365 Smart` | `Raw XML`)**: Switch any D365 XML card between smart X++/metadata diff and native raw XML diff on the fly; clicking **Open Diff** automatically opens the single-file Visual Studio diff tab in that file's active mode.
-  - **Rich code review ergonomics**: Unified and Split (side-by-side) diff views, Ignore Whitespace, intra-line word-level highlighting, X++/XML syntax coloring, expandable context folding (default 3 lines), `Viewed` checkboxes with progress counter, quick filter chips (`All`, `Code Changes`, `Metadata`, `BP Issues`, `Unviewed`), one-click hunk/line copy, and WPF virtualization with auto-collapse for large Shelvesets.
-- **Native TFVC Right-Click Context Menu Override**
-  - Automatically intercepts native Team Explorer compare menus across **Included Changes**, **Excluded Changes**, **Changeset Details**, **Shelveset Details**, **Code Review Details**, and **Find Shelvesets**.
-  - Adds **D365 Smart Diff (X++ & Metadata)** and **Native XML Diff (Raw XML)** items directly onto `.xml` right-click menus for instant per-file mode switching.
-- **Microsoft Official Schema-Aligned Parsing**
-  - **X++ extraction**: Extracts `<Declaration>`, `<UnparsableSource>`, sorted `<Methods>`, Form `<DataSources>` / `<Fields>` / `<DataControls>` / `<Members>/<Conflict>` / `DeltaMethods`, and `<AxMacroDictionary>` (`<Source>` / `<Macros>`), normalizing CDATA/XML entities and leading indentation while preserving literal tabs inside string literals.
-  - **Order-independent metadata diff with exact XPath**: Uses official Microsoft `IKeyedObject` composite keys (e.g. `Name`, `DataField`, `MapField`+`MapFieldTo`, relation constraints, EDT references) to eliminate XML reordering noise, preserves security permission `<Methods>` metadata, resolves official D365 AOT Designer property names, displays the exact XML **XPath** on every property row & group header (with right-click **Copy XPath**), and translates `@Model:LabelId` / `@SYS12345` labels inline from both in-session `.label.txt` edits and `%SERVICEDRIVE%\AosService\PackagesLocalDirectory`.
-  - **Strict XML scope & security**: Only whitelisted active D365 AOT XML root types are transformed. `.csproj`, `.rnrproj`, `App.config`, `AxLabelFile`, `AxResource`, and generic XML pass through 100% untouched. XML parsing strictly prohibits DTDs and external entities (XXE-safe).
+  - **Responsive auto-wrapping toolbar**: Adapts cleanly to narrow docked Visual Studio panes without clipping controls.
+  - **Per-file dynamic mode toggle (`D365 Smart` | `Raw XML`, or `Labels` | `Raw Text`)**: Switch any D365 XML or `.label.txt` card between structured smart view and raw source on the fly; **Open Diff** automatically opens the single-file VS diff tab in that file's active mode, and **Edit** opens the local workspace source file directly in VS.
+  - **Modern review ergonomics**:
+    - **Unified** and **Split** (side-by-side) diff views, **Ignore Whitespace**, intra-line word-level highlighting, X++/XML syntax coloring, and **mouse-selectable / copyable diff text**.
+    - **Scroll-based auto-expand** for auto-collapsed cards (toggleable in the toolbar and persisted in settings), plus **Expand All** / **Collapse All**.
+    - **Persistent sidebar & filter toggles**: Switch **Flat | Group** sidebar grouping and **Hide Unchanged** directly in the UI with automatic preference persistence.
+    - **Search, filters & navigation**: Filename and **In Code/Props** full-text search, quick filter chips (`All`, `Code Changes`, `Metadata`, `BP Issues`, `Unviewed`), **Viewed** checkboxes with progress counter, **Prev / Next Unviewed**, and single-key keyboard shortcuts (`J`/`K`, `N`/`P`, `V`, `Ctrl+F`).
+    - **Export, refresh & safety**: **Copy MD** exports a GitHub/Azure DevOps-ready Markdown review summary, **Refresh** reloads the session in place, and binary files are automatically detected and skipped to prevent unreadable text diffs.
+- **Universal VS Diff Window Auto-Smart-Diff & Top Toggle Bar (100% Official MEF API)**
+  - Automatically detects Dynamics 365 F&O AOT XML comparisons opened from **any Visual Studio entry point** — Team Explorer (**Included Changes**, **Excluded Changes**, **Changeset Details**, **Shelveset Details**, **Code Review Details** right-click & double-click), **Source Control Explorer**, **View History**, **Solution Explorer**, and **Git Changes** — and switches them to D365 Smart Diff automatically.
+  - Renders a sleek VS-themed top toggle bar directly inside every D365 single-file diff window so you can flip between **D365 Smart Diff** and **Raw XML** in one click without closing your workflow. Non-D365 files remain 100% untouched with zero UI clutter.
+- **Official Microsoft D365 Runtime Integration (Version-Agnostic + Safe Fallback)**
+  - **Official X++ `SourceBuilder` bridge**: At runtime inside Visual Studio, `D365OfficialSourceBridge` dynamically invokes Microsoft's already-loaded `Microsoft.Dynamics.AX.Metadata.dll` and `Microsoft.Dynamics.AX.Metadata.Extensions.SourceBuilder.GetCompleteSource(...)` (locating assemblies via AppDomain, `%DynamicsVSTools%`, or `%SERVICEDRIVE%\AosService\PackagesLocalDirectory\bin` with **zero compile-time strong-version binding**, **zero CopyLocal**, and **zero hardcoded paths**). Classes, tables, views, data entities, maps, forms (`[DataSource]`/`[DataField]`/`[Control]`), queries, macros, and `<UnparsableSource>` drafts render identically to Visual Studio's F7 code editor. If official DLLs are unavailable or a future D365 update introduces a breaking method signature, it seamlessly falls back to the built-in `SourceBuilder`-aligned `D365XppExtractor`.
+  - **Order-independent metadata diff with exact XPath**: Uses official `IKeyedObject` composite keys to eliminate XML ordering noise, resolves official D365 AOT Designer property display names via runtime reflection over loaded `Microsoft.Dynamics.Framework.Tools.AutomationObjects*` / `AX.Metadata` assemblies, displays the exact **XML XPath** on every property row & group header (with right-click **Copy XPath**), and translates `@Model:LabelId` / `@SYS12345` labels inline.
+  - **Structured `.label.txt` diff & optional missing-translation alert**: Displays added, modified, and removed label entries in a structured table with raw-text toggle, plus an opt-in multi-language missing-translation check (disabled by default).
+  - **Strict XML scope & security**: Only whitelisted D365 AOT XML root types are transformed; `.csproj`, `.rnrproj`, `App.config`, `AxLabelFile`, `AxResource`, and generic XML pass through 100% untouched. XML parsing strictly prohibits DTDs and external entities (XXE-safe).
 - **On-Demand Asynchronous Best Practice (BP) Checks**
-  - Disabled by default (`false`) for instant everyday diffs; trigger asynchronously at any time via the **Run BP Check** button in the PR Review toolbar (cancellable, concurrent, cached).
-  - Combines fresh `BPCheck.xml` logs, out-of-process `xppbp.exe` (dynamically discovered via `SERVICEDRIVE` / `DynamicsVSTools` with zero hardcoded paths), and symmetric static X++/metadata rules (`ttsbegin`/`ttscommit` mismatch, `ttsbegin` inside `while select`, hardcoded infolog strings, missing XML docs, public Data Entity naming, table index/cache checks).
+  - Disabled by default (`false`) for instant daily diffs; run asynchronously at any time via **Run BP Check** in the PR Review toolbar (cancellable, concurrent, cached).
+  - Combines fresh `BPCheck.xml` logs, out-of-process `xppbp.exe` (via `SERVICEDRIVE` / `DynamicsVSTools`), and symmetric static X++/metadata rules, separating workspace-side `xppbp.exe` diagnostics from baseline delta issues.
+- **Optional One-Click AI Code Review (Opt-In · Zero Network When Disabled)**
+  - Strictly disabled by default—**zero outbound network traffic** unless you explicitly enable it and configure a provider.
+  - Supports **OpenAI Compatible**, **Azure OpenAI**, **Anthropic (Claude)**, and local **Ollama**, plus an extensible `IAiCodeReviewProvider` interface.
+  - API keys are read from an environment variable or stored locally using **Windows DPAPI** encryption (never stored in plain-text settings).
+  - Supports both PR-level and per-file one-click AI review with clickable findings that jump directly to the referenced file card.
 - **Automatic Trilingual Localization (English / 中文 / 日本語)**
-  - Automatically detects Visual Studio's active UI language (`IUIHostLocale` / `DTE2.LocaleID`) at startup across all Team Explorer panels, context menus, PR Review UI, progress dialogs, notifications, Options pages, and D365 Label resolution (with per-key fallback to `en-US`).
-- **Performance & Non-Blocking UX**
-  - Concurrent `SemaphoreSlim(4)` PR download/parsing with native `IVsThreadedWaitDialog2` progress & Cancel support, compact O(D²/2) Myers diff, and event-driven `WindowEvents.WindowClosing` tab cleanup.
+  - Automatically follows Visual Studio's active UI language (`IUIHostLocale` / `DTE2.LocaleID`) across Team Explorer, context menus, PR Review, progress dialogs, Options/Unified Settings, and D365 Label resolution (with manual override available).
 
 ---
 
 ## Settings & Configurable Options
 
-- **Visual Studio 2026**: Fully migrated to the native **Unified Settings UI** (`Tools -> Options -> D365FO SmartDiff`) with 5 dedicated categories (`General`, `D365 Smart Diff & BP`, `PR Review View`, `Performance & Parallelism`, `Diff Tool & Maintenance`) and native action buttons (**Configure TFVC Diff Tool...**, **Clear BP & Label Caches**).
-- **Visual Studio 2022**: Uses the classic tabbed **Tools -> Options -> D365FO SmartDiff** pages (`General` and `Diff Tool`) with full parity across all configurable options.
+- **Visual Studio 2026**: Native **Unified Settings UI** (`Tools -> Options -> Dynamics 365 FnO Smart Diff`) organized into 7 clear categories:
+  1. **General & Compare Modes**
+  2. **X++ Parsing, Metadata & Best Practice**
+  3. **PR Review Experience**
+  4. **Performance & Caching**
+  5. **External Diff Tool & Maintenance** *(includes native **Configure TFVC Diff Tool...** & **Clear BP & Label Caches** buttons)*
+  6. **AI Code Review (Optional)**
+  7. **About & Feedback** *(includes native **Open GitHub Repository** & **Report an Issue / Feedback** buttons)*
+- **Visual Studio 2022**: Classic tabbed **Tools -> Options -> Dynamics 365 FnO Smart Diff** (`General` and `External Diff Tool & Maintenance`) with full parity across all options, plus **GitHub Repository** and **Report an Issue** buttons directly in the Options footer.
 
 | Category | Option | Default | Description |
 | --- | --- | :---: | --- |
-| **General** | Comparison mode & default mode | Allow switching (`PR Review`) | Choose PR Review mode, Individual mode, or Team Explorer toggle + initial state. |
-| **General** | Intercept TFVC right-click Compare menus | **On (`true`)** | Route Team Explorer right-click Compare commands for D365 XML through Smart Diff. |
-| **General** | UI & label resolution language | **Auto** | Follow Visual Studio's UI language or pin English / Chinese / Japanese. |
-| **General** | Compare new / deleted files & ignored extensions | **On** / binaries | Control file inclusion and comma-separated extension filters. |
-| **D365 Smart Diff & BP** | Enable D365 F&O smart XML parsing | **On (`true`)** | Transform whitelisted D365 AOT XML into X++ and flattened metadata views. |
-| **D365 Smart Diff & BP** | Only show changed metadata properties | **On (`true`)** | Display only added, removed, or modified metadata properties. |
-| **D365 Smart Diff & BP** | Show inline D365 label hints | **On (`true`)** | Resolve `@Model:Label` / `@SYS` references inline on code and metadata diffs. |
-| **D365 Smart Diff & BP** | Auto BP check & `xppbp.exe` timeout | **Off** / `45s` | Enable automatic BP checks and tune per-object timeout (`5–300s`). |
-| **D365 Smart Diff & BP** | Custom `PackagesLocalDirectory` override | *(auto)* | Optional folder path override when not using `%SERVICEDRIVE%`. |
-| **PR Review View** | Default layout / context lines / ignore whitespace / inline word diff | `Unified` / `3` / **Off** / **On** | Customize initial PR Review window view preferences. |
-| **PR Review View** | Auto-collapse thresholds & collapse on Viewed | `15` files / `350` lines / **On** | Tune automatic card collapsing for large Shelvesets and Viewed items. |
-| **Performance** | Max download & parse concurrency | `4` (`1–16`) | Tune parallel TFVC download and XML/X++ preprocessing workers. |
-| **Performance** | Max BP check concurrency | `3` (`1–8`) | Tune parallel on-demand BP check workers in PR Review. |
-| **Performance** | Temp cache retention & progress dialog | `24h` (`1–720h`) / **On** | Configure stale temp folder cleanup retention and VS progress dialog. |
-| **Diff Tool** | Use external TFVC diff tool & cache cleanup | **On (`true`)** | Toggle TFVC external diff tools, launch `tf.exe diff /configure`, or clear BP/Label caches. |
+| **General & Compare Modes** | Comparison mode & default mode | Allow switching (`PR Review`) | Choose PR Review mode, Individual mode, or Team Explorer toggle + initial state. |
+| **General & Compare Modes** | Intercept TFVC right-click Compare menus | **On (`true`)** | Route Team Explorer right-click Compare commands for D365 XML through Smart Diff. |
+| **General & Compare Modes** | UI & label resolution language | **Auto** | Follow Visual Studio's display language or pin English / Simplified Chinese / Japanese. |
+| **General & Compare Modes** | Compare new / deleted files & ignored extensions | **On** / binaries | Control file inclusion and comma-separated extension filters. |
+| **X++ Parsing, Metadata & Best Practice** | Enable D365 F&O smart XML parsing | **On (`true`)** | Transform whitelisted D365 AOT XML via official `SourceBuilder` (with fallback) and flattened metadata views. |
+| **X++ Parsing, Metadata & Best Practice** | Only show changed metadata properties | **On (`true`)** | Display only added, removed, or modified metadata properties with exact XPath. |
+| **X++ Parsing, Metadata & Best Practice** | Inline D365 label hints & structured `.label.txt` diff | **On (`true`)** | Resolve `@Model:Label` / `@SYS` inline and render `.label.txt` as structured key/value tables. |
+| **X++ Parsing, Metadata & Best Practice** | Missing multi-language label translation alert | **Off (`false`)** | Optionally warn when a label ID is added in one language file but missing in other cultures in the same review. |
+| **X++ Parsing, Metadata & Best Practice** | Auto BP check, workspace BP separation & `xppbp.exe` timeout | **Off** / **On** / `45s` | Control automatic BP execution, separate local `xppbp.exe` warnings, and tune timeout (`5–300s`). |
+| **X++ Parsing, Metadata & Best Practice** | Custom `PackagesLocalDirectory` override | *(auto)* | Optional folder override when not using `%SERVICEDRIVE%\AosService\PackagesLocalDirectory`. |
+| **PR Review Experience** | Default layout / context lines / ignore whitespace / inline word diff | `Unified` / `3` / **Off** / **On** | Customize initial PR Review diff presentation preferences. |
+| **PR Review Experience** | Sidebar grouping / hide unchanged / full-text search / keyboard shortcuts | **Off** / **Off** / **On** / **On** | Configure sidebar mode, unchanged filter (both also remembered from toolbar), search, and shortcuts. |
+| **PR Review Experience** | Auto-collapse thresholds, scroll auto-expand & collapse on Viewed | `15` files / `350` lines / **On** / **On** | Keep large Shelvesets responsive while auto-expanding cards as you scroll to them. |
+| **Performance & Caching** | Download/parse & BP concurrency, temp cache retention, progress dialog | `4` / `3` / `24h` / **On** | Tune parallel workers, stale temp folder cleanup, and cancellable VS progress dialog. |
+| **External Diff Tool & Maintenance** | Use external TFVC diff tool, `tf.exe diff /configure` & cache cleanup | **On (`true`)** | Toggle external diff tool integration or clear cached BP and label indices. |
+| **AI Code Review (Optional)** | Enable AI Review, provider, endpoint, model, credentials & prompt | **Off (`false`)** | Opt-in PR-level and per-file AI review (OpenAI Compatible / Azure OpenAI / Anthropic / Ollama). |
+| **About & Feedback** | GitHub Repository & Report an Issue | — | Quick links to source code, documentation, releases, and structured issue templates. |
 
 ---
 
 ## Solution Structure
 
-- `D365FO.SmartDiff.Core` (`netstandard2.0`) — Core D365 XML detector, X++ extractor, metadata flattener with XPath, AOT property resolver, label resolver, Myers unified/split diff engine, BP service, and trilingual localization.
-- `D365FO.SmartDiff.Core.Tests` (`net10.0`, xUnit) — Unit tests covering X++ extraction, XPath metadata diffing, non-D365 XML passthrough, XXE protection, label resolution, BP rules, and EN/ZH/JA localization.
-- `D365FO.SmartDiff.Shared` (`.shproj`) — Shared Visual Studio UI, Team Explorer sections, context menu interceptor, GitHub PR-style ToolWindow, progress dialog helper, and Options pages.
-- `D365FO.SmartDiff.VS2022` (`.NET Framework 4.8`) — Visual Studio 2022 VSIX package (`D365FO.SmartDiff.VS2022.vsix`).
-- `D365FO.SmartDiff.VS2026` (`.NET Framework 4.8`) — Visual Studio 2026 VSIX package (`D365FO.SmartDiff.VS2026.vsix`).
+- `D365FO.SmartDiff.Core` (`netstandard2.0`) — Official `SourceBuilder` runtime bridge, D365 XML detector, fallback X++ extractor, metadata flattener with XPath, AOT property resolver, label resolver & structured label diff engine, Myers unified/split diff engine, BP service, Markdown exporter, opt-in AI review engine, and trilingual localization.
+- `D365FO.SmartDiff.Core.Tests` (`net10.0`, xUnit) — 35+ unit tests covering official bridge signature fallback, X++ extraction & `<UnparsableSource>`, XPath metadata diffing, non-D365 XML passthrough, XXE protection, label resolution & missing translations, BP rules, AI providers, and EN/ZH/JA localization.
+- `D365FO.SmartDiff.Shared` (`.shproj`) — Shared Visual Studio UI, Team Explorer sections, context menu interceptor, GitHub PR-style ToolWindow, DPAPI secret store, progress dialog helper, Unified Settings bridge, and classic Options pages.
+- `D365FO.SmartDiff.VS2022` (`.NET Framework 4.8`) — Visual Studio 2022 VSIX package (`[17.0,18.0)`).
+- `D365FO.SmartDiff.VS2026` (`.NET Framework 4.8`) — Visual Studio 2026 VSIX package (`[18.0,19.0)`) with native Unified Settings manifest & VSCT commands.
 
 ---
 
@@ -79,7 +100,7 @@ A single AOT XML file can contain both X++ methods and metadata. SmartDiff shows
 ### Prerequisites
 1. **Visual Studio 2022 (17.x)** or **Visual Studio 2026 (18.x)** with the **Visual Studio extension development (VSSDK)** workload installed.
 2. **.NET Framework 4.8 Developer Pack** and **.NET 10.0 SDK (LTS)** (for running unit tests).
-3. Standard Tier 1 environment variables `SERVICEDRIVE` (and optionally `DynamicsVSTools`) configured. No official D365 DLLs are hard-bound at compile time.
+3. Standard Tier 1 environment variables `SERVICEDRIVE` and/or `DynamicsVSTools` configured. No official D365 DLLs are referenced at compile time.
 
 ### 1. Run Unit Tests
 ```powershell
@@ -99,14 +120,14 @@ msbuild D365FO.SmartDiff.VS2022\D365FO.SmartDiff.VS2022.csproj /t:Restore;Build 
 ```
 
 ### 3. Install & Debug
-- **Install**: Close all Visual Studio instances and double-click the generated `.vsix` file. Reopen Visual Studio to find **D365FO SmartDiff** inside Team Explorer (*Pending Changes*, *Changeset Details*, *Shelveset Details*, *Code Review Details*, and *Find Shelvesets*).
+- **Install**: Close all Visual Studio instances and double-click the matching `.vsix` file (each VSIX strictly targets its matching VS major version). Reopen Visual Studio to find **D365FO SmartDiff** inside Team Explorer (*Pending Changes*, *Changeset Details*, *Shelveset Details*, *Code Review Details*, and *Find Shelvesets*).
 - **Debug (F5)**: Set `D365FO.SmartDiff.VS2022` (or `D365FO.SmartDiff.VS2026`) as the startup project and press **F5** to launch the Visual Studio Experimental Instance (`devenv.exe /rootsuffix Exp`).
 
 ---
 
 ## Acknowledgements & License
 
-- Published by **Kurokawa_Nene**.
+- Published by **Kurokawa_Nene** ([IShiraiKurokoI/D365FO.SmartDiff](https://github.com/IShiraiKurokoI/D365FO.SmartDiff)).
 - Team Explorer host infrastructure, TFVC adapters, and external diff tool integration are derived from [deadlydog/VS.DiffAllFiles](https://github.com/deadlydog/VS.DiffAllFiles) by **Daniel Schroeder** (MIT License).
 - `D365FO.SmartDiff` uses independent VSIX identities, package/section/tool-window GUIDs, and signing keys, so it installs cleanly alongside or independently of `VS.DiffAllFiles`.
 - Licensed under the [MIT License](LICENSE).

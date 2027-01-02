@@ -206,7 +206,7 @@ namespace D365FO.SmartDiff.Core
             }
             else
             {
-                const string bpDisabled = "// (BP Check disabled - enable in Tools -> Options -> D365FO SmartDiff -> General)";
+                const string bpDisabled = "// (BP Check disabled - enable in Tools -> Options -> Dynamics 365 FnO Smart Diff)";
                 sourceBpText = bpDisabled;
                 targetBpText = bpDisabled;
             }
@@ -225,9 +225,14 @@ namespace D365FO.SmartDiff.Core
                 options.PackagesLocalDirectoryOverride);
             var metadataDiff = RenderResolvedMetadataLines(metadataChanges, options.OnlyShowChangedMetadataProperties);
 
-            // Section 3: X++ source code
-            string sourceXppText = D365XppExtractor.RenderXppSection(sourceCode);
-            string targetXppText = D365XppExtractor.RenderXppSection(targetCode);
+            // Section 3: X++ source code — invoke Microsoft official SourceBuilder.GetCompleteSource first,
+            // falling back to SourceBuilder-aligned XML rendering only when official D365 DLLs are unavailable.
+            RenderXppPairOfficialFirst(
+                sourceXmlContent, sourceType, sourceCode,
+                targetXmlContent, targetType, targetCode,
+                allowEmptyString: false,
+                out string sourceXppText,
+                out string targetXppText);
 
             string metadataHeaderSuffix = options.OnlyShowChangedMetadataProperties
                 ? string.Format("Changed Only | +{0} -{1} ~{2}", metadataDiff.AddedCount, metadataDiff.RemovedCount, metadataDiff.ModifiedCount)
@@ -413,13 +418,13 @@ namespace D365FO.SmartDiff.Core
                         var targetBpTask = _bpService.CheckAsync(targetDoc, targetCode, rawTarget, objectType, objectName, request.LocalWorkspaceFilePath, !string.IsNullOrWhiteSpace(request.LocalWorkspaceFilePath), options.BpCheckTimeoutSeconds, cancellationToken);
                         await Task.WhenAll(sourceBpTask, targetBpTask).ConfigureAwait(false);
 
-                        PopulateBpDelta(model, sourceBpTask.Result, targetBpTask.Result);
+                        PopulateBpDelta(model, sourceBpTask.Result, targetBpTask.Result, options.SeparateWorkspaceBpDiagnostics);
                         sourceBpText = sourceBpTask.Result.RenderSection();
                         targetBpText = targetBpTask.Result.RenderSection();
                     }
                     else
                     {
-                        const string bpDisabled = "// (BP Check disabled - enable in Tools -> Options -> D365FO SmartDiff -> General)";
+                        const string bpDisabled = "// (BP Check disabled - enable in Tools -> Options -> Dynamics 365 FnO Smart Diff)";
                         sourceBpText = bpDisabled;
                         targetBpText = bpDisabled;
                     }
@@ -437,9 +442,14 @@ namespace D365FO.SmartDiff.Core
                         options.EnableLabelHints,
                         options.PackagesLocalDirectoryOverride);
 
-                    // Section 3: Pure X++ code diff (NO header banner mixed into diff text -> line 1 edits never collide with headers!)
-                    string pureLeftXpp = sourceCode.HasAnyCode ? D365XppExtractor.RenderXppSection(sourceCode) : string.Empty;
-                    string pureRightXpp = targetCode.HasAnyCode ? D365XppExtractor.RenderXppSection(targetCode) : string.Empty;
+                    // Section 3: Pure X++ code diff — invoke Microsoft official SourceBuilder.GetCompleteSource first
+                    // (NO header banner mixed into diff text -> line 1 edits never collide with headers!)
+                    RenderXppPairOfficialFirst(
+                        rawSource, sourceType, sourceCode,
+                        rawTarget, targetType, targetCode,
+                        allowEmptyString: true,
+                        out string pureLeftXpp,
+                        out string pureRightXpp);
 
                     model.PureLeftCode = pureLeftXpp;
                     model.PureRightCode = pureRightXpp;
@@ -460,14 +470,38 @@ namespace D365FO.SmartDiff.Core
                         ? string.Format("Changed Only | +{0} -{1} ~{2}", metadataDiff.AddedCount, metadataDiff.RemovedCount, metadataDiff.ModifiedCount)
                         : "All Flattened Properties";
 
-                    string virtualSource = BuildVirtualDocument(objectType, objectName, metadataHeaderSuffix, sourceBpText, metadataDiff.LeftText, D365XppExtractor.RenderXppSection(sourceCode));
-                    string virtualTarget = BuildVirtualDocument(objectType, objectName, metadataHeaderSuffix, targetBpText, metadataDiff.RightText, D365XppExtractor.RenderXppSection(targetCode));
+                    string virtualSourceXpp = sourceCode.HasAnyCode ? pureLeftXpp : "// (No X++ source code in this object)";
+                    string virtualTargetXpp = targetCode.HasAnyCode ? pureRightXpp : "// (No X++ source code in this object)";
+                    string virtualSource = BuildVirtualDocument(objectType, objectName, metadataHeaderSuffix, sourceBpText, metadataDiff.LeftText, virtualSourceXpp);
+                    string virtualTarget = BuildVirtualDocument(objectType, objectName, metadataHeaderSuffix, targetBpText, metadataDiff.RightText, virtualTargetXpp);
 
                     WriteVirtualXppFiles(request, options, displayFileName, objectName, virtualSource, virtualTarget, out string virtualSrcPath, out string virtualTgtPath);
                     model.SourceFilePath = virtualSrcPath;
                     model.TargetFilePath = virtualTgtPath;
                     return model;
                 }
+            }
+
+            // Structured D365 F&O .label.txt file diff (key-aligned Added/Modified/Removed table + raw text toggle)
+            if (options.EnableStructuredLabelDiff && D365LabelDiffEngine.IsLabelTxtFile(logicalPath))
+            {
+                D365LabelDiffEngine.TryParseLabelFileInfo(logicalPath, out string labelFileId, out string labelCulture);
+                model.IsD365Object = false;
+                model.IsLabelFile = true;
+                model.LabelFileId = labelFileId;
+                model.LabelCulture = labelCulture;
+                model.ObjectType = "AxLabel";
+                model.ObjectName = displayFileName;
+                model.LabelChanges = D365LabelDiffEngine.ComputeLabelChanges(rawSource, rawTarget);
+                model.PureLeftCode = rawSource;
+                model.PureRightCode = rawTarget;
+                model.CodeDiff = UnifiedDiffEngine.ComputeDiff(
+                    rawSource,
+                    rawTarget,
+                    contextLines,
+                    options.IgnoreWhitespace,
+                    options.EnableInlineWordDiff);
+                return model;
             }
 
             // Non-D365 file: compute pure unified diff directly on raw text
@@ -530,7 +564,7 @@ namespace D365FO.SmartDiff.Core
             await Task.WhenAll(sourceBpTask, targetBpTask).ConfigureAwait(false);
 
             model.BpCheckEnabled = true;
-            PopulateBpDelta(model, sourceBpTask.Result, targetBpTask.Result);
+            PopulateBpDelta(model, sourceBpTask.Result, targetBpTask.Result, options.SeparateWorkspaceBpDiagnostics);
 
             // Refresh virtual .xpp files on disk if they still exist so "Open in VS Diff" also includes fresh BP results
             if (!string.IsNullOrWhiteSpace(model.SourceFilePath) && !string.IsNullOrWhiteSpace(model.TargetFilePath))
@@ -542,8 +576,14 @@ namespace D365FO.SmartDiff.Core
                         ? string.Format("Changed Only | +{0} -{1} ~{2}", metadataDiff.AddedCount, metadataDiff.RemovedCount, metadataDiff.ModifiedCount)
                         : "All Flattened Properties";
 
-                    string virtualSource = BuildVirtualDocument(model.ObjectType, model.ObjectName, metadataHeaderSuffix, sourceBpTask.Result.RenderSection(), metadataDiff.LeftText, D365XppExtractor.RenderXppSection(sourceCode));
-                    string virtualTarget = BuildVirtualDocument(model.ObjectType, model.ObjectName, metadataHeaderSuffix, targetBpTask.Result.RenderSection(), metadataDiff.RightText, D365XppExtractor.RenderXppSection(targetCode));
+                    RenderXppPairOfficialFirst(
+                        rawSource, model.ObjectType, sourceCode,
+                        rawTarget, model.ObjectType, targetCode,
+                        allowEmptyString: false,
+                        out string virtualSourceXpp,
+                        out string virtualTargetXpp);
+                    string virtualSource = BuildVirtualDocument(model.ObjectType, model.ObjectName, metadataHeaderSuffix, sourceBpTask.Result.RenderSection(), metadataDiff.LeftText, virtualSourceXpp);
+                    string virtualTarget = BuildVirtualDocument(model.ObjectType, model.ObjectName, metadataHeaderSuffix, targetBpTask.Result.RenderSection(), metadataDiff.RightText, virtualTargetXpp);
 
                     var utf8NoBom = new UTF8Encoding(false);
                     if (Directory.Exists(Path.GetDirectoryName(model.SourceFilePath)))
@@ -558,26 +598,115 @@ namespace D365FO.SmartDiff.Core
             }
         }
 
-        private static void PopulateBpDelta(D365ReviewFileModel model, BpCheckReport leftReport, BpCheckReport rightReport)
+        private static void RenderXppPairOfficialFirst(
+            string rawSourceXml,
+            string sourceObjectType,
+            XppExtractionResult sourceCode,
+            string rawTargetXml,
+            string targetObjectType,
+            XppExtractionResult targetCode,
+            bool allowEmptyString,
+            out string renderedSource,
+            out string renderedTarget)
+        {
+            const string emptyMarker = "// (No X++ source code in this object)";
+            bool sourceHasCode = sourceCode != null && sourceCode.HasAnyCode;
+            bool targetHasCode = targetCode != null && targetCode.HasAnyCode;
+
+            string officialLeft = null;
+            string officialRight = null;
+            bool leftOfficialOk = sourceHasCode &&
+                                  D365OfficialSourceBridge.TryGetCompleteSource(rawSourceXml, sourceObjectType, out officialLeft);
+            bool rightOfficialOk = targetHasCode &&
+                                   D365OfficialSourceBridge.TryGetCompleteSource(rawTargetXml, targetObjectType, out officialRight);
+
+            // Preserve original XML document order whenever either side came from official SourceBuilder
+            // or from an <UnparsableSource> buffer, so both sides align 1:1 with Visual Studio's X++ editor.
+            bool preserveXmlOrder = leftOfficialOk || rightOfficialOk ||
+                                    (sourceCode != null && !string.IsNullOrWhiteSpace(sourceCode.UnparsableSource)) ||
+                                    (targetCode != null && !string.IsNullOrWhiteSpace(targetCode.UnparsableSource));
+
+            if (!sourceHasCode)
+            {
+                renderedSource = allowEmptyString ? string.Empty : emptyMarker;
+            }
+            else if (leftOfficialOk)
+            {
+                renderedSource = officialLeft;
+            }
+            else
+            {
+                renderedSource = D365XppExtractor.RenderXppSection(sourceCode, preserveXmlOrder);
+            }
+
+            if (!targetHasCode)
+            {
+                renderedTarget = allowEmptyString ? string.Empty : emptyMarker;
+            }
+            else if (rightOfficialOk)
+            {
+                renderedTarget = officialRight;
+            }
+            else
+            {
+                renderedTarget = D365XppExtractor.RenderXppSection(targetCode, preserveXmlOrder);
+            }
+        }
+
+        private static void PopulateBpDelta(
+            D365ReviewFileModel model,
+            BpCheckReport leftReport,
+            BpCheckReport rightReport,
+            bool separateWorkspaceBpDiagnostics)
         {
             var leftDiags = leftReport != null && leftReport.Diagnostics != null
                 ? leftReport.Diagnostics
-                : new System.Collections.Generic.List<BpDiagnosticItem>();
+                : new List<BpDiagnosticItem>();
             var rightDiags = rightReport != null && rightReport.Diagnostics != null
                 ? rightReport.Diagnostics
-                : new System.Collections.Generic.List<BpDiagnosticItem>();
+                : new List<BpDiagnosticItem>();
 
-            var leftSet = new System.Collections.Generic.HashSet<string>(
-                System.Linq.Enumerable.Select(leftDiags, d => d.FormatLine()),
-                StringComparer.Ordinal);
-            var rightSet = new System.Collections.Generic.HashSet<string>(
-                System.Linq.Enumerable.Select(rightDiags, d => d.FormatLine()),
-                StringComparer.Ordinal);
+            bool leftHasXppBp = System.Linq.Enumerable.Any(leftDiags, d => string.Equals(d.Source, "xppbp", StringComparison.OrdinalIgnoreCase));
+            bool rightHasXppBp = System.Linq.Enumerable.Any(rightDiags, d => string.Equals(d.Source, "xppbp", StringComparison.OrdinalIgnoreCase));
 
-            model.BpAddedIssues = System.Linq.Enumerable.ToList(
-                System.Linq.Enumerable.Where(rightDiags, d => !leftSet.Contains(d.FormatLine())));
-            model.BpRemovedIssues = System.Linq.Enumerable.ToList(
-                System.Linq.Enumerable.Where(leftDiags, d => !rightSet.Contains(d.FormatLine())));
+            if (separateWorkspaceBpDiagnostics && rightHasXppBp && !leftHasXppBp)
+            {
+                // Symmetric delta on StaticBP (which runs identically on both left & right)
+                var leftSymmetric = System.Linq.Enumerable.ToList(
+                    System.Linq.Enumerable.Where(leftDiags, d => !string.Equals(d.Source, "xppbp", StringComparison.OrdinalIgnoreCase)));
+                var rightSymmetric = System.Linq.Enumerable.ToList(
+                    System.Linq.Enumerable.Where(rightDiags, d => !string.Equals(d.Source, "xppbp", StringComparison.OrdinalIgnoreCase)));
+
+                var leftSet = new HashSet<string>(
+                    System.Linq.Enumerable.Select(leftSymmetric, d => d.FormatLine()),
+                    StringComparer.Ordinal);
+                var rightSet = new HashSet<string>(
+                    System.Linq.Enumerable.Select(rightSymmetric, d => d.FormatLine()),
+                    StringComparer.Ordinal);
+
+                model.BpAddedIssues = System.Linq.Enumerable.ToList(
+                    System.Linq.Enumerable.Where(rightSymmetric, d => !leftSet.Contains(d.FormatLine())));
+                model.BpRemovedIssues = System.Linq.Enumerable.ToList(
+                    System.Linq.Enumerable.Where(leftSymmetric, d => !rightSet.Contains(d.FormatLine())));
+                model.BpWorkspaceIssues = System.Linq.Enumerable.ToList(
+                    System.Linq.Enumerable.Where(rightDiags, d => string.Equals(d.Source, "xppbp", StringComparison.OrdinalIgnoreCase)));
+            }
+            else
+            {
+                var leftSet = new HashSet<string>(
+                    System.Linq.Enumerable.Select(leftDiags, d => d.FormatLine()),
+                    StringComparer.Ordinal);
+                var rightSet = new HashSet<string>(
+                    System.Linq.Enumerable.Select(rightDiags, d => d.FormatLine()),
+                    StringComparer.Ordinal);
+
+                model.BpAddedIssues = System.Linq.Enumerable.ToList(
+                    System.Linq.Enumerable.Where(rightDiags, d => !leftSet.Contains(d.FormatLine())));
+                model.BpRemovedIssues = System.Linq.Enumerable.ToList(
+                    System.Linq.Enumerable.Where(leftDiags, d => !rightSet.Contains(d.FormatLine())));
+                model.BpWorkspaceIssues = new List<BpDiagnosticItem>();
+            }
+
             model.BpStatusSummary = rightReport != null ? rightReport.StatusNote : string.Empty;
         }
 

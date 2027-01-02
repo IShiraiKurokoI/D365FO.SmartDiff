@@ -490,18 +490,6 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 			// Refresh the commands common to all sections.
 			NotifyPropertyChanged("IsCompareAllFilesEnabled");
 			NotifyPropertyChanged("IsCompareSelectedFilesEnabled");
-
-			await AttachContextMenuInterceptorsAsync();
-		}
-
-		/// <summary>
-		/// Hooks Visual Studio's native TFVC Included Changes / Excluded Changes / Shelveset / Changeset right-click Compare menus
-		/// so they automatically pass D365 F&amp;O XML files through D365DiffPreprocessor.
-		/// </summary>
-		public async Task AttachContextMenuInterceptorsAsync()
-		{
-			await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-			TfsContextMenuInterceptor.TryAttach(this, this.GetService<ITeamExplorer>());
 		}
 
 		/// <summary>
@@ -695,9 +683,7 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 		}
 
 		/// <summary>
-		/// Entry point invoked by <see cref="TfsContextMenuInterceptor"/> when the user right-clicks Compare
-		/// (or explicitly chooses D365 Smart Diff vs Native Raw XML Diff) on Included Changes, Excluded Changes,
-		/// Shelveset Details, or Changeset Details.
+		/// Entry point to diff a specific list of file changes with an explicit compare version and optional smart-diff mode override.
 		/// </summary>
 		public async Task PerformCustomItemDiffsAsync(
 			List<IFileChange> itemsToCompare,
@@ -709,6 +695,7 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 			{
 				IsRunningCompareFilesCommand = true;
 				this.IsBusy = true;
+				await PrepareItemsBeforeCompareAsync();
 				await CompareItemsAsync(itemsToCompare, overrideCompareVersion, forceIndividualMode, smartDiffOverride);
 			}
 			catch (OperationCanceledException)
@@ -767,7 +754,7 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 			}
 
 			// Compare all of the files.
-			await CompareItemsAsync(itemsToCompare, null, false, null);
+			await CompareItemsAsync(itemsToCompare, null, false, null, itemStatusTypesToCompare);
 		}
 
 		/// <summary>
@@ -777,7 +764,8 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 			List<IFileChange> itemsToCompare,
 			CompareVersion overrideCompareVersion = null,
 			bool forceIndividualMode = false,
-			bool? smartDiffOverride = null)
+			bool? smartDiffOverride = null,
+			ItemStatusTypesToCompare? refreshStatusKind = null)
 		{
 			await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
 
@@ -1026,15 +1014,44 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 					var reviewFileModels = orderedModels.Where(m => m != null).ToList();
 					if (!IsCompareOperationsCancelled && reviewFileModels.Count > 0)
 					{
+						if (d365Options.EnableMissingLabelTranslationCheck)
+						{
+							await Task.Run(() => D365LabelDiffEngine.PopulateMissingTranslations(reviewFileModels), compareToken);
+						}
+
 						string sessionKey = BuildReviewSessionKey(itemsToCompare.FirstOrDefault(), compareVersion);
 						string sessionTitle = BuildReviewSessionTitle(itemsToCompare.FirstOrDefault(), compareVersion, reviewFileModels.Count);
+						var capturedItems = new List<IFileChange>(itemsToCompare);
+						var capturedCompareVersion = compareVersion;
+						var capturedSmartOverride = smartDiffOverride;
+						var capturedStatusKind = refreshStatusKind;
+
+						Func<Task> refreshSessionFunc = async () =>
+						{
+							if (IsRunningCompareFilesCommand)
+							{
+								return;
+							}
+
+							if (capturedStatusKind.HasValue)
+							{
+								await PerformItemDiffsAsync(capturedStatusKind.Value);
+							}
+							else
+							{
+								await PerformCustomItemDiffsAsync(capturedItems, capturedCompareVersion, forceIndividualMode: false, smartDiffOverride: capturedSmartOverride);
+							}
+						};
+
 						reviewWindowOpened = await D365SmartDiffPackage.ShowReviewDiffWindowAsync(
 							sessionKey,
 							sessionTitle,
 							reviewFileModels,
 							reviewSessionTempDirs,
 							OpenReviewModelInSingleFileDiff,
-							compareToken);
+							compareToken,
+							OpenReviewModelLocalFile,
+							refreshSessionFunc);
 
 						if (!reviewWindowOpened)
 						{
@@ -1125,6 +1142,12 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 							? pendingChange.LocalFilePath
 							: null;
 
+						string rawSourceForToggle = filePathsAndLabels != null ? filePathsAndLabels.SourceFilePathAndLabel.FilePath : null;
+						string rawTargetForToggle = filePathsAndLabels != null ? filePathsAndLabels.TargetFilePathAndLabel.FilePath : null;
+						bool openedAsTransformedSmartDiff = false;
+						string transformedElementType = null;
+						string transformedElementName = null;
+
 						if (d365Options.EnableSmartDiff && filePathsAndLabels != null)
 						{
 							if (progressDialog != null && d365Options.EnableBpCheck)
@@ -1146,9 +1169,44 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 							var preprocessResult = await _d365Preprocessor.PreprocessAsync(preprocessRequest, d365Options, compareToken);
 							if (preprocessResult != null && preprocessResult.WasTransformed)
 							{
+								openedAsTransformedSmartDiff = true;
+								transformedElementType = preprocessResult.ObjectType;
+								transformedElementName = preprocessResult.ObjectName;
 								filePathsAndLabels = new SourceAndTargetFilePathsAndLabels(
 									new FilePathAndLabel(preprocessResult.SourceFilePath, filePathsAndLabels.SourceFilePathAndLabel.FileLabel),
 									new FilePathAndLabel(preprocessResult.TargetFilePath, filePathsAndLabels.TargetFilePathAndLabel.FileLabel));
+							}
+						}
+
+						if (filePathsAndLabels != null)
+						{
+							if (openedAsTransformedSmartDiff)
+							{
+								D365DiffSessionCoordinator.RegisterSmartDiffPair(
+									filePathsAndLabels.SourceFilePathAndLabel.FilePath,
+									filePathsAndLabels.TargetFilePathAndLabel.FilePath,
+									rawSourceForToggle,
+									rawTargetForToggle,
+									currentFileName,
+									transformedElementType,
+									transformedElementName,
+									baseCaption: currentFileName,
+									leftLabel: filePathsAndLabels.SourceFilePathAndLabel.FileLabel.ToString(),
+									rightLabel: filePathsAndLabels.TargetFilePathAndLabel.FileLabel.ToString(),
+									managedTempDirectory: tempDiffFilesDirectory);
+							}
+							else if (smartDiffOverride.HasValue && !smartDiffOverride.Value)
+							{
+								D365DiffSessionCoordinator.RegisterExplicitRawPair(
+									filePathsAndLabels.SourceFilePathAndLabel.FilePath,
+									filePathsAndLabels.TargetFilePathAndLabel.FilePath,
+									currentFileName,
+									null,
+									null,
+									baseCaption: currentFileName,
+									leftLabel: filePathsAndLabels.SourceFilePathAndLabel.FileLabel.ToString(),
+									rightLabel: filePathsAndLabels.TargetFilePathAndLabel.FileLabel.ToString(),
+									managedTempDirectory: tempDiffFilesDirectory);
 							}
 						}
 					}
@@ -1330,6 +1388,41 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 			OpenReviewModelInSingleFileDiffAsync(model, openRawXml).FireAndForget();
 		}
 
+		private void OpenReviewModelLocalFile(D365ReviewFileModel model)
+		{
+			if (model == null || string.IsNullOrWhiteSpace(model.LocalWorkspaceFilePath))
+			{
+				return;
+			}
+
+			OpenReviewModelLocalFileAsync(model.LocalWorkspaceFilePath).FireAndForget();
+		}
+
+		private async Task OpenReviewModelLocalFileAsync(string localFilePath)
+		{
+			if (string.IsNullOrWhiteSpace(localFilePath) || !File.Exists(localFilePath))
+			{
+				return;
+			}
+
+			await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+			var dte2 = PackageHelper.DTE2;
+			if (dte2 == null)
+			{
+				return;
+			}
+
+			try
+			{
+				dte2.ItemOperations.OpenFile(localFilePath);
+			}
+			catch (Exception ex)
+			{
+				var errors = DiffAllFilesHelper.FormatExceptionMessages(ex);
+				ShowNotification(D365Localization.Format("NotifyUnexpectedErrorFormat", errors), NotificationType.Warning);
+			}
+		}
+
 		private async Task OpenReviewModelInSingleFileDiffAsync(D365ReviewFileModel model, bool openRawXml)
 		{
 			await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
@@ -1376,6 +1469,38 @@ namespace D365FO.SmartDiff.DiffAllFilesBaseClasses
 			}
 			else
 			{
+				if (model.IsD365Object)
+				{
+					if (openRawXml)
+					{
+						D365DiffSessionCoordinator.RegisterExplicitRawPair(
+							srcPath,
+							tgtPath,
+							model.DisplayFileName,
+							model.ObjectType,
+							model.ObjectName,
+							baseCaption: model.DisplayFileName,
+							leftLabel: sourceLabel.ToString(),
+							rightLabel: targetLabel.ToString(),
+							managedTempDirectory: model.TempDirectory);
+					}
+					else if (!string.IsNullOrWhiteSpace(model.RawSourceFilePath) && !string.IsNullOrWhiteSpace(model.RawTargetFilePath))
+					{
+						D365DiffSessionCoordinator.RegisterSmartDiffPair(
+							srcPath,
+							tgtPath,
+							model.RawSourceFilePath,
+							model.RawTargetFilePath,
+							model.DisplayFileName,
+							model.ObjectType,
+							model.ObjectName,
+							baseCaption: model.DisplayFileName,
+							leftLabel: sourceLabel.ToString(),
+							rightLabel: targetLabel.ToString(),
+							managedTempDirectory: model.TempDirectory);
+					}
+				}
+
 				OpenFileDiffInVsDiffTool(
 					pathsAndLabels,
 					model.TempDirectory ?? string.Empty,

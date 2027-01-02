@@ -50,6 +50,24 @@ namespace D365FO.SmartDiff.Core
         public string PackagesLocalDirectoryOverride { get; set; } = string.Empty;
 
         /// <summary>
+        /// When true, parses D365 F&amp;O .label.txt files into a key-aligned structured diff table
+        /// (Added / Modified / Removed label entries with comment changes). Default: true.
+        /// </summary>
+        public bool EnableStructuredLabelDiff { get; set; } = true;
+
+        /// <summary>
+        /// When true, checks sibling language .label.txt files (e.g. en-US vs zh-Hans / ja) for missing
+        /// translations of added or modified label IDs. Default: false (opt-in).
+        /// </summary>
+        public bool EnableMissingLabelTranslationCheck { get; set; } = false;
+
+        /// <summary>
+        /// When true, separates symmetric StaticBP delta (+ New / - Fixed) from local workspace xppbp.exe
+        /// diagnostics so pre-existing compiler BP warnings are not mislabeled as newly introduced. Default: true.
+        /// </summary>
+        public bool SeparateWorkspaceBpDiagnostics { get; set; } = true;
+
+        /// <summary>
         /// Output file extension used for generated virtual diff files so editors apply X++ syntax highlighting.
         /// </summary>
         public string VirtualFileExtension { get; set; } = ".xpp";

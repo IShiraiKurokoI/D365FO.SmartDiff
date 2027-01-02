@@ -271,5 +271,107 @@ namespace D365FO.SmartDiff
 		public string OptConfigureTfvcDiffTool { get { return D365Localization.Get("OptConfigureTfvcDiffTool"); } }
 		public string OptConfigureTfvcDiffToolTooltip { get { return D365Localization.Get("OptConfigureTfvcDiffToolTooltip"); } }
 		public string OptViewCommonDiffConfigs { get { return D365Localization.Get("OptViewCommonDiffConfigs"); } }
+
+		// Structured Labels, BP Workspace & PR Review Enhancements
+		public string SectionHeaderLabels { get { return D365Localization.Get("SectionHeaderLabels"); } }
+		public string MissingTranslationBannerHeader { get { return D365Localization.Get("MissingTranslationBannerHeader"); } }
+		public string ToggleStructuredLabel { get { return D365Localization.Get("ToggleStructuredLabel"); } }
+		public string ToggleRawText { get { return D365Localization.Get("ToggleRawText"); } }
+		public string LabelColId { get { return D365Localization.Get("LabelColId"); } }
+		public string LabelColOld { get { return D365Localization.Get("LabelColOld"); } }
+		public string LabelColNew { get { return D365Localization.Get("LabelColNew"); } }
+		public string LabelColChange { get { return D365Localization.Get("LabelColChange"); } }
+		public string BtnRefreshSession { get { return D365Localization.Get("BtnRefreshSession"); } }
+		public string BtnRefreshSessionTooltip { get { return D365Localization.Get("BtnRefreshSessionTooltip"); } }
+		public string BtnCopyMarkdownTooltip { get { return D365Localization.Get("BtnCopyMarkdownTooltip"); } }
+		public string BtnPrevUnviewed { get { return D365Localization.Get("BtnPrevUnviewed"); } }
+		public string BtnPrevUnviewedTooltip { get { return D365Localization.Get("BtnPrevUnviewedTooltip"); } }
+		public string BtnNextUnviewed { get { return D365Localization.Get("BtnNextUnviewed"); } }
+		public string BtnNextUnviewedTooltip { get { return D365Localization.Get("BtnNextUnviewedTooltip"); } }
+		public string ChkHideUnchanged { get { return D365Localization.Get("ChkHideUnchanged"); } }
+		public string ChkHideUnchangedTooltip { get { return D365Localization.Get("ChkHideUnchangedTooltip"); } }
+		public string ChkSearchInContent { get { return D365Localization.Get("ChkSearchInContent"); } }
+		public string ChkSearchInContentTooltip { get { return D365Localization.Get("ChkSearchInContentTooltip"); } }
+		public string ToggleSidebarFlat { get { return D365Localization.Get("ToggleSidebarFlat"); } }
+		public string ToggleSidebarGrouped { get { return D365Localization.Get("ToggleSidebarGrouped"); } }
+		public string TooltipSidebarGrouping { get { return D365Localization.Get("TooltipSidebarGrouping"); } }
+		public string BtnOpenLocalFile { get { return D365Localization.Get("BtnOpenLocalFile"); } }
+		public string BtnOpenLocalFileTooltip { get { return D365Localization.Get("BtnOpenLocalFileTooltip"); } }
+		public string ShortcutsHintTooltip { get { return D365Localization.Get("ShortcutsHintTooltip"); } }
+
+		// New Options Settings
+		public string OptEnableStructuredLabelDiff { get { return D365Localization.Get("OptEnableStructuredLabelDiff"); } }
+		public string OptEnableStructuredLabelDiffTooltip { get { return D365Localization.Get("OptEnableStructuredLabelDiffTooltip"); } }
+		public string OptEnableMissingLabelTranslation { get { return D365Localization.Get("OptEnableMissingLabelTranslation"); } }
+		public string OptEnableMissingLabelTranslationTooltip { get { return D365Localization.Get("OptEnableMissingLabelTranslationTooltip"); } }
+		public string OptSeparateWorkspaceBp { get { return D365Localization.Get("OptSeparateWorkspaceBp"); } }
+		public string OptSeparateWorkspaceBpTooltip { get { return D365Localization.Get("OptSeparateWorkspaceBpTooltip"); } }
+		public string OptAutoExpandOnScroll { get { return D365Localization.Get("OptAutoExpandOnScroll"); } }
+		public string OptAutoExpandOnScrollTooltip { get { return D365Localization.Get("OptAutoExpandOnScrollTooltip"); } }
+		public string OptDefaultPrGroupSidebar { get { return D365Localization.Get("OptDefaultPrGroupSidebar"); } }
+		public string OptDefaultPrGroupSidebarTooltip { get { return D365Localization.Get("OptDefaultPrGroupSidebarTooltip"); } }
+		public string OptDefaultPrHideUnchanged { get { return D365Localization.Get("OptDefaultPrHideUnchanged"); } }
+		public string OptDefaultPrHideUnchangedTooltip { get { return D365Localization.Get("OptDefaultPrHideUnchangedTooltip"); } }
+		public string OptEnablePrFullTextSearch { get { return D365Localization.Get("OptEnablePrFullTextSearch"); } }
+		public string OptEnablePrFullTextSearchTooltip { get { return D365Localization.Get("OptEnablePrFullTextSearchTooltip"); } }
+		public string OptEnablePrKeyboardShortcuts { get { return D365Localization.Get("OptEnablePrKeyboardShortcuts"); } }
+		public string OptEnablePrKeyboardShortcutsTooltip { get { return D365Localization.Get("OptEnablePrKeyboardShortcutsTooltip"); } }
+
+		// AI Code Review & Toolbar Polish
+		public string BtnAiReview { get { return D365Localization.Get("BtnAiReview"); } }
+		public string BtnAiReviewTooltip { get { return D365Localization.Get("BtnAiReviewTooltip"); } }
+		public string BtnAiReviewFile { get { return D365Localization.Get("BtnAiReviewFile"); } }
+		public string BtnAiReviewFileTooltip { get { return D365Localization.Get("BtnAiReviewFileTooltip"); } }
+		public string AiReviewPanelHeader { get { return D365Localization.Get("AiReviewPanelHeader"); } }
+		public string AiReviewFilePanelHeader { get { return D365Localization.Get("AiReviewFilePanelHeader"); } }
+		public string AiReviewDismissTooltip { get { return D365Localization.Get("AiReviewDismissTooltip"); } }
+		public string AiReviewTruncatedNotice { get { return D365Localization.Get("AiReviewTruncatedNotice"); } }
+		public string AiReviewNoFindings { get { return D365Localization.Get("AiReviewNoFindings"); } }
+		public string BtnAutoExpandScroll { get { return D365Localization.Get("BtnAutoExpandScroll"); } }
+		public string BtnAutoExpandScrollTooltip { get { return D365Localization.Get("BtnAutoExpandScrollTooltip"); } }
+		public string TooltipClearFilter { get { return D365Localization.Get("TooltipClearFilter"); } }
+
+		// AI Options Tab
+		public string OptTabAiReview { get { return D365Localization.Get("OptTabAiReview"); } }
+		public string OptGroupAiProvider { get { return D365Localization.Get("OptGroupAiProvider"); } }
+		public string OptEnableAiReview { get { return D365Localization.Get("OptEnableAiReview"); } }
+		public string OptEnableAiReviewTooltip { get { return D365Localization.Get("OptEnableAiReviewTooltip"); } }
+		public string OptAiProvider { get { return D365Localization.Get("OptAiProvider"); } }
+		public string OptAiProviderTooltip { get { return D365Localization.Get("OptAiProviderTooltip"); } }
+		public string OptAiProviderNone { get { return D365Localization.Get("OptAiProviderNone"); } }
+		public string OptAiProviderOpenAi { get { return D365Localization.Get("OptAiProviderOpenAi"); } }
+		public string OptAiProviderAzure { get { return D365Localization.Get("OptAiProviderAzure"); } }
+		public string OptAiProviderAnthropic { get { return D365Localization.Get("OptAiProviderAnthropic"); } }
+		public string OptAiProviderOllama { get { return D365Localization.Get("OptAiProviderOllama"); } }
+		public string OptAiEndpointUrl { get { return D365Localization.Get("OptAiEndpointUrl"); } }
+		public string OptAiEndpointUrlTooltip { get { return D365Localization.Get("OptAiEndpointUrlTooltip"); } }
+		public string OptAiModelName { get { return D365Localization.Get("OptAiModelName"); } }
+		public string OptAiModelNameTooltip { get { return D365Localization.Get("OptAiModelNameTooltip"); } }
+		public string OptAiAzureDeployment { get { return D365Localization.Get("OptAiAzureDeployment"); } }
+		public string OptAiAzureDeploymentTooltip { get { return D365Localization.Get("OptAiAzureDeploymentTooltip"); } }
+		public string OptAiAzureApiVersion { get { return D365Localization.Get("OptAiAzureApiVersion"); } }
+		public string OptAiAzureApiVersionTooltip { get { return D365Localization.Get("OptAiAzureApiVersionTooltip"); } }
+		public string OptGroupAiCredentials { get { return D365Localization.Get("OptGroupAiCredentials"); } }
+		public string OptAiApiKeyEnvVar { get { return D365Localization.Get("OptAiApiKeyEnvVar"); } }
+		public string OptAiApiKeyEnvVarTooltip { get { return D365Localization.Get("OptAiApiKeyEnvVarTooltip"); } }
+		public string OptAiDpapiKey { get { return D365Localization.Get("OptAiDpapiKey"); } }
+		public string OptAiDpapiKeyTooltip { get { return D365Localization.Get("OptAiDpapiKeyTooltip"); } }
+		public string OptAiSaveKey { get { return D365Localization.Get("OptAiSaveKey"); } }
+		public string OptAiClearKey { get { return D365Localization.Get("OptAiClearKey"); } }
+		public string OptGroupAiPrompt { get { return D365Localization.Get("OptGroupAiPrompt"); } }
+		public string OptAiCustomPrompt { get { return D365Localization.Get("OptAiCustomPrompt"); } }
+		public string OptAiCustomPromptTooltip { get { return D365Localization.Get("OptAiCustomPromptTooltip"); } }
+		public string OptAiTimeoutSeconds { get { return D365Localization.Get("OptAiTimeoutSeconds"); } }
+		public string OptAiTimeoutSecondsTooltip { get { return D365Localization.Get("OptAiTimeoutSecondsTooltip"); } }
+		public string OptAiMaxDiffChars { get { return D365Localization.Get("OptAiMaxDiffChars"); } }
+		public string OptAiMaxDiffCharsTooltip { get { return D365Localization.Get("OptAiMaxDiffCharsTooltip"); } }
+
+		// About, Feedback & Sub-group Options Strings
+		public string OptGroupD365BpEnv { get { return D365Localization.Get("OptGroupD365BpEnv"); } }
+		public string OptGroupAboutFeedback { get { return D365Localization.Get("OptGroupAboutFeedback"); } }
+		public string OptBtnGitHubRepo { get { return D365Localization.Get("OptBtnGitHubRepo"); } }
+		public string OptBtnGitHubRepoTooltip { get { return D365Localization.Get("OptBtnGitHubRepoTooltip"); } }
+		public string OptBtnReportIssue { get { return D365Localization.Get("OptBtnReportIssue"); } }
+		public string OptBtnReportIssueTooltip { get { return D365Localization.Get("OptBtnReportIssueTooltip"); } }
 	}
 }

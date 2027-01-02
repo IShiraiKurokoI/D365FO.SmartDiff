@@ -20,6 +20,22 @@
           <ButtonText>Clear BP &amp; Label Caches</ButtonText>
         </Strings>
       </Button>
+
+      <Button guid="guidD365SmartDiffVS2026CmdSet" id="cmdidOpenGitHubRepository" priority="0x0102" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_TOOLS_EXT_TOOLS" />
+        <CommandFlag>CommandWellOnly</CommandFlag>
+        <Strings>
+          <ButtonText>Open GitHub Repository</ButtonText>
+        </Strings>
+      </Button>
+
+      <Button guid="guidD365SmartDiffVS2026CmdSet" id="cmdidReportGitHubIssue" priority="0x0103" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_TOOLS_EXT_TOOLS" />
+        <CommandFlag>CommandWellOnly</CommandFlag>
+        <Strings>
+          <ButtonText>Report an Issue on GitHub</ButtonText>
+        </Strings>
+      </Button>
     </Buttons>
   </Commands>
 
@@ -28,6 +44,8 @@
     <GuidSymbol name="guidD365SmartDiffVS2026CmdSet" value="{7A2E3B19-9D4C-4F81-A6B2-5E1C8D0F3A42}">
       <IDSymbol name="cmdidConfigureTfvcDiffTool" value="0x0100" />
       <IDSymbol name="cmdidClearSmartDiffCaches" value="0x0101" />
+      <IDSymbol name="cmdidOpenGitHubRepository" value="0x0102" />
+      <IDSymbol name="cmdidReportGitHubIssue" value="0x0103" />
     </GuidSymbol>
   </Symbols>
 </CommandTable>

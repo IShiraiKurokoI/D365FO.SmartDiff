@@ -120,7 +120,9 @@ namespace D365FO.SmartDiff
 			IEnumerable<D365ReviewFileModel> files,
 			List<string> sessionTempDirectories,
 			Action<D365ReviewFileModel, bool> openSingleFileDiffAction,
-			CancellationToken cancellationToken)
+			CancellationToken cancellationToken,
+			Action<D365ReviewFileModel> openLocalFileAction = null,
+			Func<Task> refreshSessionFunc = null)
 		{
 			var pkg = await EnsurePackageLoadedAsync(cancellationToken);
 			if (pkg == null)
@@ -136,7 +138,7 @@ namespace D365FO.SmartDiff
 			}
 
 			await pkg.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
-			window.LoadReviewSession(sessionKey, title, files, sessionTempDirectories, openSingleFileDiffAction);
+			window.LoadReviewSession(sessionKey, title, files, sessionTempDirectories, openSingleFileDiffAction, openLocalFileAction, refreshSessionFunc);
 
 			var frame = window.Frame as IVsWindowFrame;
 			if (frame != null)
@@ -165,7 +167,7 @@ namespace D365FO.SmartDiff
 			}
 		}
 
-		private static async Task<D365SmartDiffPackage> EnsurePackageLoadedAsync(CancellationToken cancellationToken)
+		internal static async Task<D365SmartDiffPackage> EnsurePackageLoadedAsync(CancellationToken cancellationToken)
 		{
 			if (Instance != null)
 			{

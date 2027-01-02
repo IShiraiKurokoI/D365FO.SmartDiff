@@ -13,5 +13,7 @@ namespace D365FO.SmartDiff
 
 		public const int CmdIdConfigureTfvcDiffTool = 0x0100;
 		public const int CmdIdClearSmartDiffCaches = 0x0101;
+		public const int CmdIdOpenGitHubRepository = 0x0102;
+		public const int CmdIdReportGitHubIssue = 0x0103;
 	};
 }

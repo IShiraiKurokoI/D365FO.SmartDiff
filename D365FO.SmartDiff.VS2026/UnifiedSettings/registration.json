@@ -3,10 +3,13 @@
     "d365foSmartDiff": {
       "title": "@Setting_Category_Root;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
       "description": "@Setting_Category_Root_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "helpUri": "https://github.com/IShiraiKurokoI/D365FO.SmartDiff",
       "additionalKeywords": [
         "D365",
         "D365FO",
         "Dynamics 365",
+        "FnO",
+        "Smart Diff",
         "SmartDiff",
         "TFVC",
         "X++",
@@ -106,6 +109,52 @@
         "WinMerge",
         "Beyond Compare",
         "Cache"
+      ]
+    },
+    "d365foSmartDiff.aiReview": {
+      "title": "@Setting_Category_AiReview;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_Category_AiReview_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 60,
+      "additionalKeywords": [
+        "AI",
+        "Code Review",
+        "OpenAI",
+        "Azure OpenAI",
+        "Anthropic",
+        "Claude",
+        "Ollama",
+        "LLM"
+      ]
+    },
+    "d365foSmartDiff.about": {
+      "title": "@Setting_Category_About;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_Category_About_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 70,
+      "helpUri": "https://github.com/IShiraiKurokoI/D365FO.SmartDiff",
+      "commands": [
+        {
+          "vsct": {
+            "text": "@Setting_Cmd_OpenGitHubRepo;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+            "set": "7A2E3B19-9D4C-4F81-A6B2-5E1C8D0F3A42",
+            "id": 258
+          }
+        },
+        {
+          "vsct": {
+            "text": "@Setting_Cmd_ReportGitHubIssue;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+            "set": "7A2E3B19-9D4C-4F81-A6B2-5E1C8D0F3A42",
+            "id": 259
+          }
+        }
+      ],
+      "additionalKeywords": [
+        "GitHub",
+        "Repository",
+        "Issue",
+        "Bug",
+        "Feedback",
+        "About",
+        "Support"
       ]
     }
   },
@@ -331,6 +380,40 @@
         "Inline"
       ]
     },
+    "d365foSmartDiff.smartDiff.enableStructuredLabelDiff": {
+      "type": "boolean",
+      "default": true,
+      "title": "@Setting_EnableStructuredLabelDiff_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_EnableStructuredLabelDiff_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 32,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Label",
+        "label.txt",
+        "Table",
+        "Structured"
+      ]
+    },
+    "d365foSmartDiff.smartDiff.enableMissingLabelTranslationCheck": {
+      "type": "boolean",
+      "default": false,
+      "enableWhen": "${config:d365foSmartDiff.smartDiff.enableStructuredLabelDiff}=='true'",
+      "title": "@Setting_EnableMissingLabelTranslation_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_EnableMissingLabelTranslation_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 35,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Label",
+        "Translation",
+        "Missing",
+        "Localization",
+        "Multi-language"
+      ]
+    },
     "d365foSmartDiff.smartDiff.enableD365BpCheck": {
       "type": "boolean",
       "default": false,
@@ -348,6 +431,23 @@
         "BP",
         "Best Practice",
         "xppbp"
+      ]
+    },
+    "d365foSmartDiff.smartDiff.separateWorkspaceBpDiagnostics": {
+      "type": "boolean",
+      "default": true,
+      "enableWhen": "${config:d365foSmartDiff.smartDiff.enableD365SmartDiff}=='true'",
+      "title": "@Setting_SeparateWorkspaceBp_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_SeparateWorkspaceBp_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 45,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "BP",
+        "xppbp",
+        "StaticBP",
+        "Delta"
       ]
     },
     "d365foSmartDiff.smartDiff.bpCheckTimeoutSeconds": {
@@ -511,6 +611,21 @@
         "Lines"
       ]
     },
+    "d365foSmartDiff.prReview.autoExpandCardsOnScroll": {
+      "type": "boolean",
+      "default": true,
+      "title": "@Setting_AutoExpandOnScroll_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_AutoExpandOnScroll_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 65,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Auto-Expand",
+        "Scroll",
+        "Card"
+      ]
+    },
     "d365foSmartDiff.prReview.collapseCardWhenMarkedViewed": {
       "type": "boolean",
       "default": true,
@@ -524,6 +639,67 @@
         "Viewed",
         "Collapse",
         "Card"
+      ]
+    },
+    "d365foSmartDiff.prReview.defaultGroupSidebarByType": {
+      "type": "boolean",
+      "default": false,
+      "title": "@Setting_DefaultPrGroupSidebar_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_DefaultPrGroupSidebar_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 75,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Sidebar",
+        "Group",
+        "Object Type"
+      ]
+    },
+    "d365foSmartDiff.prReview.defaultHideUnchangedFiles": {
+      "type": "boolean",
+      "default": false,
+      "title": "@Setting_DefaultPrHideUnchanged_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_DefaultPrHideUnchanged_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 80,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Hide",
+        "Unchanged",
+        "Filter"
+      ]
+    },
+    "d365foSmartDiff.prReview.enableFullTextSearch": {
+      "type": "boolean",
+      "default": true,
+      "title": "@Setting_EnablePrFullTextSearch_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_EnablePrFullTextSearch_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 85,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Search",
+        "Filter",
+        "Code",
+        "Metadata"
+      ]
+    },
+    "d365foSmartDiff.prReview.enableKeyboardShortcuts": {
+      "type": "boolean",
+      "default": true,
+      "title": "@Setting_EnablePrKeyboardShortcuts_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_EnablePrKeyboardShortcuts_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 90,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Shortcuts",
+        "Keyboard",
+        "Navigation"
       ]
     },
     "d365foSmartDiff.performance.maxDownloadAndParseConcurrency": {
@@ -618,6 +794,184 @@
         "External Diff Tool",
         "TFVC",
         "Built-in Diff"
+      ]
+    },
+    "d365foSmartDiff.aiReview.enableAiCodeReview": {
+      "type": "boolean",
+      "default": false,
+      "title": "@Setting_EnableAiReview_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_EnableAiReview_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 10,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "AI",
+        "Review",
+        "LLM",
+        "Opt-in"
+      ]
+    },
+    "d365foSmartDiff.aiReview.provider": {
+      "type": "string",
+      "enum": [
+        "none",
+        "openAiCompatible",
+        "azureOpenAi",
+        "anthropic",
+        "ollama"
+      ],
+      "enumItemLabels": [
+        "@Setting_AiProvider_None;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+        "@Setting_AiProvider_OpenAi;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+        "@Setting_AiProvider_Azure;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+        "@Setting_AiProvider_Anthropic;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+        "@Setting_AiProvider_Ollama;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}"
+      ],
+      "default": "none",
+      "enableWhen": "${config:d365foSmartDiff.aiReview.enableAiCodeReview}=='true'",
+      "title": "@Setting_AiProvider_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_AiProvider_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 20,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "OpenAI",
+        "Azure",
+        "Anthropic",
+        "Ollama"
+      ]
+    },
+    "d365foSmartDiff.aiReview.endpointUrl": {
+      "type": "string",
+      "default": "",
+      "enableWhen": "${config:d365foSmartDiff.aiReview.enableAiCodeReview}=='true'",
+      "title": "@Setting_AiEndpointUrl_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_AiEndpointUrl_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 30,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "URL",
+        "Endpoint",
+        "API"
+      ]
+    },
+    "d365foSmartDiff.aiReview.modelName": {
+      "type": "string",
+      "default": "",
+      "enableWhen": "${config:d365foSmartDiff.aiReview.enableAiCodeReview}=='true'",
+      "title": "@Setting_AiModelName_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_AiModelName_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 40,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Model",
+        "GPT",
+        "Claude",
+        "Ollama"
+      ]
+    },
+    "d365foSmartDiff.aiReview.azureDeploymentName": {
+      "type": "string",
+      "default": "",
+      "enableWhen": "${config:d365foSmartDiff.aiReview.provider}=='azureOpenAi'",
+      "title": "@Setting_AiAzureDeployment_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_AiAzureDeployment_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 50,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Azure",
+        "Deployment"
+      ]
+    },
+    "d365foSmartDiff.aiReview.azureApiVersion": {
+      "type": "string",
+      "default": "2024-10-21",
+      "enableWhen": "${config:d365foSmartDiff.aiReview.provider}=='azureOpenAi'",
+      "title": "@Setting_AiAzureApiVersion_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_AiAzureApiVersion_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 60,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Azure",
+        "API Version"
+      ]
+    },
+    "d365foSmartDiff.aiReview.apiKeyEnvVar": {
+      "type": "string",
+      "default": "",
+      "enableWhen": "${config:d365foSmartDiff.aiReview.enableAiCodeReview}=='true'",
+      "title": "@Setting_AiApiKeyEnvVar_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_AiApiKeyEnvVar_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 70,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "API Key",
+        "Environment Variable",
+        "Secret"
+      ]
+    },
+    "d365foSmartDiff.aiReview.customPrompt": {
+      "type": "string",
+      "default": "",
+      "enableWhen": "${config:d365foSmartDiff.aiReview.enableAiCodeReview}=='true'",
+      "title": "@Setting_AiCustomPrompt_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_AiCustomPrompt_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 80,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Prompt",
+        "Instructions",
+        "Guidelines"
+      ]
+    },
+    "d365foSmartDiff.aiReview.timeoutSeconds": {
+      "type": "integer",
+      "default": 90,
+      "minimum": 15,
+      "maximum": 300,
+      "enableWhen": "${config:d365foSmartDiff.aiReview.enableAiCodeReview}=='true'",
+      "title": "@Setting_AiTimeoutSeconds_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_AiTimeoutSeconds_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 90,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Timeout",
+        "AI"
+      ]
+    },
+    "d365foSmartDiff.aiReview.maxDiffChars": {
+      "type": "integer",
+      "default": 48000,
+      "minimum": 4000,
+      "maximum": 200000,
+      "enableWhen": "${config:d365foSmartDiff.aiReview.enableAiCodeReview}=='true'",
+      "title": "@Setting_AiMaxDiffChars_Title;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "description": "@Setting_AiMaxDiffChars_Desc;{2B8E8453-FEC6-4B46-9111-C070D86EF0EE}",
+      "order": 100,
+      "migration": {
+        "roamingOnly": true
+      },
+      "additionalKeywords": [
+        "Diff",
+        "Characters",
+        "Limit",
+        "Tokens"
       ]
     }
   }

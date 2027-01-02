@@ -1,0 +1,73 @@
+name: D365 XML / X++ Parsing & Diff Issue
+description: Report incorrect X++ rendering, missing metadata properties, wrong XPath, or false diff noise on a D365 F&O object.
+title: "[Parsing/Diff]: "
+labels: ["bug", "parsing"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this template when **Smart Diff** renders an X++ class, form, table, metadata property, or `.label.txt` file differently from Visual Studio's official D365 F&O tooling.
+        Please sanitize any confidential business logic before pasting XML snippets.
+
+  - type: dropdown
+    id: object-type
+    attributes:
+      label: D365 F&O Object / File Type
+      options:
+        - AxClass
+        - AxTable / AxTableExtension
+        - AxForm / AxFormExtension
+        - AxView / AxViewExtension
+        - AxDataEntityView / AxDataEntityViewExtension
+        - AxQuery / AxMap / AxMacroDictionary
+        - AxSecurityPrivilege / AxSecurityDuty / AxSecurityRole
+        - .label.txt (Label File)
+        - Non-D365 XML (should have passed through untouched)
+        - Other AOT Object
+    validations:
+      required: true
+
+  - type: dropdown
+    id: scenario
+    attributes:
+      label: Diff Scenario
+      options:
+        - Pending Changes (Included / Excluded)
+        - Changeset Details
+        - Shelveset Details / Code Review
+        - Single-File Right-Click Compare
+        - Local file with <UnparsableSource> (syntax error draft)
+        - Per-file D365 Smart vs Raw XML toggle
+    validations:
+      required: true
+
+  - type: dropdown
+    id: vs-version
+    attributes:
+      label: Visual Studio & D365 Version
+      options:
+        - Visual Studio 2022 (17.x)
+        - Visual Studio 2026 (18.x)
+    validations:
+      required: true
+
+  - type: textarea
+    id: issue-summary
+    attributes:
+      label: Describe the Discrepancy
+      description: Explain what looks wrong (e.g. brace placement, method indentation, missing property, wrong XPath, false +/- lines).
+    validations:
+      required: true
+
+  - type: textarea
+    id: xml-snippet
+    attributes:
+      label: Minimal Sanitized XML Snippet (Optional but Very Helpful)
+      description: Paste a minimal anonymized Left / Right XML snippet that reproduces the issue.
+      render: xml
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots (Smart Diff vs Official VS View / Raw XML)
+      description: Attach side-by-side screenshots if possible.

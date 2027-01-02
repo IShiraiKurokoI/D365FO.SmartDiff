@@ -59,52 +59,64 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="110" xml:space="preserve">
-    <value>D365FO SmartDiff (VS 2026)</value>
+    <value>Dynamics 365 FnO Smart Diff (VS 2026)</value>
   </data>
   <data name="112" xml:space="preserve">
     <value>Visual Studio 2026 向け Dynamics 365 Finance &amp; Operations スマート TFVC 比較・GitHub PR 風コードレビュー拡張機能。</value>
   </data>
   <data name="Setting_Category_Root" xml:space="preserve">
-    <value>D365FO SmartDiff</value>
+    <value>Dynamics 365 FnO Smart Diff</value>
   </data>
   <data name="Setting_Category_Root_Desc" xml:space="preserve">
-    <value>Dynamics 365 Finance &amp; Operations 向けスマート TFVC 比較、X++ 抽出、メタデータ比較、および GitHub PR 風レビューの設定です。</value>
+    <value>Dynamics 365 Finance &amp; Operations 向けスマート TFVC 比較、公式 X++ SourceBuilder 連携、メタデータ比較、および GitHub PR 風レビューの設定です。</value>
   </data>
   <data name="Setting_Category_General" xml:space="preserve">
-    <value>全般</value>
+    <value>全般と比較モード</value>
   </data>
   <data name="Setting_Category_General_Desc" xml:space="preserve">
     <value>比較モード、ファイル フィルター、TFVC 右クリック比較メニューのインターセプト、および表示言語を構成します。</value>
   </data>
   <data name="Setting_Category_SmartDiff" xml:space="preserve">
-    <value>D365 スマート解析と BP</value>
+    <value>X++ 解析・メタデータ・BP チェック</value>
   </data>
   <data name="Setting_Category_SmartDiff_Desc" xml:space="preserve">
-    <value>D365 F&amp;O の AOT XML 解析、メタデータ フィルタリング、ラベル ヒント、ベスト プラクティス チェック、および PackagesLocalDirectory パスを構成します。</value>
+    <value>D365 F&amp;O の AOT XML 解析、メタデータ フィルタリング、ラベル ヒント、構造化 .label.txt 比較、ベスト プラクティス チェック、および PackagesLocalDirectory パスを構成します。</value>
   </data>
   <data name="Setting_Category_PrReview" xml:space="preserve">
     <value>PR レビュー表示</value>
   </data>
   <data name="Setting_Category_PrReview_Desc" xml:space="preserve">
-    <value>GitHub 風 PR レビュー画面の既定レイアウト、前後コンテキスト行数、空白無視、単語差分ハイライト、および自動折りたたみしきい値を構成します。</value>
+    <value>GitHub 風 PR レビュー画面の既定レイアウト、前後コンテキスト行数、空白無視、単語差分ハイライト、サイドバーのグループ化、スクロール自動展開、自動折りたたみしきい値を構成します。</value>
   </data>
   <data name="Setting_Category_Performance" xml:space="preserve">
-    <value>パフォーマンスと並列処理</value>
+    <value>パフォーマンスとキャッシュ</value>
   </data>
   <data name="Setting_Category_Performance_Desc" xml:space="preserve">
     <value>ダウンロード・解析の並列ワーカー数、BP チェック並列数、一時キャッシュ保持時間、進行状況ダイアログを調整します。</value>
   </data>
   <data name="Setting_Category_DiffTool" xml:space="preserve">
-    <value>比較ツールとメンテナンス</value>
+    <value>外部比較ツールとメンテナンス</value>
   </data>
   <data name="Setting_Category_DiffTool_Desc" xml:space="preserve">
     <value>TFVC 外部比較ツールの連携を構成するか、BP および D365 ラベルのキャッシュをクリアします。</value>
+  </data>
+  <data name="Setting_Category_About" xml:space="preserve">
+    <value>概要とフィードバック</value>
+  </data>
+  <data name="Setting_Category_About_Desc" xml:space="preserve">
+    <value>Dynamics 365 FnO Smart Diff の GitHub リポジトリでドキュメントやリリースを確認するか、GitHub Issues から不具合報告・機能要望を送信できます。</value>
   </data>
   <data name="Setting_Cmd_ConfigureTfvcDiffTool" xml:space="preserve">
     <value>TFVC 外部比較ツールの構成...</value>
   </data>
   <data name="Setting_Cmd_ClearCaches" xml:space="preserve">
     <value>BP・ラベル キャッシュをクリア</value>
+  </data>
+  <data name="Setting_Cmd_OpenGitHubRepo" xml:space="preserve">
+    <value>GitHub リポジトリを開く</value>
+  </data>
+  <data name="Setting_Cmd_ReportGitHubIssue" xml:space="preserve">
+    <value>Issue を報告 / フィードバック</value>
   </data>
   <data name="Setting_DefaultCompareMode_Title" xml:space="preserve">
     <value>Team Explorer の既定比較モード</value>
@@ -119,10 +131,10 @@
     <value>GitHub 風 PR レビュー表示</value>
   </data>
   <data name="Setting_InterceptContextMenu_Title" xml:space="preserve">
-    <value>D365 XML の TFVC 右クリック比較メニューをスマート比較に自動ルーティング</value>
+    <value>D365 XML の VS 差分ウィンドウを自動でスマート比較へ切替</value>
   </data>
   <data name="Setting_InterceptContextMenu_Desc" xml:space="preserve">
-    <value>Team Explorer の右クリック比較コマンドで D365 AOT XML ファイルを自動的にスマート解析します。</value>
+    <value>右クリック比較・ダブルクリック・履歴・ソース管理エクスプローラー・Git 等から開いた D365 AOT XML の差分ウィンドウを自動でスマート比較へ切替え、上部に生 XML 切替バーを表示します。</value>
   </data>
   <data name="Setting_UiLanguage_Title" xml:space="preserve">
     <value>UI およびラベル解決の言語</value>
@@ -312,5 +324,134 @@
   </data>
   <data name="Setting_ExtensionsToIgnore_Desc" xml:space="preserve">
     <value>複数ファイルの比較時にスキップする拡張子（カンマ区切り、例: dll,exe,png,zip）。</value>
+  </data>
+  <data name="Setting_EnableStructuredLabelDiff_Title" xml:space="preserve">
+    <value>D365 .label.txt を構造化テーブルで比較する</value>
+  </data>
+  <data name="Setting_EnableStructuredLabelDiff_Desc" xml:space="preserve">
+    <value>Label ID 単位で追加・変更・削除されたラベル項目とコメントを一覧表示し、行順序ノイズを除外します。</value>
+  </data>
+  <data name="Setting_EnableMissingLabelTranslation_Title" xml:space="preserve">
+    <value>多言語ラベルの未翻訳リマインダーを有効にする</value>
+  </data>
+  <data name="Setting_EnableMissingLabelTranslation_Desc" xml:space="preserve">
+    <value>追加・変更されたラベル ID が同一モデルの他言語 .label.txt（例: en-US / zh-Hans / ja）に欠落している場合に警告します。既定はオフです。</value>
+  </data>
+  <data name="Setting_SeparateWorkspaceBp_Title" xml:space="preserve">
+    <value>ローカル xppbp.exe 警告と StaticBP 差分を分離表示する</value>
+  </data>
+  <data name="Setting_SeparateWorkspaceBp_Desc" xml:space="preserve">
+    <value>左右対称の StaticBP 差分を「+ 新規 / - 解消」として表示し、ローカル xppbp.exe の結果は「現行 BP」として分離表示します。</value>
+  </data>
+  <data name="Setting_AutoExpandOnScroll_Title" xml:space="preserve">
+    <value>自動折りたたみされたカードへスクロール到達したら自動展開する</value>
+  </data>
+  <data name="Setting_AutoExpandOnScroll_Desc" xml:space="preserve">
+    <value>大量ファイル閾値で自動折りたたみされたカードまで下スクロールすると自動で展開します。確認済みまたは手動で閉じたカードは再展開しません。</value>
+  </data>
+  <data name="Setting_DefaultPrGroupSidebar_Title" xml:space="preserve">
+    <value>PR サイドバーを既定で D365 オブジェクト種別ごとにグループ化する</value>
+  </data>
+  <data name="Setting_DefaultPrGroupSidebar_Desc" xml:space="preserve">
+    <value>PR レビュー画面を開いたとき、左側のファイル一覧をオブジェクト種別（AxClass、AxTable、AxForm、AxLabel 等）でグループ表示します。</value>
+  </data>
+  <data name="Setting_DefaultPrHideUnchanged_Title" xml:space="preserve">
+    <value>PR レビューで既定で実質変更のないファイルを非表示にする</value>
+  </data>
+  <data name="Setting_DefaultPrHideUnchanged_Desc" xml:space="preserve">
+    <value>+0/-0 行かつメタデータ・ラベル・BP 変更のないファイルを既定で非表示にします。</value>
+  </data>
+  <data name="Setting_EnablePrFullTextSearch_Title" xml:space="preserve">
+    <value>PR フィルターで変更コード・メタデータ値の全文検索を既定で有効にする</value>
+  </data>
+  <data name="Setting_EnablePrFullTextSearch_Desc" xml:space="preserve">
+    <value>PR 検索ボックスでファイル名に加えて変更コード行・プロパティ値・XPath・ラベル内容も検索対象に含めます。</value>
+  </data>
+  <data name="Setting_EnablePrKeyboardShortcuts_Title" xml:space="preserve">
+    <value>PR レビューのキーボード ショートカットを有効にする</value>
+  </data>
+  <data name="Setting_EnablePrKeyboardShortcuts_Desc" xml:space="preserve">
+    <value>テキスト入力中でないときに PR レビュー内の単キー ナビゲーション ショートカット（J/K、N/P、V、Ctrl+F）を有効にします。</value>
+  </data>
+  <data name="Setting_Category_AiReview" xml:space="preserve">
+    <value>AI コードレビュー（任意）</value>
+  </data>
+  <data name="Setting_Category_AiReview_Desc" xml:space="preserve">
+    <value>PR レビュー画面でワンクリック D365 F&amp;O AI コード レビューを任意で利用できます（既定オフ・無効時は外部通信ゼロ）。</value>
+  </data>
+  <data name="Setting_EnableAiReview_Title" xml:space="preserve">
+    <value>PR レビューでワンクリック AI コード レビューを有効にする</value>
+  </data>
+  <data name="Setting_EnableAiReview_Desc" xml:space="preserve">
+    <value>オプトイン設定（既定: オフ）。無効時は AI ボタンが非表示になり、AI ネットワーク通信は一切行われません。</value>
+  </data>
+  <data name="Setting_AiProvider_Title" xml:space="preserve">
+    <value>AI プロバイダー</value>
+  </data>
+  <data name="Setting_AiProvider_Desc" xml:space="preserve">
+    <value>PR コード レビューに使用する AI バックエンドを選択します。</value>
+  </data>
+  <data name="Setting_AiProvider_None" xml:space="preserve">
+    <value>なし（無効）</value>
+  </data>
+  <data name="Setting_AiProvider_OpenAi" xml:space="preserve">
+    <value>OpenAI Compatible</value>
+  </data>
+  <data name="Setting_AiProvider_Azure" xml:space="preserve">
+    <value>Azure OpenAI</value>
+  </data>
+  <data name="Setting_AiProvider_Anthropic" xml:space="preserve">
+    <value>Anthropic Claude</value>
+  </data>
+  <data name="Setting_AiProvider_Ollama" xml:space="preserve">
+    <value>Ollama（ローカル）</value>
+  </data>
+  <data name="Setting_AiEndpointUrl_Title" xml:space="preserve">
+    <value>Endpoint URL</value>
+  </data>
+  <data name="Setting_AiEndpointUrl_Desc" xml:space="preserve">
+    <value>API エンドポイント URL（例: https://api.openai.com/v1, https://&lt;res&gt;.openai.azure.com, https://api.anthropic.com, http://localhost:11434）。</value>
+  </data>
+  <data name="Setting_AiModelName_Title" xml:space="preserve">
+    <value>モデル名</value>
+  </data>
+  <data name="Setting_AiModelName_Desc" xml:space="preserve">
+    <value>モデル識別子（例: gpt-4o, claude-sonnet-4-20250514, qwen2.5-coder:14b）。</value>
+  </data>
+  <data name="Setting_AiAzureDeployment_Title" xml:space="preserve">
+    <value>Azure OpenAI デプロイ名</value>
+  </data>
+  <data name="Setting_AiAzureDeployment_Desc" xml:space="preserve">
+    <value>Azure OpenAI リソースで構成したデプロイ名。</value>
+  </data>
+  <data name="Setting_AiAzureApiVersion_Title" xml:space="preserve">
+    <value>Azure OpenAI API バージョン</value>
+  </data>
+  <data name="Setting_AiAzureApiVersion_Desc" xml:space="preserve">
+    <value>Azure OpenAI の api-version パラメーター（既定: 2024-10-21）。</value>
+  </data>
+  <data name="Setting_AiApiKeyEnvVar_Title" xml:space="preserve">
+    <value>API Key 環境変数名</value>
+  </data>
+  <data name="Setting_AiApiKeyEnvVar_Desc" xml:space="preserve">
+    <value>API Key を格納した環境変数名（例: OPENAI_API_KEY）。平文の settings.json には保存されません。クラシック オプションでは Windows DPAPI 暗号化保存も利用できます。</value>
+  </data>
+  <data name="Setting_AiCustomPrompt_Title" xml:space="preserve">
+    <value>追加カスタム レビュー規約</value>
+  </data>
+  <data name="Setting_AiCustomPrompt_Desc" xml:space="preserve">
+    <value>AI システム プロンプト末尾に追加するチーム固有の D365 F&amp;O 規約（任意）。</value>
+  </data>
+  <data name="Setting_AiTimeoutSeconds_Title" xml:space="preserve">
+    <value>AI リクエスト タイムアウト（秒）</value>
+  </data>
+  <data name="Setting_AiTimeoutSeconds_Desc" xml:space="preserve">
+    <value>AI レビュー応答の最大待機秒数（15–300、既定: 90）。</value>
+  </data>
+  <data name="Setting_AiMaxDiffChars_Title" xml:space="preserve">
+    <value>AI 送信最大文字数</value>
+  </data>
+  <data name="Setting_AiMaxDiffChars_Desc" xml:space="preserve">
+    <value>1 回の AI レビューに含める差分コンテキストの最大文字数（4000–200000、既定: 48000）。</value>
   </data>
 </root>

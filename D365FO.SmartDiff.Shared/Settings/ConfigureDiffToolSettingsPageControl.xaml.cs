@@ -36,6 +36,16 @@ namespace D365FO.SmartDiff.Settings
 			DiffToolActions.ClearAllCaches();
 		}
 
+		private void btnOpenGitHubRepo_Click(object sender, RoutedEventArgs e)
+		{
+			DiffToolActions.OpenGitHubRepository();
+		}
+
+		private void btnReportGitHubIssue_Click(object sender, RoutedEventArgs e)
+		{
+			DiffToolActions.OpenGitHubIssues();
+		}
+
 		private void Hyperlink_RequestNavigate(object sender, RequestNavigateEventArgs e)
 		{
 			// Open only validated HTTPS URLs in the default browser.

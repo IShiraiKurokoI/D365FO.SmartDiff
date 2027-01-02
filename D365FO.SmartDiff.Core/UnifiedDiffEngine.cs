@@ -470,16 +470,96 @@ namespace D365FO.SmartDiff.Core
             int idx = Math.Min(beforeIndex, lines.Length - 1);
             for (int i = idx; i >= 0; i--)
             {
-                string trimmed = lines[i].Trim();
+                string raw = lines[i];
+                if (string.IsNullOrWhiteSpace(raw))
+                {
+                    continue;
+                }
+
+                string trimmed = raw.Trim();
                 if (trimmed.StartsWith("// [Method]", StringComparison.Ordinal) ||
                     trimmed.StartsWith("// [Declaration]", StringComparison.Ordinal) ||
                     (trimmed.StartsWith("// [", StringComparison.Ordinal) && trimmed.Contains("-> Method]")))
                 {
                     return trimmed.Substring(3).Trim();
                 }
+
+                if (LooksLikeXppMethodOrClassHeader(raw, trimmed))
+                {
+                    return trimmed.Length > 100 ? trimmed.Substring(0, 97) + "..." : trimmed;
+                }
             }
 
             return string.Empty;
+        }
+
+        private static bool LooksLikeXppMethodOrClassHeader(string rawLine, string trimmed)
+        {
+            if (trimmed.StartsWith("//", StringComparison.Ordinal) ||
+                trimmed.StartsWith("/*", StringComparison.Ordinal) ||
+                trimmed.StartsWith("*", StringComparison.Ordinal) ||
+                trimmed.StartsWith("[", StringComparison.Ordinal) ||
+                trimmed.StartsWith("#", StringComparison.Ordinal) ||
+                trimmed.StartsWith("{", StringComparison.Ordinal) ||
+                trimmed.StartsWith("}", StringComparison.Ordinal) ||
+                trimmed.EndsWith(";", StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            int leadingSpaces = 0;
+            while (leadingSpaces < rawLine.Length && rawLine[leadingSpaces] == ' ')
+            {
+                leadingSpaces++;
+            }
+
+            // Class or interface declaration at root or nested form scope (0, 4, or 8 spaces)
+            if (leadingSpaces <= 8 &&
+                (trimmed.StartsWith("class ", StringComparison.Ordinal) ||
+                 trimmed.StartsWith("interface ", StringComparison.Ordinal) ||
+                 trimmed.Contains(" class ") ||
+                 trimmed.Contains(" interface ")))
+            {
+                return true;
+            }
+
+            // Method signature at class/datasource/control member level (typically 4, 8, or 12 spaces)
+            if (leadingSpaces >= 4 && leadingSpaces <= 12)
+            {
+                int parenIdx = trimmed.IndexOf('(');
+                if (parenIdx > 0)
+                {
+                    string beforeParen = trimmed.Substring(0, parenIdx).Trim();
+                    // Exclude control-flow keywords and assignments
+                    if (beforeParen.IndexOf('=') >= 0 ||
+                        beforeParen.IndexOf('.') >= 0 ||
+                        beforeParen.IndexOf(':') >= 0)
+                    {
+                        return false;
+                    }
+
+                    string[] tokens = beforeParen.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                    if (tokens.Length >= 2)
+                    {
+                        string first = tokens[0];
+                        if (!string.Equals(first, "if", StringComparison.OrdinalIgnoreCase) &&
+                            !string.Equals(first, "else", StringComparison.OrdinalIgnoreCase) &&
+                            !string.Equals(first, "while", StringComparison.OrdinalIgnoreCase) &&
+                            !string.Equals(first, "for", StringComparison.OrdinalIgnoreCase) &&
+                            !string.Equals(first, "switch", StringComparison.OrdinalIgnoreCase) &&
+                            !string.Equals(first, "catch", StringComparison.OrdinalIgnoreCase) &&
+                            !string.Equals(first, "return", StringComparison.OrdinalIgnoreCase) &&
+                            !string.Equals(first, "throw", StringComparison.OrdinalIgnoreCase) &&
+                            !string.Equals(first, "new", StringComparison.OrdinalIgnoreCase) &&
+                            !string.Equals(first, "select", StringComparison.OrdinalIgnoreCase))
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            return false;
         }
 
         private static string[] SplitLines(string text)

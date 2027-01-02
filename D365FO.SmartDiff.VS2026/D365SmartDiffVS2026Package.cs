@@ -17,8 +17,8 @@ namespace D365FO.SmartDiff.VS2026
 	[ProvideSettingsManifest(PackageRelativeManifestFile = @"UnifiedSettings\registration.json")]
 	// Keep classic DialogPages registered for per-window CompareVersion storage & classic fallback,
 	// while IsInUnifiedSettings = true hides both legacy pages in VS 2026's new Settings UI.
-	[ProvideOptionPage(typeof(DiffAllFilesSettings), "D365FO SmartDiff", "General", 0, 0, true, IsInUnifiedSettings = true)]
-	[ProvideOptionPage(typeof(ConfigureDiffToolSettingsPage), "D365FO SmartDiff", "Diff Tool", 0, 0, true, IsInUnifiedSettings = true)]
+	[ProvideOptionPage(typeof(DiffAllFilesSettings), "Dynamics 365 FnO Smart Diff", "General", 0, 0, true, IsInUnifiedSettings = true)]
+	[ProvideOptionPage(typeof(ConfigureDiffToolSettingsPage), "Dynamics 365 FnO Smart Diff", "External Diff Tool & Maintenance", 0, 0, true, IsInUnifiedSettings = true)]
 	public sealed class D365SmartDiffVS2026Package : D365SmartDiffPackage
 	{
 		protected override async Task InitializeAsync(CancellationToken cancellationToken, IProgress<ServiceProgressData> progress)
@@ -35,6 +35,12 @@ namespace D365FO.SmartDiff.VS2026
 
 				var clearCachesCmdId = new CommandID(Guids.VS2026UnifiedSettingsCmdSetGuid, Guids.CmdIdClearSmartDiffCaches);
 				commandService.AddCommand(new MenuCommand((sender, args) => DiffToolActions.ClearAllCaches(), clearCachesCmdId));
+
+				var openGitHubRepoCmdId = new CommandID(Guids.VS2026UnifiedSettingsCmdSetGuid, Guids.CmdIdOpenGitHubRepository);
+				commandService.AddCommand(new MenuCommand((sender, args) => DiffToolActions.OpenGitHubRepository(), openGitHubRepoCmdId));
+
+				var reportGitHubIssueCmdId = new CommandID(Guids.VS2026UnifiedSettingsCmdSetGuid, Guids.CmdIdReportGitHubIssue);
+				commandService.AddCommand(new MenuCommand((sender, args) => DiffToolActions.OpenGitHubIssues(), reportGitHubIssueCmdId));
 			}
 		}
 	}

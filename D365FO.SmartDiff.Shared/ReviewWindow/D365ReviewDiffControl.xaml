@@ -8,6 +8,9 @@
              xmlns:loc="clr-namespace:D365FO.SmartDiff"
              mc:Ignorable="d"
              d:DesignHeight="720" d:DesignWidth="1240"
+             Loaded="D365ReviewDiffControl_Loaded"
+             Unloaded="D365ReviewDiffControl_Unloaded"
+             PreviewKeyDown="D365ReviewDiffControl_PreviewKeyDown"
              Background="{DynamicResource {x:Static vsshell:VsBrushes.WindowKey}}"
              Foreground="{DynamicResource {x:Static vsshell:VsBrushes.WindowTextKey}}">
     <UserControl.Resources>
@@ -27,17 +30,44 @@
         <SolidColorBrush x:Key="GroupHeaderBgBrush" Color="#17808080" />
         <SolidColorBrush x:Key="MetaBadgeBgBrush" Color="#24D29922" />
         <SolidColorBrush x:Key="MetaBadgeTextBrush" Color="#D29922" />
+        <SolidColorBrush x:Key="LabelBadgeBgBrush" Color="#2200B7C3" />
+        <SolidColorBrush x:Key="LabelBadgeTextBrush" Color="#00A5B0" />
+        <SolidColorBrush x:Key="WarningBannerBgBrush" Color="#1CD97706" />
+        <SolidColorBrush x:Key="WarningBannerTextBrush" Color="#D97706" />
         <SolidColorBrush x:Key="TypeChipBgBrush" Color="#22388BFD" />
         <SolidColorBrush x:Key="TypeChipTextBrush" Color="#4493F8" />
+        <SolidColorBrush x:Key="AiAccentBgBrush" Color="#228B5CF6" />
+        <SolidColorBrush x:Key="AiAccentBorderBrush" Color="#668B5CF6" />
+        <SolidColorBrush x:Key="AiAccentTextBrush" Color="#9E7BFF" />
+        <SolidColorBrush x:Key="AiPanelBgBrush" Color="#108B5CF6" />
         <SolidColorBrush x:Key="AccentSolidBrush" Color="#0078D4" />
         <SolidColorBrush x:Key="SubtleMutedBrush" Color="#99808080" />
+
+        <!-- Crisp 16x16 Vector Icon Geometries (auto-themed via Foreground) -->
+        <Geometry x:Key="IconUnifiedDiff">M2,3 H14 M2,6.5 H14 M2,10 H14 M2,13.5 H10</Geometry>
+        <Geometry x:Key="IconSplitDiff">M2,2.5 H14 V13.5 H2 Z M8,2.5 V13.5</Geometry>
+        <Geometry x:Key="IconWhitespace">M3,5 V11 M13,5 V11 M5.5,8 H10.5 M8.5,6 L10.5,8 L8.5,10</Geometry>
+        <Geometry x:Key="IconBpShield">M8,2 L13,4 V8.2 C13,11.2 10.8,13.2 8,14 C5.2,13.2 3,11.2 3,8.2 V4 Z M6,8.2 L7.5,9.7 L10.5,6.5</Geometry>
+        <Geometry x:Key="IconSparkle">M8,1.5 L9.4,5.8 L13.8,7.2 L9.4,8.6 L8,13 L6.6,8.6 L2.2,7.2 L6.6,5.8 Z M12.8,11 L13.4,12.6 L15,13.2 L13.4,13.8 L12.8,15.4 L12.2,13.8 L10.6,13.2 L12.2,12.6 Z</Geometry>
+        <Geometry x:Key="IconCopyMd">M5,3 H12 V12 H5 Z M3,5.5 V14 H10</Geometry>
+        <Geometry x:Key="IconRefresh">M13,8 A5,5 0 1,1 11.4,4.3 M11.4,2 V4.8 H8.6</Geometry>
+        <Geometry x:Key="IconExpandAll">M4,6 L8,2.5 L12,6 M4,10 L8,13.5 L12,10</Geometry>
+        <Geometry x:Key="IconCollapseAll">M4,2.5 L8,6 L12,2.5 M4,13.5 L8,10 L12,13.5</Geometry>
+        <Geometry x:Key="IconAutoExpandScroll">M8,2.5 V11.5 M5,8.5 L8,11.5 L11,8.5 M3,14 H13</Geometry>
+        <Geometry x:Key="IconSearch">M7,2.5 A4.5,4.5 0 1,0 7,11.5 A4.5,4.5 0 1,0 7,2.5 M10.3,10.3 L13.8,13.8</Geometry>
+        <Geometry x:Key="IconCodeSearch">M5,4.5 L2,8 L5,11.5 M11,4.5 L14,8 L11,11.5 M9,3.5 L7,12.5</Geometry>
+        <Geometry x:Key="IconHideUnchanged">M2,8 C4,4.5 12,4.5 14,8 C12,11.5 4,11.5 2,8 Z M3,13 L13,3</Geometry>
+        <Geometry x:Key="IconListFlat">M3,4 H13 M3,8 H13 M3,12 H13</Geometry>
+        <Geometry x:Key="IconGroupFolder">M2,4 H6.5 L8,5.8 H14 V12.5 H2 Z</Geometry>
+        <Geometry x:Key="IconEditPen">M11.2,2.5 L13.5,4.8 L5.8,12.5 L2.5,13.5 L3.5,10.2 Z</Geometry>
+        <Geometry x:Key="IconOpenExternal">M9,2.5 H13.5 V7 M13.5,2.5 L7.5,8.5 M11.5,9 V13.5 H2.5 V4.5 H7</Geometry>
 
         <Style x:Key="ToolbarButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="{DynamicResource {x:Static vsshell:VsBrushes.CommandBarGradientBeginKey}}" />
             <Setter Property="Foreground" Value="{DynamicResource {x:Static vsshell:VsBrushes.WindowTextKey}}" />
             <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="9,3" />
+            <Setter Property="Padding" Value="8,3" />
             <Setter Property="Height" Value="25" />
             <Setter Property="FontSize" Value="11.5" />
             <Setter Property="Cursor" Value="Hand" />
@@ -77,6 +107,58 @@
             <Setter Property="FontSize" Value="11" />
             <Setter Property="Height" Value="23" />
             <Setter Property="Padding" Value="8,2" />
+        </Style>
+
+        <Style x:Key="AiAccentButtonStyle" TargetType="Button" BasedOn="{StaticResource ToolbarButtonStyle}">
+            <Setter Property="Background" Value="{StaticResource AiAccentBgBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource AiAccentBorderBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource AiAccentTextBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Height" Value="25" />
+            <Setter Property="Padding" Value="8,2" />
+        </Style>
+
+        <!-- Clean single-click icon+label toggle pill (for Ignore Whitespace, Auto-Expand, Search In Code, Hide Unchanged) -->
+        <Style x:Key="IconTogglePillStyle" TargetType="ToggleButton">
+            <Setter Property="Background" Value="{DynamicResource {x:Static vsshell:VsBrushes.CommandBarGradientBeginKey}}" />
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static vsshell:VsBrushes.WindowTextKey}}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="7,2" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="pillBd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="3.5"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="pillBd" Property="Background" Value="#260078D4" />
+                                <Setter TargetName="pillBd" Property="BorderBrush" Value="{StaticResource AccentSolidBrush}" />
+                                <Setter Property="Foreground" Value="{StaticResource TypeChipTextBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                    <Condition Property="IsChecked" Value="False" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="pillBd" Property="Background" Value="#20388BFD" />
+                                <Setter TargetName="pillBd" Property="BorderBrush" Value="#55388BFD" />
+                            </MultiTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <Style x:Key="MiniCopyButtonStyle" TargetType="Button" BasedOn="{StaticResource ToolbarButtonStyle}">
@@ -363,59 +445,64 @@
                 Background="{StaticResource CardHeaderBgBrush}"
                 BorderBrush="{StaticResource CardBorderBrush}"
                 BorderThickness="0,0,0,1"
-                Padding="12,8">
+                Padding="12,8,12,4">
             <StackPanel>
-                <!-- Row 1: Title, Stats & Diff Mode Controls -->
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
+                <!-- Row 1A: PR Title & Overall Stats (full-width WrapPanel so narrow panes never crush the title) -->
+                <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,2">
+                    <TextBlock Text="{Binding SessionTitle}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,10,3" />
+                    <TextBlock Text="{Binding SummaryText}" VerticalAlignment="Center" Foreground="{StaticResource SubtleMutedBrush}" FontSize="11.5" Margin="0,0,10,3" />
+                    <Border Background="{StaticResource DiffAddedBgBrush}" CornerRadius="3" Padding="5,1.5" Margin="0,0,4,3" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding TotalAddedText}" Foreground="{StaticResource DiffAddedTextBrush}" FontWeight="Bold" FontFamily="Consolas" FontSize="11.5" />
+                    </Border>
+                    <Border Background="{StaticResource DiffRemovedBgBrush}" CornerRadius="3" Padding="5,1.5" Margin="0,0,0,3" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding TotalRemovedText}" Foreground="{StaticResource DiffRemovedTextBrush}" FontWeight="Bold" FontFamily="Consolas" FontSize="11.5" />
+                    </Border>
+                </WrapPanel>
 
-                    <WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding SessionTitle}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" />
-                        <TextBlock Text="{Binding SummaryText}" VerticalAlignment="Center" Foreground="{StaticResource SubtleMutedBrush}" FontSize="11.5" Margin="0,0,10,0" />
-                        <Border Background="{StaticResource DiffAddedBgBrush}" CornerRadius="3" Padding="5,1.5" Margin="0,0,4,0" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding TotalAddedText}" Foreground="{StaticResource DiffAddedTextBrush}" FontWeight="Bold" FontFamily="Consolas" FontSize="11.5" />
-                        </Border>
-                        <Border Background="{StaticResource DiffRemovedBgBrush}" CornerRadius="3" Padding="5,1.5" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding TotalRemovedText}" Foreground="{StaticResource DiffRemovedTextBrush}" FontWeight="Bold" FontFamily="Consolas" FontSize="11.5" />
-                        </Border>
-                    </WrapPanel>
+                <!-- Row 1B: Diff Mode, Context & Action Controls (full-width bounded WrapPanel so buttons auto-wrap cleanly) -->
+                <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,0,0">
+                    <!-- Unified vs Split View Segmented Control -->
+                    <Border BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="3.5" Padding="1" Margin="0,0,7,4" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <ToggleButton IsChecked="{Binding IsUnifiedView, Mode=OneWay}"
+                                          Click="btnSetUnifiedView_Click"
+                                          Style="{StaticResource SegmentToggleStyle}"
+                                          ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ViewModeUnifiedTooltip}">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="{StaticResource IconUnifiedDiff}" Width="12" Height="12" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" StrokeThickness="1.4" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ViewModeUnified}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </ToggleButton>
+                            <ToggleButton IsChecked="{Binding IsSplitView, Mode=OneWay}"
+                                          Click="btnSetSplitView_Click"
+                                          Style="{StaticResource SegmentToggleStyle}"
+                                          ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ViewModeSplitTooltip}">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="{StaticResource IconSplitDiff}" Width="12" Height="12" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" StrokeThickness="1.4" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ViewModeSplit}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </ToggleButton>
+                        </StackPanel>
+                    </Border>
 
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <!-- Unified vs Split View Segmented Control -->
-                        <Border BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="3.5" Padding="1" Margin="0,0,8,0">
-                            <StackPanel Orientation="Horizontal">
-                                <ToggleButton Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ViewModeUnified}"
-                                              IsChecked="{Binding IsUnifiedView, Mode=OneWay}"
-                                              Click="btnSetUnifiedView_Click"
-                                              Style="{StaticResource SegmentToggleStyle}"
-                                              ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ViewModeUnifiedTooltip}" />
-                                <ToggleButton Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ViewModeSplit}"
-                                              IsChecked="{Binding IsSplitView, Mode=OneWay}"
-                                              Click="btnSetSplitView_Click"
-                                              Style="{StaticResource SegmentToggleStyle}"
-                                              ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ViewModeSplitTooltip}" />
-                            </StackPanel>
-                        </Border>
-
-                        <!-- Ignore Whitespace Toggle -->
-                        <CheckBox Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChkIgnoreWhitespace}"
-                                  IsChecked="{Binding IgnoreWhitespace}"
-                                  Foreground="{DynamicResource {x:Static vsshell:VsBrushes.WindowTextKey}}"
+                    <!-- Ignore Whitespace Icon Toggle Pill -->
+                    <ToggleButton IsChecked="{Binding IgnoreWhitespace}"
+                                  Style="{StaticResource IconTogglePillStyle}"
+                                  Margin="0,0,7,4"
                                   VerticalAlignment="Center"
-                                  VerticalContentAlignment="Center"
-                                  FontSize="11.5"
-                                  Margin="0,0,10,0"
-                                  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChkIgnoreWhitespaceTooltip}" />
+                                  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChkIgnoreWhitespaceTooltip}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconWhitespace}" Width="12" Height="12" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" StrokeThickness="1.4" Margin="0,0,4,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChkIgnoreWhitespace}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ToggleButton>
 
-                        <!-- Context Lines Selector -->
+                    <!-- Context Lines Selector (grouped so label and ComboBox always wrap together) -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,7,4">
                         <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=LabelContextLines}" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource SubtleMutedBrush}" FontSize="11.5" />
                         <ComboBox x:Name="cmbContextLines"
                                   Style="{StaticResource ToolbarComboBoxStyle}"
-                                  MinWidth="152"
-                                  Margin="0,0,8,0"
+                                  MinWidth="148"
                                   SelectedIndex="0"
                                   SelectionChanged="cmbContextLines_SelectionChanged"
                                   ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ComboContextLinesTooltip}">
@@ -424,86 +511,221 @@
                             <ComboBoxItem Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=Context10}" Tag="10" />
                             <ComboBoxItem Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ContextAll}" Tag="-1" />
                         </ComboBox>
-
-                        <!-- On-Demand BP Check Button -->
-                        <Button x:Name="btnRunBpCheck"
-                                Content="{Binding BpRunButtonText}"
-                                Style="{StaticResource OpenDiffButtonStyle}"
-                                Height="25"
-                                Margin="0,0,6,0"
-                                Click="btnRunBpCheck_Click"
-                                ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnRunBpCheckTooltip}" />
-
-                        <Button Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnExpandAll}" Style="{StaticResource ToolbarButtonStyle}" Margin="0,0,5,0" Click="btnExpandAll_Click" />
-                        <Button Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnCollapseAll}" Style="{StaticResource ToolbarButtonStyle}" Click="btnCollapseAll_Click" />
                     </StackPanel>
-                </Grid>
 
-                <!-- Row 2: Search Box + Quick Filter Chips -->
-                <Grid Margin="0,7,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
+                    <!-- On-Demand BP Check Button -->
+                    <Button x:Name="btnRunBpCheck"
+                            Style="{StaticResource OpenDiffButtonStyle}"
+                            Height="25"
+                            Margin="0,0,5,4"
+                            Click="btnRunBpCheck_Click"
+                            ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnRunBpCheckTooltip}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconBpShield}" Width="12" Height="12" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.4" Margin="0,0,4,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding BpRunButtonText}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
 
-                    <Border Grid.Column="0"
-                            BorderBrush="{StaticResource CardBorderBrush}"
+                    <!-- One-Click AI Code Review Button (visible ONLY when user enables & configures an AI provider) -->
+                    <Button x:Name="btnRunAiReview"
+                            Visibility="{Binding ShowAiReviewButton, Converter={StaticResource BoolToVis}}"
+                            Style="{StaticResource AiAccentButtonStyle}"
+                            Margin="0,0,5,4"
+                            Click="btnRunAiReview_Click"
+                            ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnAiReviewTooltip}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconSparkle}" Width="12" Height="12" Stretch="Uniform" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding AiReviewButtonText}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Copy Markdown Summary -->
+                    <Button x:Name="btnCopyMarkdown"
+                            Style="{StaticResource ToolbarButtonStyle}"
+                            Margin="0,0,5,4"
+                            Click="btnCopyMarkdown_Click"
+                            ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnCopyMarkdownTooltip}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconCopyMd}" Width="12" Height="12" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.35" Margin="0,0,4,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding CopyMarkdownButtonText}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <!-- In-Place Refresh Session -->
+                    <Button x:Name="btnRefreshSession"
+                            Visibility="{Binding CanRefreshSession, Converter={StaticResource BoolToVis}}"
+                            Style="{StaticResource ToolbarButtonStyle}"
+                            Margin="0,0,5,4"
+                            Click="btnRefreshSession_Click"
+                            ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnRefreshSessionTooltip}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconRefresh}" Width="12" Height="12" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.4" Margin="0,0,4,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnRefreshSession}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Expand All / Collapse All / Auto-Expand on Scroll -->
+                    <Button Style="{StaticResource ToolbarButtonStyle}" Margin="0,0,4,4" Click="btnExpandAll_Click" ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnExpandAll}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconExpandAll}" Width="11" Height="11" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.4" Margin="0,0,4,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnExpandAll}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolbarButtonStyle}" Margin="0,0,5,4" Click="btnCollapseAll_Click" ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnCollapseAll}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconCollapseAll}" Width="11" Height="11" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.4" Margin="0,0,4,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnCollapseAll}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <ToggleButton IsChecked="{Binding AutoExpandCardsOnScroll}"
+                                  Style="{StaticResource IconTogglePillStyle}"
+                                  Height="25"
+                                  Margin="0,0,0,4"
+                                  VerticalAlignment="Center"
+                                  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnAutoExpandScrollTooltip}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconAutoExpandScroll}" Width="11" Height="11" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" StrokeThickness="1.4" Margin="0,0,4,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnAutoExpandScroll}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ToggleButton>
+                </WrapPanel>
+
+                <!-- Row 2: Search Box + Full-Text Search + Quick Filter Chips + Hide Unchanged + Unviewed Nav -->
+                <WrapPanel Margin="0,3,0,0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border BorderBrush="{StaticResource CardBorderBrush}"
                             BorderThickness="1"
-                            CornerRadius="3"
-                            Padding="5,0"
-                            Margin="0,0,10,0"
+                            CornerRadius="3.5"
+                            Padding="6,0,4,0"
+                            Margin="0,0,6,4"
                             Height="24"
+                            VerticalAlignment="Center"
                             Background="{DynamicResource {x:Static vsshell:VsBrushes.WindowKey}}">
-                        <Grid Width="220">
-                            <TextBox x:Name="txtFilter"
-                                     Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}"
-                                     Background="Transparent"
-                                     Foreground="{DynamicResource {x:Static vsshell:VsBrushes.WindowTextKey}}"
-                                     CaretBrush="{DynamicResource {x:Static vsshell:VsBrushes.WindowTextKey}}"
-                                     BorderThickness="0"
-                                     VerticalContentAlignment="Center"
-                                     FontSize="11.5"
-                                     ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=FilterTooltip}" />
-                            <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=FilterPlaceholder}"
-                                       IsHitTestVisible="False"
-                                       VerticalAlignment="Center"
-                                       Margin="4,0,0,0"
-                                       Foreground="{StaticResource SubtleMutedBrush}"
-                                       FontSize="11">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Text, ElementName=txtFilter}" Value="">
-                                                <Setter Property="Visibility" Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
+                        <Grid Width="215">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Path Grid.Column="0" Data="{StaticResource IconSearch}" Width="11" Height="11" Stretch="Uniform" Stroke="{StaticResource SubtleMutedBrush}" StrokeThickness="1.5" Margin="0,0,5,0" VerticalAlignment="Center" />
+                            <Grid Grid.Column="1">
+                                <TextBox x:Name="txtFilter"
+                                         Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}"
+                                         Background="Transparent"
+                                         Foreground="{DynamicResource {x:Static vsshell:VsBrushes.WindowTextKey}}"
+                                         CaretBrush="{DynamicResource {x:Static vsshell:VsBrushes.WindowTextKey}}"
+                                         BorderThickness="0"
+                                         VerticalContentAlignment="Center"
+                                         FontSize="11.5"
+                                         ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=FilterTooltip}" />
+                                <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=FilterPlaceholder}"
+                                           IsHitTestVisible="False"
+                                           VerticalAlignment="Center"
+                                           Margin="3,0,0,0"
+                                           Foreground="{StaticResource SubtleMutedBrush}"
+                                           FontSize="11">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=txtFilter}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                            <Button Grid.Column="2"
+                                    Content="×"
+                                    Visibility="{Binding HasFilterText, Converter={StaticResource BoolToVis}}"
+                                    Click="btnClearFilter_Click"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Foreground="{StaticResource SubtleMutedBrush}"
+                                    FontSize="13"
+                                    FontWeight="Bold"
+                                    Width="18"
+                                    Height="18"
+                                    Padding="0"
+                                    Cursor="Hand"
+                                    ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=TooltipClearFilter}" />
                         </Grid>
                     </Border>
 
+                    <!-- Full-Text Code/Props Search Toggle Pill -->
+                    <ToggleButton IsChecked="{Binding SearchInContent}"
+                                  Style="{StaticResource IconTogglePillStyle}"
+                                  Margin="0,0,8,4"
+                                  VerticalAlignment="Center"
+                                  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChkSearchInContentTooltip}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconCodeSearch}" Width="11" Height="11" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" StrokeThickness="1.4" Margin="0,0,4,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChkSearchInContent}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ToggleButton>
+
                     <!-- Quick Filter Chips -->
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Border BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="3.5" Padding="1">
-                            <StackPanel Orientation="Horizontal">
-                                <ToggleButton Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChipFilterAll}" Tag="All" IsChecked="{Binding IsFilterAll, Mode=OneWay}" Click="btnQuickFilter_Click" Style="{StaticResource SegmentToggleStyle}" />
-                                <ToggleButton Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChipFilterCode}" Tag="Code" IsChecked="{Binding IsFilterCode, Mode=OneWay}" Click="btnQuickFilter_Click" Style="{StaticResource SegmentToggleStyle}" />
-                                <ToggleButton Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChipFilterMetadata}" Tag="Metadata" IsChecked="{Binding IsFilterMetadata, Mode=OneWay}" Click="btnQuickFilter_Click" Style="{StaticResource SegmentToggleStyle}" />
-                                <ToggleButton Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChipFilterBp}" Tag="Bp" IsChecked="{Binding IsFilterBp, Mode=OneWay}" Click="btnQuickFilter_Click" Style="{StaticResource SegmentToggleStyle}" />
-                                <ToggleButton Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChipFilterUnviewed}" Tag="Unviewed" IsChecked="{Binding IsFilterUnviewed, Mode=OneWay}" Click="btnQuickFilter_Click" Style="{StaticResource SegmentToggleStyle}" />
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </Grid>
+                    <Border BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="3.5" Padding="1" Margin="0,0,8,4" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <ToggleButton Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChipFilterAll}" Tag="All" IsChecked="{Binding IsFilterAll, Mode=OneWay}" Click="btnQuickFilter_Click" Style="{StaticResource SegmentToggleStyle}" />
+                            <ToggleButton Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChipFilterCode}" Tag="Code" IsChecked="{Binding IsFilterCode, Mode=OneWay}" Click="btnQuickFilter_Click" Style="{StaticResource SegmentToggleStyle}" />
+                            <ToggleButton Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChipFilterMetadata}" Tag="Metadata" IsChecked="{Binding IsFilterMetadata, Mode=OneWay}" Click="btnQuickFilter_Click" Style="{StaticResource SegmentToggleStyle}" />
+                            <ToggleButton Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChipFilterBp}" Tag="Bp" IsChecked="{Binding IsFilterBp, Mode=OneWay}" Click="btnQuickFilter_Click" Style="{StaticResource SegmentToggleStyle}" />
+                            <ToggleButton Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChipFilterUnviewed}" Tag="Unviewed" IsChecked="{Binding IsFilterUnviewed, Mode=OneWay}" Click="btnQuickFilter_Click" Style="{StaticResource SegmentToggleStyle}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Hide Unchanged Files Icon Toggle Pill (remembered automatically) -->
+                    <ToggleButton IsChecked="{Binding HideUnchangedFiles}"
+                                  Style="{StaticResource IconTogglePillStyle}"
+                                  Margin="0,0,8,4"
+                                  VerticalAlignment="Center"
+                                  ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChkHideUnchangedTooltip}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconHideUnchanged}" Width="12" Height="12" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" StrokeThickness="1.35" Margin="0,0,4,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChkHideUnchanged}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ToggleButton>
+
+                    <!-- Unviewed Navigation -->
+                    <Button Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnPrevUnviewed}"
+                            Style="{StaticResource ToolbarButtonStyle}"
+                            Height="24"
+                            FontSize="11"
+                            Padding="7,2"
+                            Margin="0,0,4,4"
+                            Click="btnPrevUnviewed_Click"
+                            ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnPrevUnviewedTooltip}" />
+                    <Button Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnNextUnviewed}"
+                            Style="{StaticResource ToolbarButtonStyle}"
+                            Height="24"
+                            FontSize="11"
+                            Padding="7,2"
+                            Margin="0,0,6,4"
+                            Click="btnNextUnviewed_Click"
+                            ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnNextUnviewedTooltip}" />
+
+                    <!-- Keyboard Shortcuts Tooltip Pill -->
+                    <Border Background="#18808080"
+                            BorderBrush="{StaticResource CardBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            Width="20"
+                            Height="20"
+                            Margin="0,0,0,4"
+                            VerticalAlignment="Center"
+                            Cursor="Help"
+                            ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ShortcutsHintTooltip}">
+                        <TextBlock Text="?" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource SubtleMutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                </WrapPanel>
             </StackPanel>
         </Border>
 
         <!-- Main Split Area: Left File Tree + Right Virtualized Stacked PR Cards -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="265" MinWidth="185" MaxWidth="460" />
+                <ColumnDefinition Width="270" MinWidth="195" MaxWidth="460" />
                 <ColumnDefinition Width="4" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
@@ -514,16 +736,79 @@
                     BorderThickness="0,0,1,0"
                     Background="{DynamicResource {x:Static vsshell:VsBrushes.ToolWindowBackgroundKey}}">
                 <DockPanel>
-                    <Border DockPanel.Dock="Top" Padding="10,7" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="0,0,0,1">
-                        <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=SidebarHeader}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource SubtleMutedBrush}" />
+                    <Border DockPanel.Dock="Top" Padding="9,5" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="0,0,0,1">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Right"
+                                    BorderBrush="{StaticResource CardBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="3"
+                                    Padding="1"
+                                    VerticalAlignment="Center"
+                                    ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=TooltipSidebarGrouping}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ToggleButton IsChecked="{Binding IsSidebarFlat, Mode=OneWay}"
+                                                  Click="btnSetSidebarFlat_Click"
+                                                  Style="{StaticResource SegmentToggleStyle}"
+                                                  Height="19"
+                                                  FontSize="10.5"
+                                                  Padding="6,1">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Path Data="{StaticResource IconListFlat}" Width="10" Height="10" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" StrokeThickness="1.4" Margin="0,0,3,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ToggleSidebarFlat}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </ToggleButton>
+                                    <ToggleButton IsChecked="{Binding IsSidebarGrouped, Mode=OneWay}"
+                                                  Click="btnSetSidebarGrouped_Click"
+                                                  Style="{StaticResource SegmentToggleStyle}"
+                                                  Height="19"
+                                                  FontSize="10.5"
+                                                  Padding="6,1">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Path Data="{StaticResource IconGroupFolder}" Width="10" Height="10" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" StrokeThickness="1.4" Margin="0,0,3,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ToggleSidebarGrouped}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </ToggleButton>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=SidebarHeader}"
+                                       FontSize="11.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource SubtleMutedBrush}"
+                                       VerticalAlignment="Center" />
+                        </DockPanel>
                     </Border>
 
                     <ListBox x:Name="lstFileNav"
-                             ItemsSource="{Binding Files}"
                              Background="Transparent"
                              BorderThickness="0"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              SelectionChanged="lstFileNav_SelectionChanged">
+                        <ListBox.GroupStyle>
+                            <GroupStyle>
+                                <GroupStyle.HeaderTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource GroupHeaderBgBrush}"
+                                                BorderBrush="{StaticResource CardBorderBrush}"
+                                                BorderThickness="0,1,0,1"
+                                                Padding="8,3.5"
+                                                Margin="0,3,0,1">
+                                            <DockPanel>
+                                                <TextBlock DockPanel.Dock="Right"
+                                                           Text="{Binding ItemCount, StringFormat='({0})'}"
+                                                           FontSize="10.5"
+                                                           Foreground="{StaticResource SubtleMutedBrush}"
+                                                           VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding Name}"
+                                                           FontSize="11"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{StaticResource TypeChipTextBrush}"
+                                                           VerticalAlignment="Center" />
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </GroupStyle.HeaderTemplate>
+                            </GroupStyle>
+                        </ListBox.GroupStyle>
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -589,7 +874,9 @@
                                     </Grid>
                                     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="20,2,0,0">
                                         <TextBlock Text="{Binding ModeChipText}" FontSize="10.5" Foreground="{StaticResource SubtleMutedBrush}" Margin="0,0,8,0" />
-                                        <TextBlock Text="{Binding MetadataBadgeText}" FontSize="10.5" Foreground="{StaticResource MetaBadgeTextBrush}" Visibility="{Binding ShowMetadataSection, Converter={StaticResource BoolToVis}}" />
+                                        <TextBlock Text="{Binding MetadataBadgeText}" FontSize="10.5" Foreground="{StaticResource MetaBadgeTextBrush}" Margin="0,0,6,0" Visibility="{Binding ShowMetadataSection, Converter={StaticResource BoolToVis}}" />
+                                        <TextBlock Text="{Binding LabelBadgeText}" FontSize="10.5" Foreground="{StaticResource LabelBadgeTextBrush}" Margin="0,0,6,0" Visibility="{Binding ShowStructuredLabelSection, Converter={StaticResource BoolToVis}}" />
+                                        <TextBlock Text="{Binding MissingTranslationBadgeText}" FontSize="10.5" Foreground="{StaticResource WarningBannerTextBrush}" Visibility="{Binding ShowMissingTranslations, Converter={StaticResource BoolToVis}}" />
                                     </StackPanel>
                                 </Grid>
                             </DataTemplate>
@@ -601,9 +888,133 @@
             <!-- Splitter -->
             <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Stretch" Background="Transparent" />
 
-            <!-- Right Virtualized Main Diff Cards Area -->
-            <ListBox Grid.Column="2"
-                     x:Name="lstFileCards"
+            <!-- Right Pane: Optional PR-Level AI Review Panel + Virtualized Stacked PR Cards -->
+            <DockPanel Grid.Column="2">
+                <!-- Collapsible PR-Level AI Code Review Results Panel -->
+                <Border DockPanel.Dock="Top"
+                        Visibility="{Binding HasAiReviewPanel, Converter={StaticResource BoolToVis}}"
+                        Background="{StaticResource AiPanelBgBrush}"
+                        BorderBrush="{StaticResource AiAccentBorderBrush}"
+                        BorderThickness="0,0,0,1"
+                        Padding="12,8"
+                        MaxHeight="280">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="{Binding AiReviewCopyButtonText}"
+                                        Style="{StaticResource ToolbarButtonStyle}"
+                                        Height="22"
+                                        FontSize="10.5"
+                                        Padding="7,1"
+                                        Margin="0,0,5,0"
+                                        Click="btnCopyAiReview_Click" />
+                                <Button Content="×"
+                                        Style="{StaticResource ToolbarButtonStyle}"
+                                        Height="22"
+                                        Width="22"
+                                        Padding="0"
+                                        FontSize="13"
+                                        FontWeight="Bold"
+                                        Click="btnDismissAiReview_Click"
+                                        ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=AiReviewDismissTooltip}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="{StaticResource IconSparkle}" Width="13" Height="13" Stretch="Uniform" Fill="{StaticResource AiAccentTextBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=AiReviewPanelHeader}" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource AiAccentTextBrush}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding AiReviewMetaText}" FontSize="11" Foreground="{StaticResource SubtleMutedBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </DockPanel>
+
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel>
+                                <TextBlock Text="{Binding AiReviewErrorText}"
+                                           Visibility="{Binding HasAiReviewError, Converter={StaticResource BoolToVis}}"
+                                           Foreground="{StaticResource DiffRemovedTextBrush}"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,0,4" />
+
+                                <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=AiReviewTruncatedNotice}"
+                                           Visibility="{Binding AiReviewTruncated, Converter={StaticResource BoolToVis}}"
+                                           Foreground="{StaticResource WarningBannerTextBrush}"
+                                           FontSize="10.5"
+                                           FontStyle="Italic"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,0,4" />
+
+                                <TextBlock Text="{Binding AiReviewSummary}"
+                                           Visibility="{Binding HasAiReviewSummary, Converter={StaticResource BoolToVis}}"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,0,6" />
+
+                                <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=AiReviewNoFindings}"
+                                           Visibility="{Binding ShowAiNoFindingsNotice, Converter={StaticResource BoolToVis}}"
+                                           Foreground="{StaticResource DiffAddedTextBrush}"
+                                           FontSize="11.5"
+                                           FontStyle="Italic" />
+
+                                <ItemsControl ItemsSource="{Binding AiReviewFindings}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="3" Padding="8,5" Margin="0,0,0,4" Background="{DynamicResource {x:Static vsshell:VsBrushes.WindowKey}}">
+                                                <StackPanel>
+                                                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <Border CornerRadius="2.5" Padding="5,1" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                            <Border.Style>
+                                                                <Style TargetType="Border">
+                                                                    <Setter Property="Background" Value="{StaticResource TypeChipBgBrush}" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsCritical}" Value="True">
+                                                                            <Setter Property="Background" Value="{StaticResource DiffRemovedBgBrush}" />
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding IsWarning}" Value="True">
+                                                                            <Setter Property="Background" Value="{StaticResource WarningBannerBgBrush}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Border.Style>
+                                                            <TextBlock Text="{Binding SeverityLabel}" FontSize="10" FontWeight="Bold">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="Foreground" Value="{StaticResource TypeChipTextBrush}" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsCritical}" Value="True">
+                                                                                <Setter Property="Foreground" Value="{StaticResource DiffRemovedTextBrush}" />
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding IsWarning}" Value="True">
+                                                                                <Setter Property="Foreground" Value="{StaticResource WarningBannerTextBrush}" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                        </Border>
+                                                        <TextBlock Text="{Binding Category}" Visibility="{Binding HasCategory, Converter={StaticResource BoolToVis}}" FontSize="10.5" Foreground="{StaticResource SubtleMutedBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                                        <Button Content="{Binding FileName}"
+                                                                Tag="{Binding FileName}"
+                                                                Visibility="{Binding HasFileName, Converter={StaticResource BoolToVis}}"
+                                                                Click="btnJumpToAiFindingFile_Click"
+                                                                Style="{StaticResource MiniCopyButtonStyle}"
+                                                                FontFamily="Consolas"
+                                                                FontWeight="SemiBold"
+                                                                Margin="0,0,6,0" />
+                                                        <TextBlock Text="{Binding Location}" Visibility="{Binding HasLocation, Converter={StaticResource BoolToVis}}" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource SubtleMutedBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="11.5" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                    </WrapPanel>
+                                                    <TextBlock Text="{Binding Detail}" Visibility="{Binding HasDetail, Converter={StaticResource BoolToVis}}" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                                    <TextBlock Text="{Binding SuggestionDisplayText}" Visibility="{Binding HasSuggestion, Converter={StaticResource BoolToVis}}" FontSize="11" Foreground="{StaticResource DiffAddedTextBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+
+                <ListBox x:Name="lstFileCards"
                      ItemsSource="{Binding Files}"
                      Background="Transparent"
                      BorderThickness="0"
@@ -681,12 +1092,23 @@
                                                 <TextBlock Text="{Binding MetadataBadgeText}" Foreground="{StaticResource MetaBadgeTextBrush}" FontSize="10.5" FontWeight="SemiBold" VerticalAlignment="Center" />
                                             </Border>
 
+                                            <Border Background="{StaticResource LabelBadgeBgBrush}" CornerRadius="3" Padding="5,1.5" Margin="0,0,6,0" VerticalAlignment="Center"
+                                                    Visibility="{Binding ShowStructuredLabelSection, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock Text="{Binding LabelBadgeText}" Foreground="{StaticResource LabelBadgeTextBrush}" FontSize="10.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            </Border>
+
+                                            <Border Background="{StaticResource WarningBannerBgBrush}" CornerRadius="3" Padding="5,1.5" Margin="0,0,6,0" VerticalAlignment="Center"
+                                                    Visibility="{Binding ShowMissingTranslations, Converter={StaticResource BoolToVis}}"
+                                                    ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=MissingTranslationBannerHeader}">
+                                                <TextBlock Text="{Binding MissingTranslationBadgeText}" Foreground="{StaticResource WarningBannerTextBrush}" FontSize="10.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            </Border>
+
                                             <Border Background="{StaticResource DiffRemovedBgBrush}" CornerRadius="3" Padding="5,1.5" Margin="0,0,6,0" VerticalAlignment="Center"
                                                     Visibility="{Binding ShowBpSection, Converter={StaticResource BoolToVis}}">
                                                 <TextBlock Text="{Binding BpBadgeText}" Foreground="{StaticResource DiffRemovedTextBrush}" FontSize="10.5" FontWeight="SemiBold" VerticalAlignment="Center" />
                                             </Border>
 
-                                            <!-- Per-File Dynamic Toggle: D365 Smart Diff vs Native Raw XML Diff -->
+                                            <!-- Per-File Dynamic Toggle: D365 Smart/Labels Diff vs Native Raw XML/Text Diff -->
                                             <Border Visibility="{Binding CanToggleRawXml, Converter={StaticResource BoolToVis}}"
                                                     BorderBrush="{StaticResource CardBorderBrush}"
                                                     BorderThickness="1"
@@ -696,12 +1118,12 @@
                                                     VerticalAlignment="Center"
                                                     ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=TooltipPerFileModeToggle}">
                                                 <StackPanel Orientation="Horizontal">
-                                                    <ToggleButton Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ToggleD365Smart}"
+                                                    <ToggleButton Content="{Binding TogglePrimaryModeText}"
                                                                   Tag="{Binding}"
                                                                   IsChecked="{Binding IsSmartMode, Mode=OneWay}"
                                                                   Click="btnSetCardSmartMode_Click"
                                                                   Style="{StaticResource SegmentToggleStyle}" />
-                                                    <ToggleButton Content="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ToggleRawXml}"
+                                                    <ToggleButton Content="{Binding ToggleSecondaryModeText}"
                                                                   Tag="{Binding}"
                                                                   IsChecked="{Binding IsRawXmlMode, Mode=OneWay}"
                                                                   Click="btnSetCardRawXmlMode_Click"
@@ -719,12 +1141,49 @@
                                                       Margin="0,0,8,0"
                                                       ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=ChkViewedTooltip}" />
 
+                                            <!-- Per-File AI Review Button (visible ONLY when AI Review is enabled & configured) -->
+                                            <Button Tag="{Binding}"
+                                                    Visibility="{Binding DataContext.ShowAiReviewButton, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}"
+                                                    IsEnabled="{Binding CanRunFileAiReview}"
+                                                    Style="{StaticResource AiAccentButtonStyle}"
+                                                    Height="23"
+                                                    FontSize="10.5"
+                                                    Padding="7,2"
+                                                    Margin="0,0,6,0"
+                                                    Click="btnRunFileAiReview_Click"
+                                                    ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnAiReviewFileTooltip}">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Path Data="{StaticResource IconSparkle}" Width="11" Height="11" Stretch="Uniform" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,0,3,0" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnAiReviewFile}" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Button>
+
+                                            <!-- Open Local Workspace Source File directly in VS Editor -->
+                                            <Button Tag="{Binding}"
+                                                    Visibility="{Binding CanOpenLocalFile, Converter={StaticResource BoolToVis}}"
+                                                    Style="{StaticResource ToolbarButtonStyle}"
+                                                    Height="23"
+                                                    FontSize="11"
+                                                    Padding="7,2"
+                                                    Margin="0,0,6,0"
+                                                    Click="btnOpenLocalFile_Click"
+                                                    ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnOpenLocalFileTooltip}">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Path Data="{StaticResource IconEditPen}" Width="11" Height="11" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.35" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=BtnOpenLocalFile}" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Button>
+
                                             <!-- Open Single File in Dedicated VS Diff Tab -->
-                                            <Button Content="{Binding OpenDiffButtonText}"
-                                                    Tag="{Binding}"
+                                            <Button Tag="{Binding}"
                                                     Style="{StaticResource OpenDiffButtonStyle}"
                                                     Click="btnOpenSingleFileDiff_Click"
-                                                    ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=TooltipOpenSingleDiff}" />
+                                                    ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=TooltipOpenSingleDiff}">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Path Data="{StaticResource IconOpenExternal}" Width="11" Height="11" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.4" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding OpenDiffButtonText}" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Button>
                                         </StackPanel>
                                     </Grid>
                                 </Border>
@@ -732,7 +1191,85 @@
                                 <!-- Collapsible Card Body -->
                                 <StackPanel Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVis}}">
 
-                                    <!-- Section 1: Best Practice Diagnostics Delta -->
+                                    <!-- Section 0: Per-File AI Code Review Results -->
+                                    <Border Visibility="{Binding ShowFileAiReviewSection, Converter={StaticResource BoolToVis}}"
+                                            BorderBrush="{StaticResource AiAccentBorderBrush}"
+                                            BorderThickness="0,0,0,1"
+                                            Padding="12,8"
+                                            Background="{StaticResource AiPanelBgBrush}">
+                                        <StackPanel>
+                                            <DockPanel Margin="0,0,0,5">
+                                                <Button DockPanel.Dock="Right"
+                                                        Content="×"
+                                                        Tag="{Binding}"
+                                                        Style="{StaticResource ToolbarButtonStyle}"
+                                                        Height="20"
+                                                        Width="20"
+                                                        Padding="0"
+                                                        FontSize="12"
+                                                        FontWeight="Bold"
+                                                        Click="btnDismissFileAiReview_Click"
+                                                        ToolTip="{Binding Source={x:Static loc:UiStrings.Instance}, Path=AiReviewDismissTooltip}" />
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Path Data="{StaticResource IconSparkle}" Width="12" Height="12" Stretch="Uniform" Fill="{StaticResource AiAccentTextBrush}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=AiReviewFilePanelHeader}" FontWeight="SemiBold" FontSize="11.5" Foreground="{StaticResource AiAccentTextBrush}" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding AiReviewMetaText}" FontSize="10.5" Foreground="{StaticResource SubtleMutedBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <TextBlock Text="{Binding AiReviewErrorText}" Visibility="{Binding HasAiReviewError, Converter={StaticResource BoolToVis}}" Foreground="{StaticResource DiffRemovedTextBrush}" FontSize="11.5" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding AiReviewSummary}" Visibility="{Binding HasAiReviewSummary, Converter={StaticResource BoolToVis}}" FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,5" />
+                                            <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=AiReviewNoFindings}" Visibility="{Binding ShowAiNoFindingsNotice, Converter={StaticResource BoolToVis}}" Foreground="{StaticResource DiffAddedTextBrush}" FontSize="11" FontStyle="Italic" />
+                                            <ItemsControl ItemsSource="{Binding AiReviewFindings}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="3" Padding="7,4" Margin="0,0,0,4" Background="{DynamicResource {x:Static vsshell:VsBrushes.WindowKey}}">
+                                                            <StackPanel>
+                                                                <WrapPanel Orientation="Horizontal">
+                                                                    <Border CornerRadius="2.5" Padding="4,1" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                                        <Border.Style>
+                                                                            <Style TargetType="Border">
+                                                                                <Setter Property="Background" Value="{StaticResource TypeChipBgBrush}" />
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding IsCritical}" Value="True">
+                                                                                        <Setter Property="Background" Value="{StaticResource DiffRemovedBgBrush}" />
+                                                                                    </DataTrigger>
+                                                                                    <DataTrigger Binding="{Binding IsWarning}" Value="True">
+                                                                                        <Setter Property="Background" Value="{StaticResource WarningBannerBgBrush}" />
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </Border.Style>
+                                                                        <TextBlock Text="{Binding SeverityLabel}" FontSize="10" FontWeight="Bold">
+                                                                            <TextBlock.Style>
+                                                                                <Style TargetType="TextBlock">
+                                                                                    <Setter Property="Foreground" Value="{StaticResource TypeChipTextBrush}" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding IsCritical}" Value="True">
+                                                                                            <Setter Property="Foreground" Value="{StaticResource DiffRemovedTextBrush}" />
+                                                                                        </DataTrigger>
+                                                                                        <DataTrigger Binding="{Binding IsWarning}" Value="True">
+                                                                                            <Setter Property="Foreground" Value="{StaticResource WarningBannerTextBrush}" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </TextBlock.Style>
+                                                                        </TextBlock>
+                                                                    </Border>
+                                                                    <TextBlock Text="{Binding Category}" Visibility="{Binding HasCategory, Converter={StaticResource BoolToVis}}" FontSize="10.5" Foreground="{StaticResource SubtleMutedBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                                                    <TextBlock Text="{Binding Location}" Visibility="{Binding HasLocation, Converter={StaticResource BoolToVis}}" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource SubtleMutedBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="11.5" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                                </WrapPanel>
+                                                                <TextBlock Text="{Binding Detail}" Visibility="{Binding HasDetail, Converter={StaticResource BoolToVis}}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                                <TextBlock Text="{Binding SuggestionDisplayText}" Visibility="{Binding HasSuggestion, Converter={StaticResource BoolToVis}}" FontSize="11" Foreground="{StaticResource DiffAddedTextBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Section 1: Best Practice Diagnostics Delta + Local Workspace xppbp Diagnostics -->
                                     <Border Visibility="{Binding ShowBpSection, Converter={StaticResource BoolToVis}}"
                                             BorderBrush="{StaticResource CardBorderBrush}"
                                             BorderThickness="0,0,0,1"
@@ -752,12 +1289,33 @@
                                                                             <DataTrigger Binding="{Binding IsNewIssue}" Value="True">
                                                                                 <Setter Property="Foreground" Value="{StaticResource DiffRemovedTextBrush}" />
                                                                             </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding IsWorkspaceIssue}" Value="True">
+                                                                                <Setter Property="Foreground" Value="{StaticResource WarningBannerTextBrush}" />
+                                                                            </DataTrigger>
                                                                         </Style.Triggers>
                                                                     </Style>
                                                                 </TextBlock.Style>
                                                             </TextBlock>
                                                             <TextBlock Text="{Binding FormattedText}" FontFamily="Consolas" FontSize="11.5" TextWrapping="Wrap" />
                                                         </DockPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Section 1B: Optional Missing Cross-Language Label Translations Banner -->
+                                    <Border Visibility="{Binding ShowMissingTranslations, Converter={StaticResource BoolToVis}}"
+                                            BorderBrush="{StaticResource CardBorderBrush}"
+                                            BorderThickness="0,0,0,1"
+                                            Padding="12,8"
+                                            Background="{StaticResource WarningBannerBgBrush}">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=MissingTranslationBannerHeader}" FontWeight="SemiBold" FontSize="11.5" Foreground="{StaticResource WarningBannerTextBrush}" Margin="0,0,0,4" />
+                                            <ItemsControl ItemsSource="{Binding MissingTranslations}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding SummaryText}" FontFamily="Consolas" FontSize="11.5" Margin="0,1.5" TextWrapping="Wrap" />
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
@@ -914,8 +1472,103 @@
                                         </StackPanel>
                                     </Border>
 
+                                    <!-- Section 2B: Structured Key-Aligned D365 Label Entries Table -->
+                                    <Border Visibility="{Binding ShowStructuredLabelSection, Converter={StaticResource BoolToVis}}"
+                                            BorderBrush="{StaticResource CardBorderBrush}"
+                                            BorderThickness="0,0,0,1"
+                                            Padding="12,8">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=SectionHeaderLabels}" FontWeight="SemiBold" FontSize="11.5" Foreground="{StaticResource LabelBadgeTextBrush}" Margin="0,0,0,6" />
+                                            <Border BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="3">
+                                                <StackPanel>
+                                                    <Border Background="{StaticResource GroupHeaderBgBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="0,0,0,1" Padding="8,4">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="1.4*" />
+                                                                <ColumnDefinition Width="2*" />
+                                                                <ColumnDefinition Width="2*" />
+                                                                <ColumnDefinition Width="64" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Grid.Column="0" Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=LabelColId}" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource SubtleMutedBrush}" />
+                                                            <TextBlock Grid.Column="1" Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=LabelColOld}" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource SubtleMutedBrush}" Margin="6,0,0,0" />
+                                                            <TextBlock Grid.Column="2" Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=LabelColNew}" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource SubtleMutedBrush}" Margin="6,0,0,0" />
+                                                            <TextBlock Grid.Column="3" Text="{Binding Source={x:Static loc:UiStrings.Instance}, Path=LabelColChange}" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource SubtleMutedBrush}" HorizontalAlignment="Center" />
+                                                        </Grid>
+                                                    </Border>
+                                                    <ItemsControl ItemsSource="{Binding LabelChanges}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Border BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="0,0,0,1" Padding="8,4">
+                                                                    <Grid>
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="1.4*" />
+                                                                            <ColumnDefinition Width="2*" />
+                                                                            <ColumnDefinition Width="2*" />
+                                                                            <ColumnDefinition Width="64" />
+                                                                        </Grid.ColumnDefinitions>
+                                                                        <TextBlock Grid.Column="0" Text="{Binding LabelId}" FontFamily="Consolas" FontWeight="SemiBold" FontSize="11.5" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,6,0" />
+
+                                                                        <Border Grid.Column="1" Margin="0,0,6,0" Padding="5,2" CornerRadius="2">
+                                                                            <Border.Style>
+                                                                                <Style TargetType="Border">
+                                                                                    <Setter Property="Background" Value="{StaticResource DiffRemovedBgBrush}" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding IsAdded}" Value="True">
+                                                                                            <Setter Property="Background" Value="Transparent" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </Border.Style>
+                                                                            <StackPanel VerticalAlignment="Center">
+                                                                                <TextBlock Text="{Binding OldText}" FontSize="11.5" TextWrapping="Wrap" />
+                                                                                <TextBlock Text="{Binding OldComment}" Visibility="{Binding HasOldComment, Converter={StaticResource BoolToVis}}" FontSize="10.5" FontStyle="Italic" Foreground="{StaticResource SubtleMutedBrush}" TextWrapping="Wrap" />
+                                                                            </StackPanel>
+                                                                        </Border>
+
+                                                                        <Border Grid.Column="2" Margin="0,0,6,0" Padding="5,2" CornerRadius="2">
+                                                                            <Border.Style>
+                                                                                <Style TargetType="Border">
+                                                                                    <Setter Property="Background" Value="{StaticResource DiffAddedBgBrush}" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding IsRemoved}" Value="True">
+                                                                                            <Setter Property="Background" Value="Transparent" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </Border.Style>
+                                                                            <StackPanel VerticalAlignment="Center">
+                                                                                <TextBlock Text="{Binding NewText}" FontSize="11.5" TextWrapping="Wrap" />
+                                                                                <TextBlock Text="{Binding NewComment}" Visibility="{Binding HasNewComment, Converter={StaticResource BoolToVis}}" FontSize="10.5" FontStyle="Italic" Foreground="{StaticResource SubtleMutedBrush}" TextWrapping="Wrap" />
+                                                                            </StackPanel>
+                                                                        </Border>
+
+                                                                        <TextBlock Grid.Column="3" Text="{Binding ChangeKindLabel}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                                            <TextBlock.Style>
+                                                                                <Style TargetType="TextBlock">
+                                                                                    <Setter Property="Foreground" Value="{StaticResource MetaBadgeTextBrush}" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding IsAdded}" Value="True">
+                                                                                            <Setter Property="Foreground" Value="{StaticResource DiffAddedTextBrush}" />
+                                                                                        </DataTrigger>
+                                                                                        <DataTrigger Binding="{Binding IsRemoved}" Value="True">
+                                                                                            <Setter Property="Foreground" Value="{StaticResource DiffRemovedTextBrush}" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </TextBlock.Style>
+                                                                        </TextBlock>
+                                                                    </Grid>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </Border>
+                                        </StackPanel>
+                                    </Border>
+
                                     <!-- Section 3: GitHub-Style Code Diff Hunks (Unified + Split, Intra-Line Highlight, X++/XML Syntax, Label Hints & Copy) -->
-                                    <StackPanel Visibility="{Binding HasCodeChanges, Converter={StaticResource BoolToVis}}">
+                                    <StackPanel Visibility="{Binding ShowCodeSection, Converter={StaticResource BoolToVis}}">
                                         <ItemsControl ItemsSource="{Binding CodeHunks}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
@@ -1022,6 +1675,7 @@
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
+            </DockPanel>
         </Grid>
     </Grid>
 </UserControl>

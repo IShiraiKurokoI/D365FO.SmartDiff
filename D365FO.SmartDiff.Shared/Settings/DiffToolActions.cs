@@ -64,6 +64,9 @@ namespace D365FO.SmartDiff.Settings
 			process.Start();
 		}
 
+		public const string GitHubRepositoryUrl = "https://github.com/IShiraiKurokoI/D365FO.SmartDiff";
+		public const string GitHubIssuesUrl = "https://github.com/IShiraiKurokoI/D365FO.SmartDiff/issues/new/choose";
+
 		public static void ClearAllCaches()
 		{
 			D365BpService.ClearCache();
@@ -73,6 +76,36 @@ namespace D365FO.SmartDiff.Settings
 				D365Localization.Get("NotifyCachesClearedTitle"),
 				MessageBoxButton.OK,
 				MessageBoxImage.Information);
+		}
+
+		public static void OpenGitHubRepository()
+		{
+			OpenValidatedHttpsUrl(GitHubRepositoryUrl);
+		}
+
+		public static void OpenGitHubIssues()
+		{
+			OpenValidatedHttpsUrl(GitHubIssuesUrl);
+		}
+
+		public static void OpenValidatedHttpsUrl(string url)
+		{
+			if (string.IsNullOrWhiteSpace(url))
+			{
+				return;
+			}
+
+			if (Uri.TryCreate(url, UriKind.Absolute, out Uri uri) &&
+				string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+			{
+				try
+				{
+					Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+				}
+				catch
+				{
+				}
+			}
 		}
 	}
 }

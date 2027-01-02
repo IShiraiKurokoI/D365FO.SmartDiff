@@ -2,6 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
+using D365FO.SmartDiff.Core.AiReview;
 using D365FO.SmartDiff.StructuresAndEnums;
 using Microsoft.VisualStudio.Shell;
 #if VS2026
@@ -30,6 +31,7 @@ namespace D365FO.SmartDiff.Settings
 		private const string PrReviewPrefix = RootPrefix + "prReview.";
 		private const string PerformancePrefix = RootPrefix + "performance.";
 		private const string DiffToolPrefix = RootPrefix + "diffTool.";
+		private const string AiReviewPrefix = RootPrefix + "aiReview.";
 
 		// General
 		private const string MonikerCompareModesAvailable = GeneralPrefix + "compareModesAvailable";
@@ -46,7 +48,10 @@ namespace D365FO.SmartDiff.Settings
 		private const string MonikerEnableD365SmartDiff = SmartDiffPrefix + "enableD365SmartDiff";
 		private const string MonikerOnlyShowChangedMetadata = SmartDiffPrefix + "onlyShowChangedMetadataProperties";
 		private const string MonikerEnableLabelHints = SmartDiffPrefix + "enableLabelHints";
+		private const string MonikerEnableStructuredLabelDiff = SmartDiffPrefix + "enableStructuredLabelDiff";
+		private const string MonikerEnableMissingLabelTranslation = SmartDiffPrefix + "enableMissingLabelTranslationCheck";
 		private const string MonikerEnableD365BpCheck = SmartDiffPrefix + "enableD365BpCheck";
+		private const string MonikerSeparateWorkspaceBp = SmartDiffPrefix + "separateWorkspaceBpDiagnostics";
 		private const string MonikerBpCheckTimeoutSeconds = SmartDiffPrefix + "bpCheckTimeoutSeconds";
 		private const string MonikerPackagesLocalDirOverride = SmartDiffPrefix + "packagesLocalDirectoryOverride";
 
@@ -57,7 +62,12 @@ namespace D365FO.SmartDiff.Settings
 		private const string MonikerEnableInlineWordDiff = PrReviewPrefix + "enableInlineWordDiff";
 		private const string MonikerAutoCollapseFileThreshold = PrReviewPrefix + "autoCollapseFileThreshold";
 		private const string MonikerAutoCollapseLineThreshold = PrReviewPrefix + "autoCollapseLineThreshold";
+		private const string MonikerAutoExpandOnScroll = PrReviewPrefix + "autoExpandCardsOnScroll";
 		private const string MonikerCollapseWhenViewed = PrReviewPrefix + "collapseCardWhenMarkedViewed";
+		private const string MonikerDefaultPrGroupSidebar = PrReviewPrefix + "defaultGroupSidebarByType";
+		private const string MonikerDefaultPrHideUnchanged = PrReviewPrefix + "defaultHideUnchangedFiles";
+		private const string MonikerEnablePrFullTextSearch = PrReviewPrefix + "enableFullTextSearch";
+		private const string MonikerEnablePrKeyboardShortcuts = PrReviewPrefix + "enableKeyboardShortcuts";
 
 		// Performance & Parallelism
 		private const string MonikerMaxDownloadParseConcurrency = PerformancePrefix + "maxDownloadAndParseConcurrency";
@@ -68,6 +78,18 @@ namespace D365FO.SmartDiff.Settings
 		// Diff Tool
 		private const string MonikerUseExternalDiffTool = DiffToolPrefix + "useExternalDiffTool";
 
+		// AI Code Review
+		private const string MonikerEnableAiCodeReview = AiReviewPrefix + "enableAiCodeReview";
+		private const string MonikerAiProvider = AiReviewPrefix + "provider";
+		private const string MonikerAiEndpointUrl = AiReviewPrefix + "endpointUrl";
+		private const string MonikerAiModelName = AiReviewPrefix + "modelName";
+		private const string MonikerAiAzureDeployment = AiReviewPrefix + "azureDeploymentName";
+		private const string MonikerAiAzureApiVersion = AiReviewPrefix + "azureApiVersion";
+		private const string MonikerAiApiKeyEnvVar = AiReviewPrefix + "apiKeyEnvVar";
+		private const string MonikerAiCustomPrompt = AiReviewPrefix + "customPrompt";
+		private const string MonikerAiTimeoutSeconds = AiReviewPrefix + "timeoutSeconds";
+		private const string MonikerAiMaxDiffChars = AiReviewPrefix + "maxDiffChars";
+
 		private static readonly string[] SubscriptionPatterns = new[]
 		{
 			"d365foSmartDiff.*",
@@ -75,10 +97,12 @@ namespace D365FO.SmartDiff.Settings
 			"d365foSmartDiff.smartDiff.*",
 			"d365foSmartDiff.prReview.*",
 			"d365foSmartDiff.performance.*",
-			"d365foSmartDiff.diffTool.*"
+			"d365foSmartDiff.diffTool.*",
+			"d365foSmartDiff.aiReview.*"
 		};
 
 		private static readonly object SyncLock = new object();
+		private static ISettingsManager _settingsManager;
 		private static IDisposable _changeSubscription;
 		private static bool _isDisposed;
 
@@ -119,6 +143,7 @@ namespace D365FO.SmartDiff.Settings
 						return;
 					}
 
+					_settingsManager = settingsManager;
 					_changeSubscription?.Dispose();
 					_changeSubscription = subscription;
 				}
@@ -129,12 +154,60 @@ namespace D365FO.SmartDiff.Settings
 			}
 		}
 
+		public static void PersistDefaultPrGroupSidebarByType(bool value)
+		{
+			PersistBoolSetting(MonikerDefaultPrGroupSidebar, value, "Update PR sidebar grouping preference");
+		}
+
+		public static void PersistDefaultPrHideUnchangedFiles(bool value)
+		{
+			PersistBoolSetting(MonikerDefaultPrHideUnchanged, value, "Update PR hide unchanged files preference");
+		}
+
+		public static void PersistAutoExpandCardsOnScroll(bool value)
+		{
+			PersistBoolSetting(MonikerAutoExpandOnScroll, value, "Update PR auto-expand cards on scroll preference");
+		}
+
+		private static void PersistBoolSetting(string moniker, bool value, string reason)
+		{
+			ISettingsManager manager;
+			lock (SyncLock)
+			{
+				if (_isDisposed)
+				{
+					return;
+				}
+				manager = _settingsManager;
+			}
+
+			if (manager == null)
+			{
+				return;
+			}
+
+			try
+			{
+				ISettingsWriter writer = manager.GetWriter("D365FO SmartDiff");
+				if (writer != null)
+				{
+					writer.EnqueueChange(moniker, value);
+					writer.RequestCommit(reason);
+				}
+			}
+			catch
+			{
+				// Best-effort write-back; classic DialogPage storage remains updated as fallback.
+			}
+		}
+
 		public static void Dispose()
 		{
 			IDisposable toDispose;
 			lock (SyncLock)
 			{
 				_isDisposed = true;
+				_settingsManager = null;
 				toDispose = _changeSubscription;
 				_changeSubscription = null;
 			}
@@ -244,9 +317,24 @@ namespace D365FO.SmartDiff.Settings
 				target.EnableLabelHints = enableLabelHints;
 			}
 
+			if (TryReadValue(reader, MonikerEnableStructuredLabelDiff, out bool enableStructuredLabelDiff))
+			{
+				target.EnableStructuredLabelDiff = enableStructuredLabelDiff;
+			}
+
+			if (TryReadValue(reader, MonikerEnableMissingLabelTranslation, out bool enableMissingLabelTranslation))
+			{
+				target.EnableMissingLabelTranslationCheck = enableMissingLabelTranslation;
+			}
+
 			if (TryReadValue(reader, MonikerEnableD365BpCheck, out bool enableBp))
 			{
 				target.EnableD365BpCheck = enableBp;
+			}
+
+			if (TryReadValue(reader, MonikerSeparateWorkspaceBp, out bool separateWorkspaceBp))
+			{
+				target.SeparateWorkspaceBpDiagnostics = separateWorkspaceBp;
 			}
 
 			if (TryReadValue(reader, MonikerBpCheckTimeoutSeconds, out int bpTimeout))
@@ -290,9 +378,34 @@ namespace D365FO.SmartDiff.Settings
 				target.AutoCollapseLineThreshold = autoCollapseLines;
 			}
 
+			if (TryReadValue(reader, MonikerAutoExpandOnScroll, out bool autoExpandOnScroll))
+			{
+				target.AutoExpandCardsOnScroll = autoExpandOnScroll;
+			}
+
 			if (TryReadValue(reader, MonikerCollapseWhenViewed, out bool collapseWhenViewed))
 			{
 				target.CollapseCardWhenMarkedViewed = collapseWhenViewed;
+			}
+
+			if (TryReadValue(reader, MonikerDefaultPrGroupSidebar, out bool defaultGroupSidebar))
+			{
+				target.DefaultPrGroupSidebarByType = defaultGroupSidebar;
+			}
+
+			if (TryReadValue(reader, MonikerDefaultPrHideUnchanged, out bool defaultHideUnchanged))
+			{
+				target.DefaultPrHideUnchangedFiles = defaultHideUnchanged;
+			}
+
+			if (TryReadValue(reader, MonikerEnablePrFullTextSearch, out bool enablePrFullTextSearch))
+			{
+				target.EnablePrFullTextSearch = enablePrFullTextSearch;
+			}
+
+			if (TryReadValue(reader, MonikerEnablePrKeyboardShortcuts, out bool enablePrKeyboardShortcuts))
+			{
+				target.EnablePrKeyboardShortcuts = enablePrKeyboardShortcuts;
 			}
 
 			// Performance & Parallelism
@@ -322,7 +435,79 @@ namespace D365FO.SmartDiff.Settings
 				target.UseExternalDiffTool = useExternalDiffTool;
 			}
 
+			// AI Code Review
+			if (TryReadValue(reader, MonikerEnableAiCodeReview, out bool enableAiReview))
+			{
+				target.EnableAiCodeReview = enableAiReview;
+			}
+
+			if (TryReadValue(reader, MonikerAiProvider, out string aiProviderStr))
+			{
+				target.AiReviewProvider = ParseAiProvider(aiProviderStr);
+			}
+
+			if (TryReadValue(reader, MonikerAiEndpointUrl, out string aiEndpointUrl))
+			{
+				target.AiEndpointUrl = aiEndpointUrl ?? string.Empty;
+			}
+
+			if (TryReadValue(reader, MonikerAiModelName, out string aiModelName))
+			{
+				target.AiModelName = aiModelName ?? string.Empty;
+			}
+
+			if (TryReadValue(reader, MonikerAiAzureDeployment, out string aiAzureDeployment))
+			{
+				target.AiAzureDeploymentName = aiAzureDeployment ?? string.Empty;
+			}
+
+			if (TryReadValue(reader, MonikerAiAzureApiVersion, out string aiAzureApiVersion))
+			{
+				target.AiAzureApiVersion = aiAzureApiVersion ?? "2024-10-21";
+			}
+
+			if (TryReadValue(reader, MonikerAiApiKeyEnvVar, out string aiApiKeyEnvVar))
+			{
+				target.AiApiKeyEnvVar = aiApiKeyEnvVar ?? string.Empty;
+			}
+
+			if (TryReadValue(reader, MonikerAiCustomPrompt, out string aiCustomPrompt))
+			{
+				target.AiCustomPrompt = aiCustomPrompt ?? string.Empty;
+			}
+
+			if (TryReadValue(reader, MonikerAiTimeoutSeconds, out int aiTimeoutSeconds))
+			{
+				target.AiReviewTimeoutSeconds = aiTimeoutSeconds;
+			}
+
+			if (TryReadValue(reader, MonikerAiMaxDiffChars, out int aiMaxDiffChars))
+			{
+				target.AiMaxDiffChars = aiMaxDiffChars;
+			}
+
 			target.ApplyRuntimeSideEffects();
+		}
+
+		private static AiReviewProviderKind ParseAiProvider(string value)
+		{
+			if (string.Equals(value, "openAiCompatible", StringComparison.OrdinalIgnoreCase))
+			{
+				return AiReviewProviderKind.OpenAiCompatible;
+			}
+			if (string.Equals(value, "azureOpenAi", StringComparison.OrdinalIgnoreCase))
+			{
+				return AiReviewProviderKind.AzureOpenAi;
+			}
+			if (string.Equals(value, "anthropic", StringComparison.OrdinalIgnoreCase))
+			{
+				return AiReviewProviderKind.Anthropic;
+			}
+			if (string.Equals(value, "ollama", StringComparison.OrdinalIgnoreCase))
+			{
+				return AiReviewProviderKind.Ollama;
+			}
+			return AiReviewProviderKind.None;
 		}
 
 		private static bool TryReadValue<T>(ISettingsReader reader, string moniker, out T value)
@@ -417,6 +602,18 @@ namespace D365FO.SmartDiff.Settings
 		public static Task InitializeAsync(AsyncPackage package, CancellationToken cancellationToken)
 		{
 			return Task.CompletedTask;
+		}
+
+		public static void PersistDefaultPrGroupSidebarByType(bool value)
+		{
+		}
+
+		public static void PersistDefaultPrHideUnchangedFiles(bool value)
+		{
+		}
+
+		public static void PersistAutoExpandCardsOnScroll(bool value)
+		{
 		}
 
 		public static void Dispose()
